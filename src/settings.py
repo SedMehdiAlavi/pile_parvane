@@ -30,6 +30,15 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
+LOCAL_APPS = [
+    'accounts.apps.AccountsConfig',
+    'accounts.apps.CoreConfig',
+    'accounts.apps.CrmConfig',
+    'accounts.apps.OperationsConfig',
+    'accounts.apps.OrganizationsConfig',
+    'accounts.apps.SchedulingConfig',
+]
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -37,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    *LOCAL_APPS,
 ]
 
 MIDDLEWARE = [
@@ -125,3 +135,5 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
