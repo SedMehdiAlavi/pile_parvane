@@ -1,11 +1,13 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models import Q
 
 
 mobile_validator = RegexValidator(
-    regex=r"^\+?[0-9]{11}$",
-    message="شماره موبایل باید 11 رقم باشد.",
+    regex=r"^09[0-9]{9}$",
+    message="شماره موبایل باید ۱۱ رقم و با 09 شروع شود.",
 )
 
 
@@ -14,12 +16,14 @@ class User(AbstractUser):
         "organizations.Organization",
         related_name="users",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         verbose_name="مجموعه",
     )
 
     email = models.EmailField(
-        verbose_name="ایمیل",
         unique=True,
+        verbose_name="ایمیل",
     )
 
     mobile = models.CharField(
@@ -30,7 +34,6 @@ class User(AbstractUser):
     )
 
     REQUIRED_FIELDS = [
-        "organization",
         "email",
         "mobile",
     ]
@@ -38,6 +41,24 @@ class User(AbstractUser):
     class Meta:
         verbose_name = "کاربر"
         verbose_name_plural = "کاربران"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(is_superuser=True)
+                    | Q(organization__isnull=False)
+                ),
+                name="user_requires_organization_unless_superuser",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+
+        if not self.is_superuser and self.organization_id is None:
+            raise ValidationError({
+                "organization": "انتخاب مجموعه برای کاربران عادی الزامی است."
+            })
 
     def __str__(self) -> str:
         return self.username
