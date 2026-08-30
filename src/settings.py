@@ -31,12 +31,12 @@ ALLOWED_HOSTS = []
 # Application definition
 
 LOCAL_APPS = [
-    'accounts.apps.CoreConfig',
-    'accounts.apps.OrganizationsConfig',
+    'core.apps.CoreConfig',
+    'organizations.apps.OrganizationsConfig',
     'accounts.apps.AccountsConfig',
-    'accounts.apps.OperationsConfig',
-    'accounts.apps.SchedulingConfig',
-    'accounts.apps.CrmConfig',
+    'operations.apps.OperationsConfig',
+    'scheduling.apps.SchedulingConfig',
+    'crm.apps.CrmConfig',
 ]
 
 INSTALLED_APPS = [
