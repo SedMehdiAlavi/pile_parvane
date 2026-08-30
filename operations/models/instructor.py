@@ -9,7 +9,7 @@ mobile_validator = RegexValidator(
 
 
 class Instructor(BaseModel):
-   organizations = models.ManyToManyField(
+    organizations = models.ManyToManyField(
        "organizations.Organization",
        through="OrganizationInstructor",
        related_name="instructors",
