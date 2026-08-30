@@ -1,0 +1,138 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.db import models
+
+
+mobile_validator = RegexValidator(
+    regex=r"^09[0-9]{9}$",
+    message="شماره موبایل باید ۱۱ رقم و با 09 شروع شود.",
+)
+
+
+class Lead(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "جدید"
+        CONTACTED = "contacted", "تماس گرفته‌شده"
+        FOLLOW_UP = "follow_up", "نیازمند پیگیری"
+        CONVERTED = "converted", "تبدیل‌شده"
+        LOST = "lost", "ازدست‌رفته"
+
+    class Source(models.TextChoices):
+        PHONE = "phone", "تماس تلفنی"
+        WHATSAPP = "whatsapp", "واتساپ"
+        INSTAGRAM = "instagram", "اینستاگرام"
+        WEBSITE = "website", "وب‌سایت"
+        REFERRAL = "referral", "معرفی"
+        WALK_IN = "walk_in", "مراجعه حضوری"
+        OTHER = "other", "سایر"
+
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        related_name="leads",
+        on_delete=models.PROTECT,
+        verbose_name="مجموعه",
+    )
+
+    interested_service = models.ForeignKey(
+        "operations.Service",
+        related_name="interested_leads",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name="خدمت موردعلاقه",
+    )
+
+    assigned_to = models.ForeignKey(
+        "accounts.User",
+        related_name="assigned_leads",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="مسئول پیگیری",
+    )
+
+    full_name = models.CharField(
+        max_length=200,
+        verbose_name="نام و نام خانوادگی",
+    )
+
+    mobile = models.CharField(
+        max_length=11,
+        validators=[mobile_validator],
+        verbose_name="شماره موبایل",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.NEW,
+        verbose_name="وضعیت",
+    )
+
+    source = models.CharField(
+        max_length=20,
+        choices=Source.choices,
+        verbose_name="منبع آشنایی",
+    )
+
+    next_follow_up_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان پیگیری بعدی",
+    )
+
+    notes = models.TextField(
+        blank=True,
+        verbose_name="یادداشت",
+    )
+
+    class Meta:
+        verbose_name = "سرنخ"
+        verbose_name_plural = "سرنخ‌ها"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "mobile"],
+                name="unique_lead_mobile_per_organization",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["organization", "status"],
+                name="lead_org_status_idx",
+            ),
+            models.Index(
+                fields=["organization", "next_follow_up_at"],
+                name="lead_org_followup_idx",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        errors = {}
+
+        if (
+            self.organization_id
+            and self.interested_service_id
+            and self.interested_service.organization_id
+            != self.organization_id
+        ):
+            errors["interested_service"] = (
+                "خدمت باید متعلق به همین مجموعه باشد."
+            )
+
+        if (
+            self.organization_id
+            and self.assigned_to_id
+            and not self.assigned_to.is_superuser
+            and self.assigned_to.organization_id
+            != self.organization_id
+        ):
+            errors["assigned_to"] = (
+                "مسئول پیگیری باید متعلق به همین مجموعه باشد."
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def __str__(self) -> str:
+        return f"{self.full_name} - {self.mobile}"
