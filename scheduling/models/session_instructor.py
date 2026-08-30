@@ -1,9 +1,10 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.models import BaseModel
 from django.db.models import Q
 
 
-class SessionInstructor(models.Model):
+class SessionInstructor(BaseModel):
     class Role(models.TextChoices):
         PRIMARY = "primary", "مربی اصلی"
         ASSISTANT = "assistant", "دستیار"

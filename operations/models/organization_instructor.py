@@ -1,7 +1,7 @@
 from django.db import models
+from core.models import BaseModel
 
-
-class OrganizationInstructor(models.Model):
+class OrganizationInstructor(BaseModel):
     organization = models.ForeignKey(
         "organizations.Organization",
         related_name="instructor_memberships",

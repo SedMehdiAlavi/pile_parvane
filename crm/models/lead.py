@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from core.models import BaseModel
 
 
 mobile_validator = RegexValidator(
@@ -9,7 +10,7 @@ mobile_validator = RegexValidator(
 )
 
 
-class Lead(models.Model):
+class Lead(BaseModel):
     class Status(models.TextChoices):
         NEW = "new", "جدید"
         CONTACTED = "contacted", "تماس گرفته‌شده"

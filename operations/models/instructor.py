@@ -1,6 +1,6 @@
 from django.core.validators import RegexValidator
 from django.db import models
-
+from core.models import BaseModel
 
 mobile_validator = RegexValidator(
     regex=r"^09[0-9]{9}$",
@@ -8,7 +8,7 @@ mobile_validator = RegexValidator(
 )
 
 
-class Instructor(models.Model):
+class Instructor(BaseModel):
    organizations = models.ManyToManyField(
        "organizations.Organization",
        through="OrganizationInstructor",

@@ -2,6 +2,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.models import BaseModel
 
 
 def validate_timezone(value: str) -> None:
@@ -11,7 +12,7 @@ def validate_timezone(value: str) -> None:
         raise ValidationError("منطقه زمانی واردشده معتبر نیست.") from exc
 
 
-class Organization(models.Model):
+class Organization(BaseModel):
     name = models.CharField(
         max_length=200,
         verbose_name="نام مجموعه",
@@ -48,15 +49,6 @@ class Organization(models.Model):
         verbose_name="فعال",
     )
 
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name="زمان ایجاد",
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True,
-        verbose_name="آخرین ویرایش",
-    )
 
     class Meta:
         verbose_name = "مجموعه"

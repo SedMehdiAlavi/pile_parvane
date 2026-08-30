@@ -1,9 +1,10 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.models import BaseModel
 from django.db.models import F, Q
 
 
-class Session(models.Model):
+class Session(BaseModel):
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "زمان‌بندی‌شده"
         COMPLETED = "completed", "برگزارشده"

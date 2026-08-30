@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from core.models import BaseModel
 from django.db.models import Q
 
 
@@ -11,7 +12,7 @@ mobile_validator = RegexValidator(
 )
 
 
-class User(AbstractUser):
+class User(AbstractUser, BaseModel):
     organization = models.ForeignKey(
         "organizations.Organization",
         related_name="users",

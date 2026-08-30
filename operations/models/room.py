@@ -1,8 +1,9 @@
 from django.core.validators import MinValueValidator
 from django.db import models
+from core.models import BaseModel
 from django.db.models import Q
 
-class Room(models.Model):
+class Room(BaseModel):
     organization = models.ForeignKey(
         "organizations.Organization",
         related_name="rooms",

@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from core.models import BaseModel
 from django.db.models import F, Q
 
 
@@ -15,7 +16,7 @@ def validate_weekdays(value):
         raise ValidationError("روزهای هفته باید عددی بین ۰ تا ۶ باشند.")
 
 
-class Program(models.Model):
+class Program(BaseModel):
     class ProgramType(models.TextChoices):
         RECURRING = "recurring", "تکرارشونده"
         ONE_TIME = "one_time", "تک‌جلسه‌ای"
