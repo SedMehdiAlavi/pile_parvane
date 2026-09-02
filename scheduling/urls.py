@@ -1,6 +1,10 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from scheduling.views import ProgramViewSet
+from scheduling.views import (
+    ProgramInstructorViewSet,
+    ProgramViewSet,
+)
 
 
 app_name = "scheduling"
@@ -13,4 +17,35 @@ router.register(
     basename="program",
 )
 
-urlpatterns = router.urls
+program_instructor_list = (
+    ProgramInstructorViewSet.as_view({
+        "get": "list",
+        "post": "create",
+    })
+)
+
+program_instructor_detail = (
+    ProgramInstructorViewSet.as_view({
+        "get": "retrieve",
+        "put": "update",
+        "patch": "partial_update",
+        "delete": "destroy",
+    })
+)
+
+urlpatterns = [
+    path(
+        "programs/<int:program_pk>/instructors/",
+        program_instructor_list,
+        name="program-instructor-list",
+    ),
+    path(
+        (
+            "programs/<int:program_pk>/"
+            "instructors/<int:pk>/"
+        ),
+        program_instructor_detail,
+        name="program-instructor-detail",
+    ),
+    *router.urls,
+]
