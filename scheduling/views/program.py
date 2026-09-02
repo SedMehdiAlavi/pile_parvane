@@ -1,0 +1,150 @@
+from rest_framework import filters, mixins, viewsets
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
+
+from core.api import OrganizationScopedQuerysetMixin
+from scheduling.models import Program
+from scheduling.permissions import ProgramPermission
+from scheduling.serializers import ProgramSerializer
+
+
+class ProgramViewSet(
+    OrganizationScopedQuerysetMixin,
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    queryset = (
+        Program.objects
+        .select_related(
+            "organization",
+            "service",
+            "room",
+            "created_by",
+        )
+        .order_by("id")
+    )
+
+    serializer_class = ProgramSerializer
+
+    permission_classes = [
+        IsAuthenticated,
+        ProgramPermission,
+    ]
+
+    filter_backends = [
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+
+    search_fields = ["title"]
+
+    ordering_fields = [
+        "id",
+        "title",
+        "start_date",
+        "start_time",
+        "created_at",
+    ]
+
+    ordering = ["id"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        params = self.request.query_params
+
+        status_value = params.get("status")
+        program_type = params.get("program_type")
+
+        service_id = self._get_integer_param("service")
+        room_id = self._get_integer_param("room")
+        instructor_id = self._get_integer_param(
+            "instructor"
+        )
+
+        valid_statuses = {
+            value for value, _ in Program.Status.choices
+        }
+
+        valid_types = {
+            value for value, _ in Program.ProgramType.choices
+        }
+
+        if status_value:
+            if status_value not in valid_statuses:
+                raise ValidationError({
+                    "status": "وضعیت برنامه معتبر نیست."
+                })
+
+            queryset = queryset.filter(
+                status=status_value,
+            )
+
+        if program_type:
+            if program_type not in valid_types:
+                raise ValidationError({
+                    "program_type": (
+                        "نوع برنامه معتبر نیست."
+                    )
+                })
+
+            queryset = queryset.filter(
+                program_type=program_type,
+            )
+
+        if service_id is not None:
+            queryset = queryset.filter(
+                service_id=service_id,
+            )
+
+        if room_id is not None:
+            queryset = queryset.filter(
+                room_id=room_id,
+            )
+
+        if instructor_id is not None:
+            queryset = queryset.filter(
+                instructor_assignments__instructor_id=(
+                    instructor_id
+                )
+            )
+
+        return queryset.distinct()
+
+    def _get_integer_param(self, name):
+        value = self.request.query_params.get(name)
+
+        if value in (None, ""):
+            return None
+
+        try:
+            value = int(value)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError({
+                name: "این مقدار باید عدد صحیح باشد."
+            }) from exc
+
+        if value < 1:
+            raise ValidationError({
+                name: "شناسه باید بزرگ‌تر از صفر باشد."
+            })
+
+        return value
+
+    def update(self, request, *args, **kwargs):
+        program = self.get_object()
+
+        if program.status != Program.Status.DRAFT:
+            raise ValidationError({
+                "status": (
+                    "فقط برنامهٔ پیش‌نویس قابل ویرایش است."
+                )
+            })
+
+        return super().update(
+            request,
+            *args,
+            **kwargs,
+        )
