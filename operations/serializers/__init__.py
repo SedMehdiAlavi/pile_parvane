@@ -3,5 +3,12 @@ from .instructor import (
     InstructorSerializer,
     OrganizationInstructorSerializer,
 )
+
 from .service import ServiceSerializer
 from .room import RoomSerializer
+
+from .summary import (
+    InstructorSummarySerializer,
+    RoomSummarySerializer,
+    ServiceSummarySerializer,
+)
