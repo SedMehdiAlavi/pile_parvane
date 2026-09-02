@@ -7,6 +7,23 @@ from scheduling.models import Program
 from scheduling.permissions import ProgramPermission
 from scheduling.serializers import ProgramSerializer
 
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+)
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from scheduling.serializers import (
+    ProgramActivationSerializer,
+    ProgramSerializer,
+)
+from scheduling.services import (
+    SessionConflictError,
+    activate_program,
+    preview_program_sessions,
+)
+
 
 class ProgramViewSet(
     OrganizationScopedQuerysetMixin,
@@ -147,4 +164,81 @@ class ProgramViewSet(
             request,
             *args,
             **kwargs,
+        )
+        
+    @action(
+    detail=True,
+    methods=["post"],
+    url_path="preview-sessions",
+    )
+    def preview_sessions(self, request, pk=None):
+        program = self.get_object()
+
+        try:
+            preview = preview_program_sessions(program)
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response(
+            preview,
+            status=status.HTTP_200_OK,
+        )
+
+
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        program = self.get_object()
+
+        input_serializer = ProgramActivationSerializer(
+            data=request.data,
+        )
+        input_serializer.is_valid(raise_exception=True)
+
+        try:
+            result = activate_program(
+                program_id=program.id,
+                actor=request.user,
+                **input_serializer.validated_data,
+            )
+
+        except SessionConflictError as exc:
+            return Response(
+                {
+                    "code": "SESSION_CONFLICT",
+                    **exc.preview,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response(
+            {
+                "program": ProgramSerializer(
+                    result["program"],
+                    context=self.get_serializer_context(),
+                ).data,
+                "created_session_count": len(
+                    result["created_sessions"]
+                ),
+                "overridden_session_count": (
+                    result["overridden_session_count"]
+                ),
+                "session_ids": [
+                    session.id
+                    for session in result["created_sessions"]
+                ],
+            },
+            status=status.HTTP_201_CREATED,
         )
