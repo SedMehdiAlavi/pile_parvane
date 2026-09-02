@@ -23,4 +23,8 @@ urlpatterns = [
             "api/auth/",
             include("accounts.urls"),
         ),
+    path(
+        "api/organizations/",
+        include("organizations.urls"),
+    ),
 ]
