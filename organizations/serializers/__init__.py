@@ -1,1 +1,2 @@
+from .organization import OrganizationSerializer
 from .summary import OrganizationSummarySerializer
