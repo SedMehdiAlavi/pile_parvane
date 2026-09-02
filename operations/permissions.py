@@ -50,3 +50,52 @@ class ServicePermission(BasePermission):
             service.organization_id
             == user.organization_id
         )
+        
+        
+class RoomPermission(BasePermission):
+    message = "اجازه انجام این عملیات را ندارید."
+
+    permission_map = {
+        "list": "operations.view_room",
+        "retrieve": "operations.view_room",
+        "create": "operations.add_room",
+        "update": "operations.change_room",
+        "partial_update": "operations.change_room",
+        "activate": "operations.change_room",
+        "deactivate": "operations.change_room",
+    }
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(view.action)
+
+        return bool(
+            permission and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        room,
+    ) -> bool:
+        if request.user.is_superuser:
+            return True
+
+        return (
+            room.organization_id
+            == request.user.organization_id
+        )
