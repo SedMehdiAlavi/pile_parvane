@@ -1,1 +1,2 @@
 from .program import ProgramSerializer
+from .program_instructor import ProgramInstructorSerializer
