@@ -31,4 +31,8 @@ urlpatterns = [
         "api/organizations/",
         include("organizations.urls"),
     ),
+    path(
+    "api/",
+    include("operations.urls"),
+),
 ]
