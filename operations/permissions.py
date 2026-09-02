@@ -99,3 +99,66 @@ class RoomPermission(BasePermission):
             room.organization_id
             == request.user.organization_id
         )
+        
+        
+class InstructorPermission(BasePermission):
+    message = "اجازه انجام این عملیات را ندارید."
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission_map = {
+            "list": (
+                "operations.view_instructor",
+            ),
+            "retrieve": (
+                "operations.view_instructor",
+            ),
+            "create": (
+                "operations.add_instructor",
+                "operations.add_organizationinstructor",
+            ),
+            "activate_membership": (
+                "operations.change_organizationinstructor",
+            ),
+            "deactivate_membership": (
+                "operations.change_organizationinstructor",
+            ),
+        }
+
+        permissions = permission_map.get(view.action)
+
+        if permissions is None:
+            return False
+
+        if isinstance(permissions, str):
+            permissions = (permissions,)
+
+        return user.has_perms(permissions)
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        instructor,
+    ) -> bool:
+        user = request.user
+
+        if user.is_superuser:
+            return True
+
+        return instructor.organization_memberships.filter(
+            organization_id=user.organization_id,
+        ).exists()
