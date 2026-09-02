@@ -34,5 +34,9 @@ urlpatterns = [
     path(
     "api/",
     include("operations.urls"),
-),
+    ),
+    path(
+    "api/",
+    include("scheduling.urls"),
+    ),
 ]
