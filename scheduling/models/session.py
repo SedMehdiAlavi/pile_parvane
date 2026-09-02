@@ -111,6 +111,12 @@ class Session(BaseModel):
                 name="session_override_fields_consistent",
             ),
         ]
+        permissions = [
+            (
+                "override_session_conflict",
+                "Can override session conflict",
+            ),
+        ]
 
     def clean(self) -> None:
         super().clean()

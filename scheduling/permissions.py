@@ -10,6 +10,8 @@ class ProgramPermission(BasePermission):
         "create": "scheduling.add_program",
         "update": "scheduling.change_program",
         "partial_update": "scheduling.change_program",
+        "preview_sessions": "scheduling.view_program",
+        "activate": "scheduling.change_program",
     }
 
     def has_permission(self, request, view) -> bool:
