@@ -46,3 +46,53 @@ class ProgramPermission(BasePermission):
             program.organization_id
             == request.user.organization_id
         )
+        
+        
+class ProgramInstructorPermission(BasePermission):
+    message = "اجازه مدیریت مربیان برنامه را ندارید."
+
+    permission_map = {
+        "list": "scheduling.view_programinstructor",
+        "retrieve": "scheduling.view_programinstructor",
+        "create": "scheduling.add_programinstructor",
+        "update": "scheduling.change_programinstructor",
+        "partial_update": (
+            "scheduling.change_programinstructor"
+        ),
+        "destroy": "scheduling.delete_programinstructor",
+    }
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(view.action)
+
+        return bool(
+            permission and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        assignment,
+    ) -> bool:
+        if request.user.is_superuser:
+            return True
+
+        return (
+            assignment.program.organization_id
+            == request.user.organization_id
+        )
