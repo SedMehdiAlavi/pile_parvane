@@ -1,0 +1,48 @@
+from rest_framework.permissions import BasePermission
+
+
+class ProgramPermission(BasePermission):
+    message = "اجازه انجام این عملیات را ندارید."
+
+    permission_map = {
+        "list": "scheduling.view_program",
+        "retrieve": "scheduling.view_program",
+        "create": "scheduling.add_program",
+        "update": "scheduling.change_program",
+        "partial_update": "scheduling.change_program",
+    }
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(view.action)
+
+        return bool(
+            permission and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        program,
+    ) -> bool:
+        if request.user.is_superuser:
+            return True
+
+        return (
+            program.organization_id
+            == request.user.organization_id
+        )
