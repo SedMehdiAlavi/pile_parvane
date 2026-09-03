@@ -103,6 +103,7 @@ def find_session_conflicts(
     ends_at,
     instructor_ids,
     exclude_session_id=None,
+    check_room=True,
 ):
     sessions = (
         Session.objects
@@ -133,7 +134,7 @@ def find_session_conflicts(
     conflicts = []
 
     for existing in sessions:
-        if existing.room_id == room.id:
+        if check_room and existing.room_id == room.id:
             conflicts.append({
                 "type": "room",
                 "resource_id": room.id,

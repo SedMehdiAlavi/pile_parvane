@@ -10,3 +10,10 @@ from .session_management import (
     preview_session_reschedule,
     reschedule_session,
 )
+
+from .session_instructors import (
+    add_session_instructor,
+    remove_session_instructor,
+    replace_session_instructor,
+    update_session_instructor,
+)
