@@ -1,3 +1,6 @@
 from .program import ProgramViewSet
 from .program_instructor import ProgramInstructorViewSet
 from .session import SessionViewSet
+from .session_instructor import (
+    SessionInstructorViewSet,
+)
