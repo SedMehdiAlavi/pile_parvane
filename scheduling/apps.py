@@ -5,4 +5,4 @@ class SchedulingConfig(AppConfig):
     name = 'scheduling'
 
     def ready(self):
-        from scheduling import schema  # noqa: F401
+        import scheduling.schema  # noqa: F401

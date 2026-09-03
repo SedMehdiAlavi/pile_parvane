@@ -175,7 +175,15 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": "1.0.0",
 
+    "SERVE_PUBLIC": True,
+
     "SERVE_INCLUDE_SCHEMA": False,
+
+    "SERVE_PERMISSIONS": [
+        "rest_framework.permissions.AllowAny",
+    ],
+
+    "COMPONENT_SPLIT_REQUEST": True,
 
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
@@ -186,5 +194,53 @@ SPECTACULAR_SETTINGS = {
         "persistAuthorization": True,
         "displayRequestDuration": True,
         "filter": True,
+        "docExpansion": "none",
     },
+
+    "TAGS": [
+        {
+            "name": "Authentication",
+            "description": "ورود، خروج و توکن‌ها",
+        },
+        {
+            "name": "Users",
+            "description": "مدیریت کاربران",
+        },
+        {
+            "name": "Organizations",
+            "description": "مدیریت مجموعه‌ها",
+        },
+        {
+            "name": "Services",
+            "description": "مدیریت خدمات",
+        },
+        {
+            "name": "Rooms",
+            "description": "مدیریت اتاق‌ها",
+        },
+        {
+            "name": "Instructors",
+            "description": "مدیریت مربیان",
+        },
+        {
+            "name": "Programs",
+            "description": "مدیریت برنامه‌ها",
+        },
+        {
+            "name": "Program Instructors",
+            "description": "مدیریت مربیان برنامه",
+        },
+        {
+            "name": "Sessions",
+            "description": "مدیریت جلسات",
+        },
+        {
+            "name": "Session Instructors",
+            "description": "مدیریت مربیان جلسه",
+        },
+        {
+            "name": "Leads",
+            "description": "مدیریت لیدها",
+        },
+    ],
 }
