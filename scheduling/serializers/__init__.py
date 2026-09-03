@@ -6,3 +6,10 @@ from .session import (
     SessionSerializer,
 )
 from .summary import ProgramSummarySerializer
+
+from .session_instructor import (
+    SessionInstructorCreateSerializer,
+    SessionInstructorReplaceSerializer,
+    SessionInstructorSerializer,
+    SessionInstructorUpdateSerializer,
+)
