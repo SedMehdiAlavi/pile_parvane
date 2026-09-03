@@ -98,3 +98,53 @@ class ProgramInstructorPermission(BasePermission):
             assignment.program.organization_id
             == request.user.organization_id
         )
+        
+        
+class SessionPermission(BasePermission):
+    message = "اجازه مدیریت جلسات را ندارید."
+
+    permission_map = {
+        "list": "scheduling.view_session",
+        "retrieve": "scheduling.view_session",
+        "preview_reschedule": (
+            "scheduling.change_session"
+        ),
+        "reschedule": "scheduling.change_session",
+        "cancel": "scheduling.change_session",
+        "complete": "scheduling.change_session",
+    }
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(view.action)
+
+        return bool(
+            permission and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        session,
+    ) -> bool:
+        if request.user.is_superuser:
+            return True
+
+        return (
+            session.program.organization_id
+            == request.user.organization_id
+        )
