@@ -6,6 +6,7 @@ from scheduling.views import (
     ProgramViewSet,
 )
 
+from scheduling.views import SessionViewSet
 
 app_name = "scheduling"
 
@@ -15,6 +16,12 @@ router.register(
     "programs",
     ProgramViewSet,
     basename="program",
+)
+
+router.register(
+    "sessions",
+    SessionViewSet,
+    basename="session",
 )
 
 program_instructor_list = (
