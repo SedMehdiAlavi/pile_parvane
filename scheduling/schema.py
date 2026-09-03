@@ -5,11 +5,13 @@ from drf_spectacular.utils import (
     OpenApiParameter,
     extend_schema,
     extend_schema_view,
-    inline_serializer,
 )
 
-from scheduling.models import Session
+from scheduling.models import Program, Session
 from scheduling.serializers import (
+    ProgramActivationSerializer,
+    ProgramInstructorSerializer,
+    ProgramSerializer,
     SessionInstructorCreateSerializer,
     SessionInstructorReplaceSerializer,
     SessionInstructorSerializer,
@@ -25,31 +27,136 @@ from scheduling.views import (
 )
 
 
-session_reschedule_preview_schema = inline_serializer(
-    name="SessionReschedulePreviewResponse",
-    fields={
-        "session_id": serializers.IntegerField(),
-        "has_conflicts": serializers.BooleanField(),
-        "conflicts": serializers.ListField(
-            child=serializers.DictField(),
-        ),
-    },
-)
+# Shared response schemas
+
+class ConflictItemSchema(serializers.Serializer):
+    type = serializers.ChoiceField(
+        choices=[
+            "room",
+            "instructor",
+        ],
+    )
+    resource_id = serializers.IntegerField()
+    resource_name = serializers.CharField()
+    conflicting_session_id = serializers.IntegerField()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
 
 
-session_conflict_schema = inline_serializer(
-    name="SessionConflictResponse",
-    fields={
-        "code": serializers.CharField(
-            default="SESSION_CONFLICT",
-        ),
-        "session_id": serializers.IntegerField(),
-        "has_conflicts": serializers.BooleanField(),
-        "conflicts": serializers.ListField(
-            child=serializers.DictField(),
-        ),
-    },
-)
+class RoomReferenceSchema(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+
+
+# Program response schemas
+
+class ProgramPreviewSessionSchema(serializers.Serializer):
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    has_conflict = serializers.BooleanField()
+    conflicts = ConflictItemSchema(many=True)
+
+
+class ProgramPreviewResponseSchema(serializers.Serializer):
+    session_count = serializers.IntegerField()
+    conflict_count = serializers.IntegerField()
+    has_conflicts = serializers.BooleanField()
+    sessions = ProgramPreviewSessionSchema(many=True)
+
+
+class ProgramActivationConflictSchema(
+    ProgramPreviewResponseSchema
+):
+    code = serializers.CharField(
+        default="SESSION_CONFLICT",
+    )
+
+
+class ProgramActivationResponseSchema(
+    serializers.Serializer
+):
+    program = ProgramSerializer(read_only=True)
+    created_session_count = serializers.IntegerField()
+    overridden_session_count = serializers.IntegerField()
+    session_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+    )
+
+
+# Session response schemas
+
+class SessionReschedulePreviewSchema(
+    serializers.Serializer
+):
+    session_id = serializers.IntegerField()
+    room = RoomReferenceSchema()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    has_conflicts = serializers.BooleanField()
+    conflicts = ConflictItemSchema(many=True)
+
+
+class SessionRescheduleConflictSchema(
+    SessionReschedulePreviewSchema
+):
+    code = serializers.CharField(
+        default="SESSION_CONFLICT",
+    )
+
+
+class SessionInstructorConflictSchema(
+    serializers.Serializer
+):
+    code = serializers.CharField(
+        default="SESSION_CONFLICT",
+    )
+    session_id = serializers.IntegerField()
+    has_conflicts = serializers.BooleanField()
+    conflicts = ConflictItemSchema(many=True)
+
+
+# Query parameters
+
+program_list_parameters = [
+    OpenApiParameter(
+        name="status",
+        type=OpenApiTypes.STR,
+        location=OpenApiParameter.QUERY,
+        enum=[
+            value
+            for value, _ in Program.Status.choices
+        ],
+        description="فیلتر بر اساس وضعیت برنامه",
+    ),
+    OpenApiParameter(
+        name="program_type",
+        type=OpenApiTypes.STR,
+        location=OpenApiParameter.QUERY,
+        enum=[
+            value
+            for value, _ in Program.ProgramType.choices
+        ],
+        description="فیلتر بر اساس نوع برنامه",
+    ),
+    OpenApiParameter(
+        name="service",
+        type=OpenApiTypes.INT,
+        location=OpenApiParameter.QUERY,
+        description="شناسه خدمت",
+    ),
+    OpenApiParameter(
+        name="room",
+        type=OpenApiTypes.INT,
+        location=OpenApiParameter.QUERY,
+        description="شناسه اتاق",
+    ),
+    OpenApiParameter(
+        name="instructor",
+        type=OpenApiTypes.INT,
+        location=OpenApiParameter.QUERY,
+        description="شناسه مربی",
+    ),
+]
 
 
 session_list_parameters = [
@@ -96,6 +203,126 @@ session_list_parameters = [
 ]
 
 
+# Programs
+
+extend_schema_view(
+    list=extend_schema(
+        tags=["Programs"],
+        summary="فهرست برنامه‌ها",
+        parameters=program_list_parameters,
+    ),
+    retrieve=extend_schema(
+        tags=["Programs"],
+        summary="جزئیات برنامه",
+        responses={
+            200: ProgramSerializer,
+        },
+    ),
+    create=extend_schema(
+        tags=["Programs"],
+        summary="ایجاد برنامه",
+        request=ProgramSerializer,
+        responses={
+            201: ProgramSerializer,
+        },
+    ),
+    update=extend_schema(
+        tags=["Programs"],
+        summary="ویرایش کامل برنامه",
+        request=ProgramSerializer,
+        responses={
+            200: ProgramSerializer,
+        },
+    ),
+    partial_update=extend_schema(
+        tags=["Programs"],
+        summary="ویرایش بخشی از اطلاعات برنامه",
+        request=ProgramSerializer,
+        responses={
+            200: ProgramSerializer,
+        },
+    ),
+    preview_sessions=extend_schema(
+        tags=["Programs"],
+        summary="پیش‌نمایش جلسات برنامه",
+        description=(
+            "جلسات و تداخل‌های احتمالی را بدون "
+            "ذخیره در دیتابیس نمایش می‌دهد."
+        ),
+        request=None,
+        responses={
+            200: ProgramPreviewResponseSchema,
+        },
+    ),
+    activate=extend_schema(
+        tags=["Programs"],
+        summary="فعال‌سازی برنامه",
+        description=(
+            "برنامه را فعال کرده و جلسات آن را "
+            "پس از بررسی تداخل‌ها ایجاد می‌کند."
+        ),
+        request=ProgramActivationSerializer,
+        responses={
+            201: ProgramActivationResponseSchema,
+            409: ProgramActivationConflictSchema,
+        },
+    ),
+)(ProgramViewSet)
+
+
+# Program instructors
+
+extend_schema_view(
+    list=extend_schema(
+        tags=["Program Instructors"],
+        summary="فهرست مربیان برنامه",
+        responses={
+            200: ProgramInstructorSerializer(many=True),
+        },
+    ),
+    retrieve=extend_schema(
+        tags=["Program Instructors"],
+        summary="جزئیات مربی برنامه",
+        responses={
+            200: ProgramInstructorSerializer,
+        },
+    ),
+    create=extend_schema(
+        tags=["Program Instructors"],
+        summary="افزودن مربی به برنامه",
+        request=ProgramInstructorSerializer,
+        responses={
+            201: ProgramInstructorSerializer,
+        },
+    ),
+    update=extend_schema(
+        tags=["Program Instructors"],
+        summary="ویرایش کامل مربی برنامه",
+        request=ProgramInstructorSerializer,
+        responses={
+            200: ProgramInstructorSerializer,
+        },
+    ),
+    partial_update=extend_schema(
+        tags=["Program Instructors"],
+        summary="ویرایش بخشی از اطلاعات مربی برنامه",
+        request=ProgramInstructorSerializer,
+        responses={
+            200: ProgramInstructorSerializer,
+        },
+    ),
+    destroy=extend_schema(
+        tags=["Program Instructors"],
+        summary="حذف مربی از برنامه",
+        responses={
+            204: None,
+        },
+    ),
+)(ProgramInstructorViewSet)
+
+
+# Sessions
+
 extend_schema_view(
     list=extend_schema(
         tags=["Sessions"],
@@ -105,13 +332,16 @@ extend_schema_view(
     retrieve=extend_schema(
         tags=["Sessions"],
         summary="جزئیات جلسه",
+        responses={
+            200: SessionSerializer,
+        },
     ),
     preview_reschedule=extend_schema(
         tags=["Sessions"],
         summary="پیش‌نمایش تغییر زمان جلسه",
         request=SessionRescheduleSerializer,
         responses={
-            200: session_reschedule_preview_schema,
+            200: SessionReschedulePreviewSchema,
         },
     ),
     reschedule=extend_schema(
@@ -120,7 +350,7 @@ extend_schema_view(
         request=SessionRescheduleSerializer,
         responses={
             200: SessionSerializer,
-            409: session_conflict_schema,
+            409: SessionRescheduleConflictSchema,
         },
     ),
     cancel=extend_schema(
@@ -141,6 +371,8 @@ extend_schema_view(
     ),
 )(SessionViewSet)
 
+
+# Session instructors
 
 extend_schema_view(
     list=extend_schema(
@@ -163,12 +395,12 @@ extend_schema_view(
         request=SessionInstructorCreateSerializer,
         responses={
             201: SessionInstructorSerializer,
-            409: session_conflict_schema,
+            409: SessionInstructorConflictSchema,
         },
     ),
     update=extend_schema(
         tags=["Session Instructors"],
-        summary="ویرایش مربی جلسه",
+        summary="ویرایش کامل مربی جلسه",
         request=SessionInstructorUpdateSerializer,
         responses={
             200: SessionInstructorSerializer,
@@ -195,76 +427,7 @@ extend_schema_view(
         request=SessionInstructorReplaceSerializer,
         responses={
             200: SessionInstructorSerializer,
-            409: session_conflict_schema,
+            409: SessionInstructorConflictSchema,
         },
     ),
 )(SessionInstructorViewSet)
-
-extend_schema_view(
-    list=extend_schema(
-        tags=["Programs"],
-        summary="فهرست برنامه‌ها",
-    ),
-    retrieve=extend_schema(
-        tags=["Programs"],
-        summary="جزئیات برنامه",
-    ),
-    create=extend_schema(
-        tags=["Programs"],
-        summary="ایجاد برنامه",
-    ),
-    update=extend_schema(
-        tags=["Programs"],
-        summary="ویرایش کامل برنامه",
-    ),
-    partial_update=extend_schema(
-        tags=["Programs"],
-        summary="ویرایش بخشی از اطلاعات برنامه",
-    ),
-    preview_sessions=extend_schema(
-        tags=["Programs"],
-        summary="پیش‌نمایش جلسات برنامه",
-        description=(
-            "جلساتی را که با فعال‌سازی برنامه "
-            "ساخته می‌شوند، بدون ذخیره نمایش می‌دهد."
-        ),
-    ),
-    activate=extend_schema(
-        tags=["Programs"],
-        summary="فعال‌سازی برنامه",
-        description=(
-            "برنامه را فعال کرده و جلسات آن را "
-            "پس از بررسی تداخل‌ها ایجاد می‌کند."
-        ),
-    ),
-)(ProgramViewSet)
-
-extend_schema_view(
-    list=extend_schema(
-        tags=["Program Instructors"],
-        summary="فهرست مربیان برنامه",
-    ),
-    retrieve=extend_schema(
-        tags=["Program Instructors"],
-        summary="جزئیات مربی برنامه",
-    ),
-    create=extend_schema(
-        tags=["Program Instructors"],
-        summary="افزودن مربی به برنامه",
-    ),
-    update=extend_schema(
-        tags=["Program Instructors"],
-        summary="ویرایش مربی برنامه",
-    ),
-    partial_update=extend_schema(
-        tags=["Program Instructors"],
-        summary="ویرایش بخشی از اطلاعات مربی برنامه",
-    ),
-    destroy=extend_schema(
-        tags=["Program Instructors"],
-        summary="حذف مربی از برنامه",
-        responses={
-            204: None,
-        },
-    ),
-)(ProgramInstructorViewSet)
