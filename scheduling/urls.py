@@ -4,11 +4,13 @@ from rest_framework.routers import SimpleRouter
 from scheduling.views import (
     ProgramInstructorViewSet,
     ProgramViewSet,
+    SessionInstructorViewSet,
+    SessionViewSet,
 )
 
-from scheduling.views import SessionViewSet
 
 app_name = "scheduling"
+
 
 router = SimpleRouter()
 
@@ -23,6 +25,7 @@ router.register(
     SessionViewSet,
     basename="session",
 )
+
 
 program_instructor_list = (
     ProgramInstructorViewSet.as_view({
@@ -40,7 +43,32 @@ program_instructor_detail = (
     })
 )
 
+
+session_instructor_list = (
+    SessionInstructorViewSet.as_view({
+        "get": "list",
+        "post": "create",
+    })
+)
+
+session_instructor_detail = (
+    SessionInstructorViewSet.as_view({
+        "get": "retrieve",
+        "put": "update",
+        "patch": "partial_update",
+        "delete": "destroy",
+    })
+)
+
+session_instructor_replace = (
+    SessionInstructorViewSet.as_view({
+        "post": "replace",
+    })
+)
+
+
 urlpatterns = [
+    # Program instructors
     path(
         "programs/<int:program_pk>/instructors/",
         program_instructor_list,
@@ -54,5 +82,30 @@ urlpatterns = [
         program_instructor_detail,
         name="program-instructor-detail",
     ),
+
+    # Session instructors
+    path(
+        "sessions/<int:session_pk>/instructors/",
+        session_instructor_list,
+        name="session-instructor-list",
+    ),
+    path(
+        (
+            "sessions/<int:session_pk>/"
+            "instructors/<int:pk>/"
+        ),
+        session_instructor_detail,
+        name="session-instructor-detail",
+    ),
+    path(
+        (
+            "sessions/<int:session_pk>/"
+            "instructors/<int:pk>/replace/"
+        ),
+        session_instructor_replace,
+        name="session-instructor-replace",
+    ),
+
+    # ProgramViewSet and SessionViewSet routes
     *router.urls,
 ]
