@@ -93,3 +93,67 @@ def find_candidate_conflicts(
         results.append(conflicts)
 
     return results
+
+
+def find_session_conflicts(
+    *,
+    organization_id,
+    room,
+    starts_at,
+    ends_at,
+    instructor_ids,
+    exclude_session_id=None,
+):
+    sessions = (
+        Session.objects
+        .filter(
+            program__organization_id=organization_id,
+            starts_at__lt=ends_at,
+            ends_at__gt=starts_at,
+        )
+        .exclude(status=Session.Status.CANCELLED)
+        .select_related("room", "program")
+        .prefetch_related(
+            Prefetch(
+                "instructor_assignments",
+                queryset=(
+                    SessionInstructor.objects
+                    .select_related("instructor")
+                ),
+                to_attr="loaded_instructors",
+            )
+        )
+    )
+
+    if exclude_session_id is not None:
+        sessions = sessions.exclude(
+            pk=exclude_session_id
+        )
+
+    conflicts = []
+
+    for existing in sessions:
+        if existing.room_id == room.id:
+            conflicts.append({
+                "type": "room",
+                "resource_id": room.id,
+                "resource_name": room.title,
+                "conflicting_session_id": existing.id,
+                "starts_at": existing.starts_at,
+                "ends_at": existing.ends_at,
+            })
+
+        for assignment in existing.loaded_instructors:
+            if assignment.instructor_id in instructor_ids:
+                conflicts.append({
+                    "type": "instructor",
+                    "resource_id": assignment.instructor_id,
+                    "resource_name": (
+                        assignment.instructor.full_name
+                    ),
+                    "conflicting_session_id": existing.id,
+                    "starts_at": existing.starts_at,
+                    "ends_at": existing.ends_at,
+                })
+
+    return conflicts
