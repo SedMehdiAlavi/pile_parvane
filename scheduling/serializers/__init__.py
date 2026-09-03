@@ -1,3 +1,8 @@
 from .program import ProgramSerializer
 from .program_instructor import ProgramInstructorSerializer
 from .program_activation import ProgramActivationSerializer
+from .session import (
+    SessionRescheduleSerializer,
+    SessionSerializer,
+)
+from .summary import ProgramSummarySerializer
