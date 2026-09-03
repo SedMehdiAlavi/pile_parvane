@@ -18,6 +18,8 @@ from scheduling.serializers import (
     SessionSerializer,
 )
 from scheduling.views import (
+    ProgramInstructorViewSet,
+    ProgramViewSet,
     SessionInstructorViewSet,
     SessionViewSet,
 )
@@ -197,3 +199,72 @@ extend_schema_view(
         },
     ),
 )(SessionInstructorViewSet)
+
+extend_schema_view(
+    list=extend_schema(
+        tags=["Programs"],
+        summary="فهرست برنامه‌ها",
+    ),
+    retrieve=extend_schema(
+        tags=["Programs"],
+        summary="جزئیات برنامه",
+    ),
+    create=extend_schema(
+        tags=["Programs"],
+        summary="ایجاد برنامه",
+    ),
+    update=extend_schema(
+        tags=["Programs"],
+        summary="ویرایش کامل برنامه",
+    ),
+    partial_update=extend_schema(
+        tags=["Programs"],
+        summary="ویرایش بخشی از اطلاعات برنامه",
+    ),
+    preview_sessions=extend_schema(
+        tags=["Programs"],
+        summary="پیش‌نمایش جلسات برنامه",
+        description=(
+            "جلساتی را که با فعال‌سازی برنامه "
+            "ساخته می‌شوند، بدون ذخیره نمایش می‌دهد."
+        ),
+    ),
+    activate=extend_schema(
+        tags=["Programs"],
+        summary="فعال‌سازی برنامه",
+        description=(
+            "برنامه را فعال کرده و جلسات آن را "
+            "پس از بررسی تداخل‌ها ایجاد می‌کند."
+        ),
+    ),
+)(ProgramViewSet)
+
+extend_schema_view(
+    list=extend_schema(
+        tags=["Program Instructors"],
+        summary="فهرست مربیان برنامه",
+    ),
+    retrieve=extend_schema(
+        tags=["Program Instructors"],
+        summary="جزئیات مربی برنامه",
+    ),
+    create=extend_schema(
+        tags=["Program Instructors"],
+        summary="افزودن مربی به برنامه",
+    ),
+    update=extend_schema(
+        tags=["Program Instructors"],
+        summary="ویرایش مربی برنامه",
+    ),
+    partial_update=extend_schema(
+        tags=["Program Instructors"],
+        summary="ویرایش بخشی از اطلاعات مربی برنامه",
+    ),
+    destroy=extend_schema(
+        tags=["Program Instructors"],
+        summary="حذف مربی از برنامه",
+        responses={
+            204: None,
+        },
+    ),
+)(ProgramInstructorViewSet)
