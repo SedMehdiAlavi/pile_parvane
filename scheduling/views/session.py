@@ -1,0 +1,280 @@
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+)
+from rest_framework import filters, mixins, serializers
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from core.api import OrganizationScopedQuerysetMixin
+from scheduling.models import Session
+from scheduling.permissions import SessionPermission
+from scheduling.serializers import (
+    SessionRescheduleSerializer,
+    SessionSerializer,
+)
+from scheduling.services import (
+    SessionConflictError,
+    cancel_session,
+    complete_session,
+    preview_session_reschedule,
+    reschedule_session,
+)
+
+
+class SessionViewSet(
+    OrganizationScopedQuerysetMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    organization_lookup = "program__organization_id"
+
+    queryset = (
+        Session.objects
+        .select_related(
+            "program",
+            "program__organization",
+            "room",
+            "override_by",
+        )
+        .order_by("starts_at")
+    )
+
+    serializer_class = SessionSerializer
+
+    permission_classes = [
+        IsAuthenticated,
+        SessionPermission,
+    ]
+
+    filter_backends = [
+        filters.OrderingFilter,
+    ]
+
+    ordering_fields = [
+        "starts_at",
+        "ends_at",
+        "created_at",
+    ]
+
+    ordering = ["starts_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        params = self.request.query_params
+
+        status_value = params.get("status")
+        program_id = self._integer_param("program")
+        room_id = self._integer_param("room")
+        instructor_id = self._integer_param(
+            "instructor"
+        )
+
+        starts_after = self._datetime_param(
+            "starts_after"
+        )
+        starts_before = self._datetime_param(
+            "starts_before"
+        )
+
+        if status_value:
+            valid_statuses = {
+                value
+                for value, _ in Session.Status.choices
+            }
+
+            if status_value not in valid_statuses:
+                raise ValidationError({
+                    "status": "وضعیت جلسه معتبر نیست."
+                })
+
+            queryset = queryset.filter(
+                status=status_value,
+            )
+
+        if program_id:
+            queryset = queryset.filter(
+                program_id=program_id,
+            )
+
+        if room_id:
+            queryset = queryset.filter(
+                room_id=room_id,
+            )
+
+        if instructor_id:
+            queryset = queryset.filter(
+                instructor_assignments__instructor_id=(
+                    instructor_id
+                )
+            )
+
+        if starts_after:
+            queryset = queryset.filter(
+                starts_at__gte=starts_after,
+            )
+
+        if starts_before:
+            queryset = queryset.filter(
+                starts_at__lte=starts_before,
+            )
+
+        return queryset.distinct()
+
+    def _integer_param(self, name):
+        value = self.request.query_params.get(name)
+
+        if not value:
+            return None
+
+        try:
+            value = int(value)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError({
+                name: "این مقدار باید عدد صحیح باشد."
+            }) from exc
+
+        if value < 1:
+            raise ValidationError({
+                name: "شناسه باید بزرگ‌تر از صفر باشد."
+            })
+
+        return value
+
+    def _datetime_param(self, name):
+        value = self.request.query_params.get(name)
+
+        if not value:
+            return None
+
+        field = serializers.DateTimeField()
+
+        try:
+            return field.run_validation(value)
+        except serializers.ValidationError as exc:
+            raise ValidationError({
+                name: exc.detail,
+            }) from exc
+
+    def _schedule_data(self, request, session):
+        serializer = SessionRescheduleSerializer(
+            data=request.data,
+            context={"session": session},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+
+        return serializer, {
+            "room": data.get("room", session.room),
+            "starts_at": data.get(
+                "starts_at",
+                session.starts_at,
+            ),
+            "ends_at": data.get(
+                "ends_at",
+                session.ends_at,
+            ),
+        }
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="preview-reschedule",
+    )
+    def preview_reschedule(self, request, pk=None):
+        session = self.get_object()
+        _, schedule = self._schedule_data(
+            request,
+            session,
+        )
+
+        try:
+            preview = preview_session_reschedule(
+                session=session,
+                **schedule,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(preview)
+
+    @action(detail=True, methods=["post"])
+    def reschedule(self, request, pk=None):
+        session = self.get_object()
+        input_serializer, schedule = (
+            self._schedule_data(request, session)
+        )
+
+        data = input_serializer.validated_data
+
+        try:
+            updated_session = reschedule_session(
+                session_id=session.id,
+                room_id=schedule["room"].id,
+                starts_at=schedule["starts_at"],
+                ends_at=schedule["ends_at"],
+                actor=request.user,
+                allow_override=data["allow_override"],
+                override_reason=data["override_reason"],
+            )
+
+        except SessionConflictError as exc:
+            return Response(
+                {
+                    "code": "SESSION_CONFLICT",
+                    **exc.preview,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(
+            SessionSerializer(
+                updated_session,
+                context=self.get_serializer_context(),
+            ).data,
+        )
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        session = self.get_object()
+
+        try:
+            session = cancel_session(
+                session_id=session.id
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(
+            self.get_serializer(session).data
+        )
+
+    @action(detail=True, methods=["post"])
+    def complete(self, request, pk=None):
+        session = self.get_object()
+
+        try:
+            session = complete_session(
+                session_id=session.id
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(
+            self.get_serializer(session).data
+        )
