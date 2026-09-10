@@ -1,0 +1,226 @@
+from django.contrib.auth.models import (
+    Group,
+    Permission,
+)
+from django.core.management.base import (
+    BaseCommand,
+    CommandError,
+)
+from django.db import transaction
+
+
+ROLE_PERMISSIONS = {
+    "organization_admin": (
+        # Organizations
+        "organizations.view_organization",
+        "organizations.change_organization",
+
+        # Users
+        "accounts.view_user",
+        "accounts.add_user",
+        "accounts.change_user",
+
+        # Services
+        "operations.view_service",
+        "operations.add_service",
+        "operations.change_service",
+
+        # Rooms
+        "operations.view_room",
+        "operations.add_room",
+        "operations.change_room",
+
+        # Instructors
+        "operations.view_instructor",
+        "operations.add_instructor",
+        "operations.change_instructor",
+
+        # Organization instructors
+        "operations.view_organizationinstructor",
+        "operations.add_organizationinstructor",
+        "operations.change_organizationinstructor",
+
+        # Programs
+        "scheduling.view_program",
+        "scheduling.add_program",
+        "scheduling.change_program",
+
+        # Program instructors
+        "scheduling.view_programinstructor",
+        "scheduling.add_programinstructor",
+        "scheduling.change_programinstructor",
+        "scheduling.delete_programinstructor",
+
+        # Sessions
+        "scheduling.view_session",
+        "scheduling.change_session",
+
+        # Session instructors
+        "scheduling.view_sessioninstructor",
+        "scheduling.add_sessioninstructor",
+        "scheduling.change_sessioninstructor",
+        "scheduling.delete_sessioninstructor",
+
+        # Conflict override
+        "scheduling.override_session_conflict",
+
+        # CRM
+        "crm.view_lead",
+        "crm.add_lead",
+        "crm.change_lead",
+    ),
+
+    "scheduler": (
+        # Organization
+        "organizations.view_organization",
+
+        # Required operational data
+        "operations.view_service",
+        "operations.view_room",
+        "operations.view_instructor",
+        "operations.view_organizationinstructor",
+
+        # Programs
+        "scheduling.view_program",
+        "scheduling.add_program",
+        "scheduling.change_program",
+
+        # Program instructors
+        "scheduling.view_programinstructor",
+        "scheduling.add_programinstructor",
+        "scheduling.change_programinstructor",
+        "scheduling.delete_programinstructor",
+
+        # Sessions
+        "scheduling.view_session",
+        "scheduling.change_session",
+
+        # Session instructors
+        "scheduling.view_sessioninstructor",
+        "scheduling.add_sessioninstructor",
+        "scheduling.change_sessioninstructor",
+        "scheduling.delete_sessioninstructor",
+    ),
+
+    "crm_operator": (
+        # Organization
+        "organizations.view_organization",
+
+        # Needed for assigning leads
+        "accounts.view_user",
+
+        # Needed for selecting interested service
+        "operations.view_service",
+
+        # Leads
+        "crm.view_lead",
+        "crm.add_lead",
+        "crm.change_lead",
+    ),
+
+    "viewer": (
+        # Organization
+        "organizations.view_organization",
+
+        # Users
+        "accounts.view_user",
+
+        # Operations
+        "operations.view_service",
+        "operations.view_room",
+        "operations.view_instructor",
+        "operations.view_organizationinstructor",
+
+        # Scheduling
+        "scheduling.view_program",
+        "scheduling.view_programinstructor",
+        "scheduling.view_session",
+        "scheduling.view_sessioninstructor",
+
+        # CRM
+        "crm.view_lead",
+    ),
+}
+
+
+class Command(BaseCommand):
+    help = (
+        "Create or update application roles and "
+        "synchronize their permissions."
+    )
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        requested_permissions = {
+            permission_name
+            for permission_names in ROLE_PERMISSIONS.values()
+            for permission_name in permission_names
+        }
+
+        app_labels = {
+            permission_name.split(".", 1)[0]
+            for permission_name in requested_permissions
+        }
+
+        permissions = (
+            Permission.objects
+            .select_related("content_type")
+            .filter(
+                content_type__app_label__in=app_labels,
+            )
+        )
+
+        permissions_by_name = {
+            (
+                f"{permission.content_type.app_label}."
+                f"{permission.codename}"
+            ): permission
+            for permission in permissions
+        }
+
+        missing_permissions = sorted(
+            requested_permissions
+            - permissions_by_name.keys()
+        )
+
+        if missing_permissions:
+            formatted_permissions = "\n".join(
+                f"  - {permission_name}"
+                for permission_name in missing_permissions
+            )
+
+            raise CommandError(
+                "Some permissions do not exist. "
+                "Run migrations first:\n"
+                f"{formatted_permissions}"
+            )
+
+        for role_name, permission_names in (
+            ROLE_PERMISSIONS.items()
+        ):
+            group, created = Group.objects.get_or_create(
+                name=role_name,
+            )
+
+            group.permissions.set(
+                permissions_by_name[permission_name]
+                for permission_name in permission_names
+            )
+
+            action = (
+                "created"
+                if created
+                else "updated"
+            )
+
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f'Role "{role_name}" {action}.'
+                )
+            )
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "All roles synchronized successfully."
+            )
+        )
