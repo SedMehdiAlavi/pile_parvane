@@ -1,0 +1,17 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}
+    داشبورد | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+    <h1 class="h4 mb-4">
+        داشبورد
+    </h1>
+
+    <div class="card">
+        <div class="card-body">
+            خوش آمدید {{ request.user.username }}
+        </div>
+    </div>
+{% endblock %}

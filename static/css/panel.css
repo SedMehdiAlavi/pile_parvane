@@ -1,0 +1,51 @@
+.panel-layout {
+    min-height: 100vh;
+    display: flex;
+}
+
+.panel-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: #ffffff;
+    border-left: 1px solid #e5e7eb;
+}
+
+.panel-brand {
+    padding: 1.5rem;
+    font-size: 1.25rem;
+    font-weight: bold;
+}
+
+.panel-sidebar .nav-link {
+    padding: 0.75rem 1.5rem;
+    color: #374151;
+}
+
+.panel-sidebar .nav-link:hover {
+    background: #f3f4f6;
+}
+
+.panel-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.panel-header {
+    height: 64px;
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.panel-content {
+    padding: 1.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .panel-sidebar {
+        width: 180px;
+    }
+}

@@ -1,15 +1,34 @@
 from django.urls import path
 
-from core.views import HomeView
+from core.views import (
+    DashboardView,
+    HomeView,
+    PanelLoginView,
+    PanelLogoutView,
+)
 
 
 app_name = "core"
 
 
 urlpatterns = [
+    path("", HomeView.as_view(), name="home"),
+
     path(
-        "",
-        HomeView.as_view(),
-        name="home",
+        "login/",
+        PanelLoginView.as_view(),
+        name="login",
+    ),
+
+    path(
+        "logout/",
+        PanelLogoutView.as_view(),
+        name="logout",
+    ),
+
+    path(
+        "panel/",
+        DashboardView.as_view(),
+        name="dashboard",
     ),
 ]

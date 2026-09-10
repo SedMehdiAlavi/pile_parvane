@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+    <link
+        rel="stylesheet"
+        href="{% static 'css/panel.css' %}"
+    >
+{% endblock %}
+
+{% block body %}
+    <div class="panel-layout">
+
+        <aside class="panel-sidebar">
+            <div class="panel-brand">
+                پیله پروانه
+            </div>
+
+            <nav class="nav flex-column">
+                <a
+                    href="{% url 'core:dashboard' %}"
+                    class="nav-link"
+                >
+                    داشبورد
+                </a>
+            </nav>
+        </aside>
+
+        <div class="panel-main">
+
+            <header class="panel-header">
+                <div>
+                    {{ request.user.get_full_name|default:request.user.username }}
+                </div>
+
+                <form
+                    method="post"
+                    action="{% url 'core:logout' %}"
+                >
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-danger"
+                    >
+                        خروج
+                    </button>
+                </form>
+            </header>
+
+            <main class="panel-content">
+                {% block panel_content %}{% endblock %}
+            </main>
+
+        </div>
+    </div>
+{% endblock %}

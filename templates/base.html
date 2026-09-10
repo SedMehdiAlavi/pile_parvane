@@ -33,34 +33,7 @@
 </head>
 
 <body>
-    <header>
-        <nav class="navbar bg-white border-bottom">
-            <div class="container">
-                <a
-                    class="navbar-brand fw-bold"
-                    href="{% url 'core:home' %}"
-                >
-                    پیله پروانه
-                </a>
-
-                <span class="badge text-bg-light">
-                    سامانه مدیریت
-                </span>
-            </div>
-        </nav>
-    </header>
-
-    <main class="flex-grow-1">
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer class="border-top bg-white py-4">
-        <div class="container text-center text-secondary">
-            <small>
-                تمامی حقوق برای پیله پروانه محفوظ است.
-            </small>
-        </div>
-    </footer>
+    {% block body %}{% endblock %}
 
     <script
         src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"
