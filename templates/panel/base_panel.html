@@ -16,13 +16,43 @@
                 پیله پروانه
             </div>
 
-            <nav class="nav flex-column">
+            <nav class="nav flex-column gap-1 px-2">
+
                 <a
                     href="{% url 'core:dashboard' %}"
-                    class="nav-link"
+                    class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                 >
                     داشبورد
                 </a>
+
+                <span class="nav-link">
+                    خدمات
+                </span>
+
+                <span class="nav-link">
+                    مربیان
+                </span>
+
+                <span class="nav-link">
+                    اتاق‌ها
+                </span>
+
+                <span class="nav-link">
+                    برنامه‌ها
+                </span>
+
+                <span class="nav-link">
+                    جلسات
+                </span>
+
+                <span class="nav-link">
+                    سرنخ‌ها
+                </span>
+
+                <span class="nav-link">
+                    کاربران
+                </span>
+
             </nav>
         </aside>
 

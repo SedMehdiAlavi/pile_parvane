@@ -2,6 +2,12 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView
 
+from django.utils import timezone
+
+from crm.models import Lead
+from operations.models import Instructor, Room, Service
+from scheduling.models import Program, Session
+
 
 class HomeView(TemplateView):
     template_name = "public/home.html"
@@ -18,3 +24,92 @@ class PanelLogoutView(LogoutView):
 
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = "panel/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        user = self.request.user
+        now = timezone.now()
+
+        if user.is_superuser:
+            services = Service.objects.all()
+            rooms = Room.objects.all()
+            instructors = Instructor.objects.all()
+            programs = Program.objects.all()
+            sessions = Session.objects.all()
+            leads = Lead.objects.all()
+
+        else:
+            organization = user.organization
+
+            services = Service.objects.filter(
+                organization=organization,
+            )
+
+            rooms = Room.objects.filter(
+                organization=organization,
+            )
+
+            instructors = Instructor.objects.filter(
+                organization_memberships__organization=organization,
+            ).distinct()
+
+            programs = Program.objects.filter(
+                organization=organization,
+            )
+
+            sessions = Session.objects.filter(
+                program__organization=organization,
+            )
+
+            leads = Lead.objects.filter(
+                organization=organization,
+            )
+
+        open_leads = leads.exclude(
+            status__in=[
+                Lead.Status.CONVERTED,
+                Lead.Status.LOST,
+            ],
+        )
+
+        upcoming_sessions = (
+            sessions
+            .filter(
+                status=Session.Status.SCHEDULED,
+                starts_at__gte=now,
+            )
+            .select_related(
+                "program",
+                "room",
+            )
+            .order_by("starts_at")
+        )
+
+        context.update({
+            "active_services": services.filter(
+                is_active=True,
+            ).count(),
+
+            "active_rooms": rooms.filter(
+                is_active=True,
+            ).count(),
+
+            "active_instructors": instructors.filter(
+                is_active=True,
+            ).count(),
+
+            "active_programs": programs.filter(
+                status=Program.Status.ACTIVE,
+            ).count(),
+
+            "open_leads": open_leads.count(),
+
+            "upcoming_sessions_count": (
+                upcoming_sessions.count()
+            ),
+
+            "upcoming_sessions": upcoming_sessions[:5],
+        })
+
+        return context

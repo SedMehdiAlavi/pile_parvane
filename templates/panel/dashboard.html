@@ -5,13 +5,151 @@
 {% endblock %}
 
 {% block panel_content %}
-    <h1 class="h4 mb-4">
-        داشبورد
-    </h1>
+
+    <div class="mb-4">
+        <h1 class="h4 mb-1">
+            داشبورد
+        </h1>
+
+        {% if request.user.organization %}
+            <div class="text-secondary">
+                {{ request.user.organization.name }}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        خدمات فعال
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ active_services }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        مربیان فعال
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ active_instructors }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        اتاق‌های فعال
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ active_rooms }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        برنامه‌های فعال
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ active_programs }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        سرنخ‌های باز
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ open_leads }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">
+                        جلسات آینده
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        {{ upcoming_sessions_count }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
 
     <div class="card">
-        <div class="card-body">
-            خوش آمدید {{ request.user.username }}
+        <div class="card-header bg-white">
+            جلسات پیش رو
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+
+                <thead>
+                    <tr>
+                        <th>برنامه</th>
+                        <th>اتاق</th>
+                        <th>شروع</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for session in upcoming_sessions %}
+                        <tr>
+                            <td>
+                                {{ session.program.title }}
+                            </td>
+
+                            <td>
+                                {{ session.room.title }}
+                            </td>
+
+                            <td>
+                                {{ session.starts_at|date:"Y/m/d H:i" }}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td
+                                colspan="3"
+                                class="text-center text-secondary py-4"
+                            >
+                                جلسه‌ای در پیش نیست.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
         </div>
     </div>
+
 {% endblock %}

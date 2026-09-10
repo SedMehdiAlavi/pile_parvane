@@ -49,3 +49,21 @@
         width: 180px;
     }
 }
+
+body {
+    background: #f5f6f8;
+}
+
+.panel-sidebar .nav-link {
+    border-radius: 0.5rem;
+}
+
+.panel-sidebar .nav-link.active {
+    background: #0d6efd;
+    color: #ffffff;
+}
+
+.panel-content .card {
+    border: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
