@@ -65,17 +65,22 @@ urlpatterns = [
     ),
     
     path(
-    "api/",
-    include("operations.urls"),
+        "api/",
+        include("operations.urls"),
     ),
     
     path(
-    "api/",
-    include("scheduling.urls"),
+        "api/",
+        include("scheduling.urls"),
     ),
     
     path(
-    "api/",
-    include("crm.urls"),
+        "api/",
+        include("crm.urls"),
+    ),
+    
+    path(
+        "",
+        include("core.urls"),
     ),
 ]

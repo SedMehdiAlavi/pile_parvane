@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}
+    صفحه اصلی | پیله پروانه
+{% endblock %}
+
+{% block meta_description %}
+    سامانه یکپارچه مدیریت مجموعه‌های آموزشی
+{% endblock %}
+
+{% block content %}
+    <section class="site-hero">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <span
+                        class="badge rounded-pill text-bg-primary mb-3"
+                    >
+                        مدیریت یکپارچه
+                    </span>
+
+                    <h1 class="display-5 fw-bold mb-4">
+                        مدیریت مجموعه آموزشی،
+                        ساده و منظم
+                    </h1>
+
+                    <p class="lead text-secondary mb-4">
+                        مدیریت برنامه‌ها، جلسات، مربیان،
+                        مشتریان و فرایندهای مجموعه از یک
+                        پنل یکپارچه.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a
+                            href="/api/docs/"
+                            class="btn btn-primary btn-lg"
+                        >
+                            مستندات API
+                        </a>
+
+                        <a
+                            href="/api/schema/"
+                            class="btn btn-outline-secondary btn-lg"
+                        >
+                            دریافت Schema
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="hero-card">
+                        <h2 class="h5 mb-4">
+                            امکانات سامانه
+                        </h2>
+
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                مدیریت برنامه‌ها و جلسات
+                            </li>
+
+                            <li class="list-group-item">
+                                مدیریت مربیان
+                            </li>
+
+                            <li class="list-group-item">
+                                پیگیری لیدها و مشتریان
+                            </li>
+
+                            <li class="list-group-item">
+                                دسترسی مبتنی بر نقش
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

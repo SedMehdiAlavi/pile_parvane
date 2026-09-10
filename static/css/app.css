@@ -1,0 +1,48 @@
+:root {
+    --app-background: #f6f8fb;
+    --app-text: #1f2937;
+    --app-primary: #3451b2;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    color: var(--app-text);
+    background-color: var(--app-background);
+    font-family: Tahoma, Arial, sans-serif;
+}
+
+.navbar-brand {
+    color: var(--app-primary);
+}
+
+.site-hero {
+    padding: 6rem 0;
+}
+
+.hero-card {
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    box-shadow: 0 1rem 3rem rgb(15 23 42 / 8%);
+}
+
+.hero-card .list-group-item {
+    padding-right: 0;
+    padding-left: 0;
+    background-color: transparent;
+}
+
+@media (max-width: 991.98px) {
+    .site-hero {
+        padding: 3rem 0;
+    }
+}
