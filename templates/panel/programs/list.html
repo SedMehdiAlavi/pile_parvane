@@ -1,0 +1,488 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    برنامه‌ها | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="programs-page"
+    data-api-url="{% url 'scheduling:program-list' %}"
+    data-services-url="{% url 'operations:service-list' %}"
+    data-rooms-url="{% url 'operations:room-list' %}"
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-change="{% if perms.scheduling.change_program %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="h4 mb-0">
+            برنامه‌ها
+        </h1>
+
+        {% if perms.scheduling.add_program %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-program-button"
+            >
+                افزودن برنامه
+            </button>
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-lg-6">
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="program-search"
+                        placeholder="جستجوی عنوان..."
+                    >
+                </div>
+
+                <div class="col-lg-3">
+                    <select
+                        class="form-select"
+                        id="program-type-filter"
+                    >
+                        <option value="">
+                            همه انواع
+                        </option>
+
+                        <option value="recurring">
+                            تکرارشونده
+                        </option>
+
+                        <option value="one_time">
+                            تک‌جلسه‌ای
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3">
+                    <select
+                        class="form-select"
+                        id="program-status-filter"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="draft">
+                            پیش‌نویس
+                        </option>
+
+                        <option value="active">
+                            فعال
+                        </option>
+
+                        <option value="paused">
+                            متوقف‌شده
+                        </option>
+
+                        <option value="completed">
+                            تکمیل‌شده
+                        </option>
+
+                        <option value="cancelled">
+                            لغوشده
+                        </option>
+                    </select>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="programs-error"
+    ></div>
+
+
+    <div class="card">
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        {% if request.user.is_superuser %}
+                            <th>مجموعه</th>
+                        {% endif %}
+
+                        <th>عنوان</th>
+                        <th>خدمت</th>
+                        <th>اتاق</th>
+                        <th>نوع</th>
+                        <th>شروع</th>
+                        <th>وضعیت</th>
+                        <th class="text-end">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="programs-table-body"></tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+{% if perms.scheduling.add_program or perms.scheduling.change_program %}
+
+<div
+    class="modal fade"
+    id="program-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+
+        <div class="modal-content">
+
+            <form id="program-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="program-modal-title"
+                    >
+                        برنامه
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="program-id"
+                    >
+
+                    {% if request.user.is_superuser %}
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program-organization"
+                                required
+                            ></select>
+
+                        </div>
+                    {% endif %}
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            عنوان
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="program-title"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                خدمت
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program-service"
+                                required
+                            ></select>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                اتاق
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program-room"
+                                required
+                            ></select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نوع برنامه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program-type"
+                                required
+                            >
+                                <option value="recurring">
+                                    تکرارشونده
+                                </option>
+
+                                <option value="one_time">
+                                    تک‌جلسه‌ای
+                                </option>
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                ظرفیت
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control"
+                                id="program-capacity"
+                                placeholder="در صورت خالی بودن، ظرفیت خدمت"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                تاریخ شروع
+                            </label>
+
+                            <input
+                                type="date"
+                                class="form-control"
+                                id="program-start-date"
+                                required
+                            >
+
+                        </div>
+
+                        <div
+                            class="col-md-6"
+                            id="program-end-date-wrapper"
+                        >
+
+                            <label class="form-label">
+                                تاریخ پایان
+                            </label>
+
+                            <input
+                                type="date"
+                                class="form-control"
+                                id="program-end-date"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                ساعت شروع
+                            </label>
+
+                            <input
+                                type="time"
+                                class="form-control"
+                                id="program-start-time"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                مدت جلسه به دقیقه
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control"
+                                id="program-duration"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="mb-3"
+                        id="program-weekdays-wrapper"
+                    >
+
+                        <label class="form-label d-block">
+                            روزهای هفته
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="5"
+                                >
+                                شنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="6"
+                                >
+                                یکشنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="0"
+                                >
+                                دوشنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="1"
+                                >
+                                سه‌شنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="2"
+                                >
+                                چهارشنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="3"
+                                >
+                                پنجشنبه
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="program-weekday"
+                                    value="4"
+                                >
+                                جمعه
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="program-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal"
+                    >
+                        انصراف
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/pages/programs.js' %}"></script>
+{% endblock %}

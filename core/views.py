@@ -142,3 +142,13 @@ class InstructorsPageView(
     template_name = "panel/instructors/list.html"
     permission_required = "operations.view_instructor"
     raise_exception = True
+    
+    
+class ProgramsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/programs/list.html"
+    permission_required = "scheduling.view_program"
+    raise_exception = True
