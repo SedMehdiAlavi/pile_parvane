@@ -132,3 +132,13 @@ class RoomsPageView(
     template_name = "panel/rooms/list.html"
     permission_required = "operations.view_room"
     raise_exception = True
+    
+    
+class InstructorsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/instructors/list.html"
+    permission_required = "operations.view_instructor"
+    raise_exception = True

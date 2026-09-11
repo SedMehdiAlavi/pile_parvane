@@ -34,9 +34,14 @@
                     </a>
                 {% endif %}
 
-                <span class="nav-link">
-                    مربیان
-                </span>
+                {% if perms.operations.view_instructor %}
+                    <a
+                        href="{% url 'core:instructors' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
+                    >
+                        مربیان
+                    </a>
+                {% endif %}
 
                 {% if perms.operations.view_room %}
                     <a

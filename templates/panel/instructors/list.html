@@ -1,0 +1,246 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    مربیان | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="instructors-page"
+    data-api-url="{% url 'operations:instructor-list' %}"
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-change-membership="{% if perms.operations.change_organizationinstructor %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="h4 mb-0">
+            مربیان
+        </h1>
+
+        {% if request.user.is_superuser or perms.operations.add_instructor and perms.operations.add_organizationinstructor %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-instructor-button"
+            >
+                افزودن مربی
+            </button>
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="{% if request.user.is_superuser %}col-lg-5{% else %}col-lg-8{% endif %}">
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="instructor-search"
+                        placeholder="جستجوی نام یا شماره موبایل..."
+                    >
+                </div>
+
+                {% if request.user.is_superuser %}
+                    <div class="col-lg-4">
+                        <select
+                            class="form-select"
+                            id="instructor-organization-filter"
+                        >
+                            <option value="">
+                                همه مجموعه‌ها
+                            </option>
+                        </select>
+                    </div>
+                {% endif %}
+
+                <div class="col-lg-3">
+                    <select
+                        class="form-select"
+                        id="instructor-status-filter"
+                    >
+                        <option value="">
+                            همه
+                        </option>
+
+                        <option value="true">
+                            فعال
+                        </option>
+
+                        <option value="false">
+                            غیرفعال
+                        </option>
+                    </select>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="instructors-error"
+    ></div>
+
+
+    <div class="card">
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>نام مربی</th>
+                        <th>شماره موبایل</th>
+                        <th>وضعیت مربی</th>
+                        <th>همکاری</th>
+                        <th class="text-end">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="instructors-table-body"></tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="instructor-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="instructor-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="instructor-modal-title"
+                    >
+                        مربی
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="instructor-id"
+                    >
+
+                    {% if request.user.is_superuser %}
+                        <div
+                            class="mb-3"
+                            id="instructor-organization-wrapper"
+                        >
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="instructor-organization"
+                                required
+                            ></select>
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            نام و نام خانوادگی
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="instructor-full-name"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            شماره موبایل
+                        </label>
+
+                        <input
+                            type="tel"
+                            class="form-control"
+                            id="instructor-mobile"
+                            maxlength="11"
+                            pattern="09[0-9]{9}"
+                            placeholder="09123456789"
+                            required
+                        >
+
+                    </div>
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="instructor-form-error"
+                    ></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal"
+                    >
+                        انصراف
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/pages/instructors.js' %}"></script>
+{% endblock %}
