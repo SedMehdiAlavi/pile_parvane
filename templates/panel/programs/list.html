@@ -17,6 +17,14 @@
     {% endif %}
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
     data-can-change="{% if perms.scheduling.change_program %}1{% else %}0{% endif %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+    data-program-instructors-template="{% url 'scheduling:program-instructor-list' 0 %}"
+
+    data-can-view-instructors="{% if perms.scheduling.view_programinstructor %}1{% else %}0{% endif %}"
+    data-can-add-instructor="{% if perms.scheduling.add_programinstructor %}1{% else %}0{% endif %}"
+    data-can-change-instructor="{% if perms.scheduling.change_programinstructor %}1{% else %}0{% endif %}"
+    data-can-delete-instructor="{% if perms.scheduling.delete_programinstructor %}1{% else %}0{% endif %}"
+    data-can-override="{% if perms.scheduling.override_session_conflict %}1{% else %}0{% endif %}"
 >
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -480,9 +488,267 @@
 
 {% endif %}
 
+<div
+    class="modal fade"
+    id="program-instructors-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    مربیان برنامه
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="instructors-program-id"
+                >
+
+                <input
+                    type="hidden"
+                    id="instructors-organization-id"
+                >
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="program-instructors-error"
+                ></div>
+
+                {% if perms.scheduling.add_programinstructor %}
+
+                    <form
+                        id="program-instructor-form"
+                        class="row g-2 mb-4"
+                    >
+
+                        <div class="col-md-4">
+                            <select
+                                class="form-select"
+                                id="assignment-instructor"
+                                required
+                            ></select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <select
+                                class="form-select"
+                                id="assignment-role"
+                            >
+                                <option value="primary">
+                                    مربی اصلی
+                                </option>
+
+                                <option value="assistant">
+                                    دستیار
+                                </option>
+
+                                <option value="substitute">
+                                    جایگزین
+                                </option>
+
+                                <option value="guest">
+                                    مهمان
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="assignment-notes"
+                                placeholder="یادداشت"
+                            >
+                        </div>
+
+                        <div class="col-md-2">
+                            <button
+                                class="btn btn-primary w-100"
+                                type="submit"
+                            >
+                                افزودن
+                            </button>
+                        </div>
+
+                    </form>
+
+                {% endif %}
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>مربی</th>
+                                <th>نقش</th>
+                                <th>یادداشت</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="program-instructors-body"></tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
+    id="program-preview-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    پیش‌نمایش جلسات
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="preview-program-id"
+                >
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="program-preview-error"
+                ></div>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <div class="border rounded p-3">
+                            تعداد جلسات:
+                            <strong id="preview-session-count"></strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="border rounded p-3">
+                            تعداد تداخل‌ها:
+                            <strong id="preview-conflict-count"></strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="table-responsive mb-4">
+
+                    <table class="table table-sm align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>شروع</th>
+                                <th>پایان</th>
+                                <th>وضعیت</th>
+                                <th>تداخل</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="preview-sessions-body"></tbody>
+
+                    </table>
+
+                </div>
+
+                {% if perms.scheduling.override_session_conflict %}
+
+                    <div
+                        class="border rounded p-3 d-none"
+                        id="override-wrapper"
+                    >
+
+                        <div class="form-check mb-3">
+
+                            <input
+                                class="form-check-input"
+                                type="checkbox"
+                                id="allow-override"
+                            >
+
+                            <label
+                                class="form-check-label"
+                                for="allow-override"
+                            >
+                                فعال‌سازی با وجود تداخل
+                            </label>
+
+                        </div>
+
+                        <textarea
+                            class="form-control"
+                            id="override-reason"
+                            rows="3"
+                            placeholder="دلیل Override"
+                        ></textarea>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    بستن
+                </button>
+
+                {% if perms.scheduling.change_program %}
+
+                    <button
+                        type="button"
+                        class="btn btn-success"
+                        id="activate-program-button"
+                    >
+                        فعال‌سازی برنامه
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 
 {% block extra_js %}
     <script src="{% static 'js/pages/programs.js' %}"></script>
+    <script src="{% static 'js/pages/program-actions.js' %}"></script>
 {% endblock %}
