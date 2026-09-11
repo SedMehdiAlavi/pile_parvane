@@ -25,9 +25,14 @@
                     داشبورد
                 </a>
 
-                <span class="nav-link">
-                    خدمات
-                </span>
+                {% if perms.operations.view_service %}
+                    <a
+                        href="{% url 'core:services' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
+                    >
+                        خدمات
+                    </a>
+                {% endif %}
 
                 <span class="nav-link">
                     مربیان

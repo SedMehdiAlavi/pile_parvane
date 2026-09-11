@@ -1,13 +1,12 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView
-
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.utils import timezone
 
 from crm.models import Lead
 from operations.models import Instructor, Room, Service
 from scheduling.models import Program, Session
-
 
 class HomeView(TemplateView):
     template_name = "public/home.html"
@@ -113,3 +112,13 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         })
 
         return context
+    
+    
+class ServicesPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/services/list.html"
+    permission_required = "operations.view_service"
+    raise_exception = True
