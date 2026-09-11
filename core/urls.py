@@ -1,10 +1,11 @@
 from django.urls import path
-from core.views import ServicesPageView
 from core.views import (
     DashboardView,
     HomeView,
     PanelLoginView,
     PanelLogoutView,
+    ServicesPageView,
+    RoomsPageView,
 )
 
 
@@ -36,5 +37,11 @@ urlpatterns = [
         "panel/services/",
         ServicesPageView.as_view(),
         name="services",
+    ),
+    
+    path(
+        "panel/rooms/",
+        RoomsPageView.as_view(),
+        name="rooms",
     ),
 ]

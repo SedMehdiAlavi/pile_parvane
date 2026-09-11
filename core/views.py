@@ -122,3 +122,13 @@ class ServicesPageView(
     template_name = "panel/services/list.html"
     permission_required = "operations.view_service"
     raise_exception = True
+    
+    
+class RoomsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/rooms/list.html"
+    permission_required = "operations.view_room"
+    raise_exception = True

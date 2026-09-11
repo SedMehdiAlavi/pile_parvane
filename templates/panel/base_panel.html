@@ -38,9 +38,14 @@
                     مربیان
                 </span>
 
-                <span class="nav-link">
-                    اتاق‌ها
-                </span>
+                {% if perms.operations.view_room %}
+                    <a
+                        href="{% url 'core:rooms' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
+                    >
+                        اتاق‌ها
+                    </a>
+                {% endif %}
 
                 <span class="nav-link">
                     برنامه‌ها
