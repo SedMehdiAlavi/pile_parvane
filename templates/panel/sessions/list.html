@@ -14,6 +14,14 @@
     data-rooms-url="{% url 'operations:room-list' %}"
     data-can-change="{% if perms.scheduling.change_session %}1{% else %}0{% endif %}"
     data-can-override="{% if perms.scheduling.override_session_conflict %}1{% else %}0{% endif %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+    data-session-instructors-template="{% url 'scheduling:session-instructor-list' 0 %}"
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+
+    data-can-view-instructors="{% if perms.scheduling.view_sessioninstructor %}1{% else %}0{% endif %}"
+    data-can-add-instructor="{% if perms.scheduling.add_sessioninstructor %}1{% else %}0{% endif %}"
+    data-can-change-instructor="{% if perms.scheduling.change_sessioninstructor %}1{% else %}0{% endif %}"
+    data-can-delete-instructor="{% if perms.scheduling.delete_sessioninstructor %}1{% else %}0{% endif %}"
 >
 
     <div class="mb-4">
@@ -298,9 +306,327 @@
 
 {% endif %}
 
+<div
+    class="modal fade"
+    id="session-instructors-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    مربیان جلسه
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="session-instructors-session-id"
+                >
+
+                <input
+                    type="hidden"
+                    id="session-instructors-organization-id"
+                >
+
+                <input
+                    type="hidden"
+                    id="session-instructors-status"
+                >
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="session-instructors-error"
+                ></div>
+
+
+                {% if perms.scheduling.add_sessioninstructor %}
+
+                    <form
+                        id="add-session-instructor-form"
+                        class="border rounded p-3 mb-4"
+                    >
+
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    مربی
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="session-instructor"
+                                    required
+                                ></select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">
+                                    نقش
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="session-instructor-role"
+                                >
+                                    <option value="primary">
+                                        مربی اصلی
+                                    </option>
+
+                                    <option value="assistant" selected>
+                                        دستیار
+                                    </option>
+
+                                    <option value="substitute">
+                                        جایگزین
+                                    </option>
+
+                                    <option value="guest">
+                                        مهمان
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-5">
+                                <label class="form-label">
+                                    یادداشت
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="session-instructor-notes"
+                                >
+                            </div>
+
+                        </div>
+
+                        <div
+                            class="alert alert-warning mt-3 d-none"
+                            id="add-instructor-conflicts"
+                        ></div>
+
+
+                        {% if perms.scheduling.override_session_conflict %}
+
+                            <div
+                                class="mt-3 d-none"
+                                id="add-instructor-override"
+                            >
+
+                                <div class="form-check mb-2">
+
+                                    <input
+                                        type="checkbox"
+                                        class="form-check-input"
+                                        id="add-instructor-allow-override"
+                                    >
+
+                                    <label
+                                        class="form-check-label"
+                                        for="add-instructor-allow-override"
+                                    >
+                                        عبور از تداخل
+                                    </label>
+
+                                </div>
+
+                                <textarea
+                                    class="form-control"
+                                    id="add-instructor-override-reason"
+                                    placeholder="دلیل Override"
+                                ></textarea>
+
+                            </div>
+
+                        {% endif %}
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary mt-3"
+                        >
+                            افزودن مربی
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+
+                <div class="table-responsive">
+
+                    <table class="table align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>مربی</th>
+                                <th>نقش</th>
+                                <th>یادداشت</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="session-instructors-body"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+{% if perms.scheduling.change_sessioninstructor and perms.scheduling.add_sessioninstructor and perms.scheduling.delete_sessioninstructor %}
+
+<div
+    class="modal fade"
+    id="replace-session-instructor-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form id="replace-session-instructor-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        جایگزینی مربی
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="replace-assignment-id"
+                    >
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            مربی جدید
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="replacement-instructor"
+                            required
+                        ></select>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            یادداشت
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="replacement-notes"
+                            rows="3"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-warning d-none"
+                        id="replace-instructor-conflicts"
+                    ></div>
+
+
+                    {% if perms.scheduling.override_session_conflict %}
+
+                        <div
+                            class="d-none"
+                            id="replace-instructor-override"
+                        >
+
+                            <div class="form-check mb-2">
+
+                                <input
+                                    type="checkbox"
+                                    class="form-check-input"
+                                    id="replace-allow-override"
+                                >
+
+                                <label
+                                    class="form-check-label"
+                                    for="replace-allow-override"
+                                >
+                                    عبور از تداخل
+                                </label>
+
+                            </div>
+
+                            <textarea
+                                class="form-control"
+                                id="replace-override-reason"
+                                placeholder="دلیل Override"
+                            ></textarea>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div
+                        class="alert alert-danger d-none mt-3"
+                        id="replace-instructor-error"
+                    ></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        جایگزینی
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
 {% endblock %}
 
 
 {% block extra_js %}
     <script src="{% static 'js/pages/sessions.js' %}"></script>
+    <script src="{% static 'js/pages/session-instructors.js' %}"></script>
 {% endblock %}

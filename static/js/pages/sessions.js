@@ -389,6 +389,22 @@ document.addEventListener("DOMContentLoaded", () => {
             let actions = "";
 
             if (
+                page.dataset.canViewInstructors === "1"
+            ) {
+                actions += `
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary manage-session-instructors"
+                        data-id="${session.id}"
+                        data-program="${session.program.id}"
+                        data-status="${session.status}"
+                    >
+                        مربیان
+                    </button>
+                `;
+            }
+
+            if (
                 canChange &&
                 session.status === "scheduled"
             ) {
