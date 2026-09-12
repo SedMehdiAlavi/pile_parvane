@@ -1,0 +1,306 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    جلسات | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="sessions-page"
+    data-api-url="{% url 'scheduling:session-list' %}"
+    data-programs-url="{% url 'scheduling:program-list' %}"
+    data-rooms-url="{% url 'operations:room-list' %}"
+    data-can-change="{% if perms.scheduling.change_session %}1{% else %}0{% endif %}"
+    data-can-override="{% if perms.scheduling.override_session_conflict %}1{% else %}0{% endif %}"
+>
+
+    <div class="mb-4">
+        <h1 class="h4 mb-0">
+            جلسات
+        </h1>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <select
+                        class="form-select"
+                        id="session-program-filter"
+                    >
+                        <option value="">
+                            همه برنامه‌ها
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <select
+                        class="form-select"
+                        id="session-room-filter"
+                    >
+                        <option value="">
+                            همه اتاق‌ها
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <select
+                        class="form-select"
+                        id="session-status-filter"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="scheduled">
+                            زمان‌بندی‌شده
+                        </option>
+
+                        <option value="completed">
+                            برگزارشده
+                        </option>
+
+                        <option value="cancelled">
+                            لغوشده
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="session-date-from"
+                    >
+                </div>
+
+                <div class="col-md-2">
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="session-date-to"
+                    >
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div
+        id="sessions-error"
+        class="alert alert-danger d-none"
+    ></div>
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>برنامه</th>
+                        <th>اتاق</th>
+                        <th>شروع</th>
+                        <th>پایان</th>
+                        <th>وضعیت</th>
+                        <th>تداخل</th>
+                        <th class="text-end">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="sessions-table-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{% if perms.scheduling.change_session %}
+
+<div
+    class="modal fade"
+    id="reschedule-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="reschedule-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        تغییر زمان جلسه
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="reschedule-session-id"
+                    >
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            اتاق
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="reschedule-room"
+                            required
+                        ></select>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            زمان شروع
+                        </label>
+
+                        <input
+                            type="datetime-local"
+                            class="form-control"
+                            id="reschedule-start"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            زمان پایان
+                        </label>
+
+                        <input
+                            type="datetime-local"
+                            class="form-control"
+                            id="reschedule-end"
+                            required
+                        >
+
+                    </div>
+
+                    <div
+                        id="reschedule-preview"
+                        class="border rounded p-3 mb-3 d-none"
+                    >
+
+                        <div class="mb-2">
+                            وضعیت بررسی:
+                            <strong id="reschedule-preview-status"></strong>
+                        </div>
+
+                        <div id="reschedule-conflicts"></div>
+
+                    </div>
+
+                    {% if perms.scheduling.override_session_conflict %}
+
+                        <div
+                            id="reschedule-override-wrapper"
+                            class="d-none"
+                        >
+
+                            <div class="form-check mb-3">
+
+                                <input
+                                    type="checkbox"
+                                    class="form-check-input"
+                                    id="reschedule-allow-override"
+                                >
+
+                                <label
+                                    class="form-check-label"
+                                    for="reschedule-allow-override"
+                                >
+                                    عبور از تداخل
+                                </label>
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    دلیل Override
+                                </label>
+
+                                <textarea
+                                    class="form-control"
+                                    id="reschedule-override-reason"
+                                    rows="3"
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+                    <div
+                        id="reschedule-error"
+                        class="alert alert-danger d-none"
+                    ></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        id="preview-reschedule-button"
+                    >
+                        بررسی تداخل
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره تغییرات
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/pages/sessions.js' %}"></script>
+{% endblock %}

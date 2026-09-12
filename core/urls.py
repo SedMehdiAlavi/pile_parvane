@@ -2,7 +2,7 @@ from django.urls import path
 from core.views import (
     DashboardView, HomeView, PanelLoginView,
     PanelLogoutView, ServicesPageView, RoomsPageView,
-    InstructorsPageView, ProgramsPageView
+    InstructorsPageView, ProgramsPageView, SessionsPageView,
 )
 
 
@@ -52,5 +52,11 @@ urlpatterns = [
         "panel/programs/",
         ProgramsPageView.as_view(),
         name="programs",
+    ),
+    
+    path(
+        "panel/sessions/",
+        SessionsPageView.as_view(),
+        name="sessions",
     ),
 ]

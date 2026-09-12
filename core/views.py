@@ -152,3 +152,13 @@ class ProgramsPageView(
     template_name = "panel/programs/list.html"
     permission_required = "scheduling.view_program"
     raise_exception = True
+    
+    
+class SessionsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/sessions/list.html"
+    permission_required = "scheduling.view_session"
+    raise_exception = True

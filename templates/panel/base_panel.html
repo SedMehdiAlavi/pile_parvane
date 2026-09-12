@@ -61,9 +61,14 @@
                     </a>
                 {% endif %}
 
-                <span class="nav-link">
-                    جلسات
-                </span>
+                {% if perms.scheduling.view_session %}
+                    <a
+                        href="{% url 'core:sessions' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'sessions' %}active{% endif %}"
+                    >
+                        جلسات
+                    </a>
+                {% endif %}
 
                 <span class="nav-link">
                     سرنخ‌ها
