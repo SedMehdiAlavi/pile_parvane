@@ -1,0 +1,260 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    تقویم | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="calendar-page"
+    data-sessions-url="{% url 'scheduling:session-list' %}"
+    data-programs-url="{% url 'scheduling:program-list' %}"
+    data-rooms-url="{% url 'operations:room-list' %}"
+>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <h1 class="h4 mb-0">
+            تقویم
+        </h1>
+
+        <div class="d-flex gap-2">
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                id="calendar-prev"
+            >
+                ماه قبل
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-outline-primary"
+                id="calendar-today"
+            >
+                امروز
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                id="calendar-next"
+            >
+                ماه بعد
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="calendar-program"
+                    >
+                        <option value="">
+                            همه برنامه‌ها
+                        </option>
+                    </select>
+
+                </div>
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="calendar-room"
+                    >
+                        <option value="">
+                            همه اتاق‌ها
+                        </option>
+                    </select>
+
+                </div>
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="calendar-status"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="scheduled">
+                            زمان‌بندی‌شده
+                        </option>
+
+                        <option value="completed">
+                            برگزارشده
+                        </option>
+
+                        <option value="cancelled">
+                            لغوشده
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="calendar-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="card-header bg-white text-center">
+
+            <strong
+                class="fs-5"
+                id="calendar-title"
+            ></strong>
+
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="calendar-weekdays">
+
+                <div>شنبه</div>
+                <div>یکشنبه</div>
+                <div>دوشنبه</div>
+                <div>سه‌شنبه</div>
+                <div>چهارشنبه</div>
+                <div>پنجشنبه</div>
+                <div>جمعه</div>
+
+            </div>
+
+            <div
+                class="calendar-grid"
+                id="calendar-grid"
+            ></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="calendar-session-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    جزئیات جلسه
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <dl class="row mb-0">
+
+                    <dt class="col-4">
+                        برنامه
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-program"
+                    ></dd>
+
+
+                    <dt class="col-4">
+                        اتاق
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-room"
+                    ></dd>
+
+
+                    <dt class="col-4">
+                        شروع
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-start"
+                    ></dd>
+
+
+                    <dt class="col-4">
+                        پایان
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-end"
+                    ></dd>
+
+
+                    <dt class="col-4">
+                        وضعیت
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-status"
+                    ></dd>
+
+
+                    <dt class="col-4">
+                        تداخل
+                    </dt>
+
+                    <dd
+                        class="col-8"
+                        id="calendar-detail-conflict"
+                    ></dd>
+
+                </dl>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/pages/calendar.js' %}"></script>
+{% endblock %}

@@ -97,6 +97,15 @@
                     </a>
                 {% endif %}
 
+                {% if perms.scheduling.view_session %}
+                    <a
+                        href="{% url 'core:calendar' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}"
+                    >
+                        تقویم
+                    </a>
+                {% endif %}
+
             </nav>
         </aside>
 

@@ -191,3 +191,12 @@ class OrganizationsPageView(
     template_name = "panel/organizations/list.html"
     permission_required = "organizations.view_organization"
     raise_exception = True
+    
+class CalendarPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/calendar/index.html"
+    permission_required = "scheduling.view_session"
+    raise_exception = True
