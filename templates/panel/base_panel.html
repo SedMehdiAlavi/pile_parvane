@@ -6,153 +6,208 @@
         rel="stylesheet"
         href="{% static 'css/panel.css' %}"
     >
+
+    {% block panel_extra_css %}{% endblock %}
 {% endblock %}
 
+
 {% block body %}
-    <div class="panel-layout">
 
-        <aside class="panel-sidebar">
-            <div class="panel-brand">
+<div class="panel-layout">
+
+    <aside
+        class="panel-sidebar"
+        id="panel-sidebar"
+    >
+
+        <div class="panel-brand">
+            <a
+                href="{% url 'core:dashboard' %}"
+                class="text-decoration-none text-dark"
+            >
                 پیله پروانه
-            </div>
+            </a>
+        </div>
 
-            <nav class="nav flex-column gap-1 px-2">
 
+        <nav class="nav flex-column gap-1 p-2">
+
+            <a
+                href="{% url 'core:dashboard' %}"
+                class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+            >
+                داشبورد
+            </a>
+
+
+            {% if perms.scheduling.view_session %}
                 <a
-                    href="{% url 'core:dashboard' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                    href="{% url 'core:calendar' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}"
                 >
-                    داشبورد
+                    تقویم
                 </a>
+            {% endif %}
 
-                {% if perms.operations.view_service %}
-                    <a
-                        href="{% url 'core:services' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
-                    >
-                        خدمات
-                    </a>
-                {% endif %}
 
-                {% if perms.operations.view_instructor %}
-                    <a
-                        href="{% url 'core:instructors' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
-                    >
-                        مربیان
-                    </a>
-                {% endif %}
+            {% if perms.operations.view_service %}
+                <a
+                    href="{% url 'core:services' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
+                >
+                    خدمات
+                </a>
+            {% endif %}
 
-                {% if perms.operations.view_room %}
-                    <a
-                        href="{% url 'core:rooms' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
-                    >
-                        اتاق‌ها
-                    </a>
-                {% endif %}
 
-                {% if perms.scheduling.view_program %}
-                    <a
-                        href="{% url 'core:programs' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
-                    >
-                        برنامه‌ها
-                    </a>
-                {% endif %}
+            {% if perms.operations.view_instructor %}
+                <a
+                    href="{% url 'core:instructors' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
+                >
+                    مربیان
+                </a>
+            {% endif %}
 
-                {% if perms.scheduling.view_session %}
-                    <a
-                        href="{% url 'core:sessions' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'sessions' %}active{% endif %}"
-                    >
-                        جلسات
-                    </a>
-                {% endif %}
 
-                {% if perms.crm.view_lead %}
-                    <a
-                        href="{% url 'core:leads' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'leads' %}active{% endif %}"
-                    >
-                        سرنخ‌ها
-                    </a>
-                {% endif %}
+            {% if perms.operations.view_room %}
+                <a
+                    href="{% url 'core:rooms' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
+                >
+                    اتاق‌ها
+                </a>
+            {% endif %}
 
-                {% if perms.accounts.view_user %}
-                    <a
-                        href="{% url 'core:users' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"
-                    >
-                        کاربران
-                    </a>
-                {% endif %}
 
-                {% if perms.organizations.view_organization %}
-                    <a
-                        href="{% url 'core:organizations' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
-                    >
-                        مجموعه‌ها
-                    </a>
-                {% endif %}
+            {% if perms.scheduling.view_program %}
+                <a
+                    href="{% url 'core:programs' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
+                >
+                    برنامه‌ها
+                </a>
+            {% endif %}
 
-                {% if perms.scheduling.view_session %}
-                    <a
-                        href="{% url 'core:calendar' %}"
-                        class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}"
-                    >
-                        تقویم
-                    </a>
-                {% endif %}
 
-            </nav>
-        </aside>
+            {% if perms.scheduling.view_session %}
+                <a
+                    href="{% url 'core:sessions' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'sessions' %}active{% endif %}"
+                >
+                    جلسات
+                </a>
+            {% endif %}
 
-        <div
-            class="panel-sidebar-backdrop"
-            id="sidebar-backdrop"
-        ></div>
 
-        <div class="panel-main">
+            {% if perms.crm.view_lead %}
+                <a
+                    href="{% url 'core:leads' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'leads' %}active{% endif %}"
+                >
+                    سرنخ‌ها
+                </a>
+            {% endif %}
 
-            <header class="panel-header">
+
+            {% if perms.accounts.view_user %}
+                <a
+                    href="{% url 'core:users' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"
+                >
+                    کاربران
+                </a>
+            {% endif %}
+
+
+            {% if perms.organizations.view_organization %}
+                <a
+                    href="{% url 'core:organizations' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
+                >
+                    مجموعه‌ها
+                </a>
+            {% endif %}
+
+        </nav>
+
+    </aside>
+
+
+    <div
+        class="panel-sidebar-backdrop"
+        id="sidebar-backdrop"
+    ></div>
+
+
+    <div class="panel-main">
+
+        <header class="panel-header">
+
+            <div class="d-flex align-items-center gap-3">
 
                 <button
                     type="button"
                     class="btn btn-outline-secondary d-lg-none"
                     id="sidebar-toggle"
+                    aria-label="باز کردن منو"
                 >
                     ☰
                 </button>
 
+
                 <div>
-                    {{ request.user.get_full_name|default:request.user.username }}
+
+                    <div class="fw-semibold">
+                        {{ request.user.get_full_name|default:request.user.username }}
+                    </div>
+
+                    {% if request.user.organization %}
+                        <div class="small text-secondary">
+                            {{ request.user.organization.name }}
+                        </div>
+                    {% endif %}
+
                 </div>
 
-                <form
-                    method="post"
-                    action="{% url 'core:logout' %}"
+            </div>
+
+
+            <form
+                method="post"
+                action="{% url 'core:logout' %}"
+                class="mb-0"
+            >
+
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="btn btn-sm btn-outline-danger"
                 >
-                    {% csrf_token %}
+                    خروج
+                </button>
 
-                    <button
-                        type="submit"
-                        class="btn btn-sm btn-outline-danger"
-                    >
-                        خروج
-                    </button>
-                </form>
-            </header>
+            </form>
 
-            <main class="panel-content">
-                {% block panel_content %}{% endblock %}
-            </main>
+        </header>
 
-        </div>
+
+        <main class="panel-content">
+            {% block panel_content %}{% endblock %}
+        </main>
+
     </div>
+
+</div>
+
 {% endblock %}
 
+
 {% block extra_js %}
+
     <script src="{% static 'js/panel.js' %}"></script>
+
+    {% block panel_extra_js %}{% endblock %}
+
 {% endblock %}
