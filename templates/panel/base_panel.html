@@ -109,9 +109,23 @@
             </nav>
         </aside>
 
+        <div
+            class="panel-sidebar-backdrop"
+            id="sidebar-backdrop"
+        ></div>
+
         <div class="panel-main">
 
             <header class="panel-header">
+
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary d-lg-none"
+                    id="sidebar-toggle"
+                >
+                    ☰
+                </button>
+
                 <div>
                     {{ request.user.get_full_name|default:request.user.username }}
                 </div>
@@ -137,4 +151,8 @@
 
         </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/panel.js' %}"></script>
 {% endblock %}
