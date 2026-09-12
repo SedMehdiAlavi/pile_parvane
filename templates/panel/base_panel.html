@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
 
+
+{% block robots %}
+    noindex, nofollow
+{% endblock %}
+
+
 {% block extra_css %}
+
     <link
         rel="stylesheet"
         href="{% static 'css/panel.css' %}"
     >
 
     {% block panel_extra_css %}{% endblock %}
+
 {% endblock %}
 
 
@@ -21,12 +29,14 @@
     >
 
         <div class="panel-brand">
+
             <a
                 href="{% url 'core:dashboard' %}"
                 class="text-decoration-none text-dark"
             >
                 پیله پروانه
             </a>
+
         </div>
 
 
@@ -41,92 +51,110 @@
 
 
             {% if perms.scheduling.view_session %}
+
                 <a
                     href="{% url 'core:calendar' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}"
                 >
                     تقویم
                 </a>
+
             {% endif %}
 
 
             {% if perms.operations.view_service %}
+
                 <a
                     href="{% url 'core:services' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
                 >
                     خدمات
                 </a>
+
             {% endif %}
 
 
             {% if perms.operations.view_instructor %}
+
                 <a
                     href="{% url 'core:instructors' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
                 >
                     مربیان
                 </a>
+
             {% endif %}
 
 
             {% if perms.operations.view_room %}
+
                 <a
                     href="{% url 'core:rooms' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
                 >
                     اتاق‌ها
                 </a>
+
             {% endif %}
 
 
             {% if perms.scheduling.view_program %}
+
                 <a
                     href="{% url 'core:programs' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
                 >
                     برنامه‌ها
                 </a>
+
             {% endif %}
 
 
             {% if perms.scheduling.view_session %}
+
                 <a
                     href="{% url 'core:sessions' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'sessions' %}active{% endif %}"
                 >
                     جلسات
                 </a>
+
             {% endif %}
 
 
             {% if perms.crm.view_lead %}
+
                 <a
                     href="{% url 'core:leads' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'leads' %}active{% endif %}"
                 >
                     سرنخ‌ها
                 </a>
+
             {% endif %}
 
 
             {% if perms.accounts.view_user %}
+
                 <a
                     href="{% url 'core:users' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"
                 >
                     کاربران
                 </a>
+
             {% endif %}
 
 
             {% if perms.organizations.view_organization %}
+
                 <a
                     href="{% url 'core:organizations' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
                 >
                     مجموعه‌ها
                 </a>
+
             {% endif %}
 
         </nav>
@@ -162,10 +190,13 @@
                         {{ request.user.get_full_name|default:request.user.username }}
                     </div>
 
+
                     {% if request.user.organization %}
+
                         <div class="small text-secondary">
                             {{ request.user.organization.name }}
                         </div>
+
                     {% endif %}
 
                 </div>
@@ -194,7 +225,9 @@
 
 
         <main class="panel-content">
+
             {% block panel_content %}{% endblock %}
+
         </main>
 
     </div>
@@ -206,7 +239,9 @@
 
 {% block extra_js %}
 
-    <script src="{% static 'js/panel.js' %}"></script>
+    <script
+        src="{% static 'js/panel.js' %}"
+    ></script>
 
     {% block panel_extra_js %}{% endblock %}
 

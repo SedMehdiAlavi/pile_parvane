@@ -4,6 +4,14 @@
     ورود | پیله پروانه
 {% endblock %}
 
+{% block meta_description %}
+    ورود به پنل مدیریت پیله پروانه
+{% endblock %}
+
+{% block robots %}
+    noindex, nofollow
+{% endblock %}
+
 
 {% block body %}
 
@@ -94,11 +102,13 @@
 
 
                 {% if next %}
+
                     <input
                         type="hidden"
                         name="next"
                         value="{{ next }}"
                     >
+
                 {% endif %}
 
 

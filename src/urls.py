@@ -16,6 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.contrib.sitemaps.views import sitemap
+from core.seo_views import robots_txt
+from core.sitemaps import StaticPagesSitemap
 
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -77,6 +80,23 @@ urlpatterns = [
     path(
         "api/",
         include("crm.urls"),
+    ),
+    
+    path(
+        "robots.txt",
+        robots_txt,
+        name="robots_txt",
+    ),
+
+    path(
+        "sitemap.xml",
+        sitemap,
+        {
+            "sitemaps": {
+                "static": StaticPagesSitemap,
+            },
+        },
+        name="django.contrib.sitemaps.views.sitemap",
     ),
     
     path(
