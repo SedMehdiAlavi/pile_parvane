@@ -70,9 +70,14 @@
                     </a>
                 {% endif %}
 
-                <span class="nav-link">
-                    سرنخ‌ها
-                </span>
+                {% if perms.crm.view_lead %}
+                    <a
+                        href="{% url 'core:leads' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'leads' %}active{% endif %}"
+                    >
+                        سرنخ‌ها
+                    </a>
+                {% endif %}
 
                 <span class="nav-link">
                     کاربران

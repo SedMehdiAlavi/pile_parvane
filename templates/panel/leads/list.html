@@ -1,0 +1,583 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    سرنخ‌ها | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="leads-page"
+    data-api-url="{% url 'crm:lead-list' %}"
+
+    {% if perms.operations.view_service %}
+        data-services-url="{% url 'operations:service-list' %}"
+    {% endif %}
+
+    {% if perms.accounts.view_user %}
+        data-users-url="{% url 'accounts:user-list' %}"
+    {% endif %}
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-change="{% if perms.crm.change_lead %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="h4 mb-0">
+            سرنخ‌ها
+        </h1>
+
+        {% if perms.crm.add_lead %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-lead-button"
+            >
+                افزودن سرنخ
+            </button>
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-lg-4">
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="lead-search"
+                        placeholder="نام، موبایل یا یادداشت..."
+                    >
+                </div>
+
+                <div class="col-lg-2">
+
+                    <select
+                        class="form-select"
+                        id="lead-status-filter"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="new">
+                            جدید
+                        </option>
+
+                        <option value="contacted">
+                            تماس گرفته‌شده
+                        </option>
+
+                        <option value="follow_up">
+                            نیازمند پیگیری
+                        </option>
+
+                        <option value="converted">
+                            تبدیل‌شده
+                        </option>
+
+                        <option value="lost">
+                            ازدست‌رفته
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="lead-source-filter"
+                    >
+                        <option value="">
+                            همه منابع
+                        </option>
+
+                        <option value="phone">
+                            تماس تلفنی
+                        </option>
+
+                        <option value="whatsapp">
+                            واتساپ
+                        </option>
+
+                        <option value="instagram">
+                            اینستاگرام
+                        </option>
+
+                        <option value="website">
+                            وب‌سایت
+                        </option>
+
+                        <option value="referral">
+                            معرفی
+                        </option>
+
+                        <option value="walk_in">
+                            مراجعه حضوری
+                        </option>
+
+                        <option value="other">
+                            سایر
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="lead-follow-up-filter"
+                    >
+                        <option value="">
+                            همه پیگیری‌ها
+                        </option>
+
+                        <option value="due">
+                            سررسیدشده
+                        </option>
+
+                        <option value="upcoming">
+                            پیگیری آینده
+                        </option>
+
+                        <option value="none">
+                            بدون زمان پیگیری
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="leads-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+
+                        {% if request.user.is_superuser %}
+                            <th>مجموعه</th>
+                        {% endif %}
+
+                        <th>نام</th>
+                        <th>موبایل</th>
+                        <th>خدمت</th>
+                        <th>وضعیت</th>
+                        <th>مسئول</th>
+                        <th>پیگیری بعدی</th>
+                        <th class="text-end">عملیات</th>
+
+                    </tr>
+                </thead>
+
+                <tbody id="leads-table-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{% if perms.crm.add_lead or perms.crm.change_lead %}
+
+<div
+    class="modal fade"
+    id="lead-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+
+        <div class="modal-content">
+
+            <form id="lead-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="lead-modal-title"
+                    >
+                        سرنخ
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="lead-id"
+                    >
+
+
+                    {% if request.user.is_superuser %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="lead-organization"
+                                required
+                            ></select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نام و نام خانوادگی
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="lead-full-name"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شماره موبایل
+                            </label>
+
+                            <input
+                                type="tel"
+                                class="form-control"
+                                id="lead-mobile"
+                                maxlength="11"
+                                pattern="09[0-9]{9}"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                منبع آشنایی
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="lead-source"
+                                required
+                            >
+                                <option value="">
+                                    انتخاب کنید
+                                </option>
+
+                                <option value="phone">
+                                    تماس تلفنی
+                                </option>
+
+                                <option value="whatsapp">
+                                    واتساپ
+                                </option>
+
+                                <option value="instagram">
+                                    اینستاگرام
+                                </option>
+
+                                <option value="website">
+                                    وب‌سایت
+                                </option>
+
+                                <option value="referral">
+                                    معرفی
+                                </option>
+
+                                <option value="walk_in">
+                                    مراجعه حضوری
+                                </option>
+
+                                <option value="other">
+                                    سایر
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        {% if perms.operations.view_service %}
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    خدمت مورد علاقه
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="lead-service"
+                                >
+                                    <option value="">
+                                        بدون انتخاب
+                                    </option>
+                                </select>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            یادداشت
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="lead-notes"
+                            rows="4"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="lead-form-error"
+                    ></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal"
+                    >
+                        انصراف
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+
+{% if perms.crm.change_lead %}
+
+<div
+    class="modal fade"
+    id="lead-management-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="lead-management-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        مدیریت سرنخ
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="manage-lead-id"
+                    >
+
+                    <input
+                        type="hidden"
+                        id="manage-lead-organization"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            وضعیت
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="manage-lead-status"
+                        >
+                            <option value="new">
+                                جدید
+                            </option>
+
+                            <option value="contacted">
+                                تماس گرفته‌شده
+                            </option>
+
+                            <option value="follow_up">
+                                نیازمند پیگیری
+                            </option>
+
+                            <option value="converted">
+                                تبدیل‌شده
+                            </option>
+
+                            <option value="lost">
+                                ازدست‌رفته
+                            </option>
+                        </select>
+
+                    </div>
+
+
+                    {% if perms.accounts.view_user %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مسئول پیگیری
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="manage-lead-assignee"
+                            >
+                                <option value="">
+                                    بدون مسئول
+                                </option>
+                            </select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            زمان پیگیری بعدی
+                        </label>
+
+                        <input
+                            type="datetime-local"
+                            class="form-control"
+                            id="manage-lead-follow-up"
+                        >
+
+                        <div class="form-text">
+                            خالی بگذارید تا زمان پیگیری حذف شود.
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="lead-management-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/pages/leads.js' %}"></script>
+{% endblock %}

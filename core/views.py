@@ -162,3 +162,13 @@ class SessionsPageView(
     template_name = "panel/sessions/list.html"
     permission_required = "scheduling.view_session"
     raise_exception = True
+    
+
+class LeadsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/leads/list.html"
+    permission_required = "crm.view_lead"
+    raise_exception = True
