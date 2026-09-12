@@ -88,6 +88,15 @@
                     </a>
                 {% endif %}
 
+                {% if perms.organizations.view_organization %}
+                    <a
+                        href="{% url 'core:organizations' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
+                    >
+                        مجموعه‌ها
+                    </a>
+                {% endif %}
+
             </nav>
         </aside>
 

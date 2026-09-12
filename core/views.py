@@ -182,3 +182,12 @@ class UsersPageView(
     template_name = "panel/users/list.html"
     permission_required = "accounts.view_user"
     raise_exception = True
+    
+class OrganizationsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/organizations/list.html"
+    permission_required = "organizations.view_organization"
+    raise_exception = True
