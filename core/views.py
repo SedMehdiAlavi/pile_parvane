@@ -172,3 +172,13 @@ class LeadsPageView(
     template_name = "panel/leads/list.html"
     permission_required = "crm.view_lead"
     raise_exception = True
+    
+    
+class UsersPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/users/list.html"
+    permission_required = "accounts.view_user"
+    raise_exception = True

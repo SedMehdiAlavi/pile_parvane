@@ -79,9 +79,14 @@
                     </a>
                 {% endif %}
 
-                <span class="nav-link">
-                    کاربران
-                </span>
+                {% if perms.accounts.view_user %}
+                    <a
+                        href="{% url 'core:users' %}"
+                        class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"
+                    >
+                        کاربران
+                    </a>
+                {% endif %}
 
             </nav>
         </aside>
