@@ -200,3 +200,11 @@ class CalendarPageView(
     template_name = "panel/calendar/index.html"
     permission_required = "scheduling.view_session"
     raise_exception = True
+    
+    
+class AboutView(TemplateView):
+    template_name = "public/about.html"
+
+
+class ContactView(TemplateView):
+    template_name = "public/contact.html"

@@ -137,3 +137,53 @@ textarea {
 
     font-size: 0.9rem;
 }
+
+.public-hero {
+    padding: 6rem 0;
+}
+
+.public-hero-card,
+.public-info-card {
+    background: #ffffff;
+    border: 1px solid var(--app-border);
+    border-radius: 1rem;
+}
+
+.public-hero-card {
+    padding: 2rem;
+    box-shadow:
+        0 15px 40px
+        rgba(0, 0, 0, 0.07);
+}
+
+.public-feature {
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 0.75rem;
+}
+
+.public-info-card {
+    height: 100%;
+    padding: 1.5rem;
+}
+
+.public-page-section {
+    padding: 5rem 0;
+}
+
+.public-page-content {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+
+@media (max-width: 991.98px) {
+
+    .public-hero {
+        padding: 3.5rem 0;
+    }
+
+    .public-page-section {
+        padding: 3rem 0;
+    }
+}

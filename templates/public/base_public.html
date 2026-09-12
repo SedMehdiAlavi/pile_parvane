@@ -1,35 +1,152 @@
 {% extends "base.html" %}
 
 {% block body %}
-    <header>
-        <nav class="navbar bg-white border-bottom">
-            <div class="container">
-                <a
-                    class="navbar-brand fw-bold"
-                    href="{% url 'core:home' %}"
-                >
-                    پیله پروانه
-                </a>
 
-                <a
-                    href="{% url 'core:login' %}"
-                    class="btn btn-outline-primary"
-                >
-                    ورود
-                </a>
+<header>
+    <nav class="navbar navbar-expand-lg bg-white border-bottom">
+
+        <div class="container">
+
+            <a
+                class="navbar-brand fw-bold"
+                href="{% url 'core:home' %}"
+            >
+                پیله پروانه
+            </a>
+
+
+            <button
+                class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#public-navbar"
+                aria-controls="public-navbar"
+                aria-expanded="false"
+                aria-label="باز کردن منو"
+            >
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+
+            <div
+                class="collapse navbar-collapse"
+                id="public-navbar"
+            >
+
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                    <li class="nav-item">
+
+                        <a
+                            class="nav-link"
+                            href="{% url 'core:home' %}"
+                        >
+                            صفحه اصلی
+                        </a>
+
+                    </li>
+
+                    <li class="nav-item">
+
+                        <a
+                            class="nav-link"
+                            href="{% url 'core:about' %}"
+                        >
+                            درباره ما
+                        </a>
+
+                    </li>
+
+                    <li class="nav-item">
+
+                        <a
+                            class="nav-link"
+                            href="{% url 'core:contact' %}"
+                        >
+                            تماس با ما
+                        </a>
+
+                    </li>
+
+                </ul>
+
+
+                <div class="d-flex">
+
+                    {% if request.user.is_authenticated %}
+
+                        <a
+                            href="{% url 'core:dashboard' %}"
+                            class="btn btn-primary"
+                        >
+                            ورود به پنل
+                        </a>
+
+                    {% else %}
+
+                        <a
+                            href="{% url 'core:login' %}"
+                            class="btn btn-outline-primary"
+                        >
+                            ورود
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
             </div>
-        </nav>
-    </header>
 
-    <main class="flex-grow-1">
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer class="border-top bg-white py-4">
-        <div class="container text-center text-secondary">
-            <small>
-                تمامی حقوق برای پیله پروانه محفوظ است.
-            </small>
         </div>
-    </footer>
+
+    </nav>
+</header>
+
+
+<main class="flex-grow-1">
+    {% block content %}{% endblock %}
+</main>
+
+
+<footer class="bg-white border-top mt-auto">
+
+    <div class="container py-4">
+
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+
+            <div>
+                <strong>
+                    پیله پروانه
+                </strong>
+
+                <div class="small text-secondary mt-1">
+                    سامانه مدیریت مجموعه
+                </div>
+            </div>
+
+
+            <div class="d-flex gap-3">
+
+                <a
+                    href="{% url 'core:about' %}"
+                    class="text-secondary"
+                >
+                    درباره ما
+                </a>
+
+                <a
+                    href="{% url 'core:contact' %}"
+                    class="text-secondary"
+                >
+                    تماس با ما
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</footer>
+
 {% endblock %}

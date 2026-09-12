@@ -4,7 +4,8 @@ from core.views import (
     PanelLogoutView, ServicesPageView, RoomsPageView,
     InstructorsPageView, ProgramsPageView, SessionsPageView,
     LeadsPageView, UsersPageView, OrganizationsPageView,
-    CalendarPageView,
+    CalendarPageView, AboutView, ContactView,
+    
 )
 
 
@@ -84,5 +85,17 @@ urlpatterns = [
         "panel/calendar/",
         CalendarPageView.as_view(),
         name="calendar",
+    ),
+    
+    path(
+        "about/",
+        AboutView.as_view(),
+        name="about",
+    ),
+
+    path(
+        "contact/",
+        ContactView.as_view(),
+        name="contact",
     ),
 ]

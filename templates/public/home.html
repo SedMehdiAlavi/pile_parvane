@@ -1,78 +1,184 @@
 {% extends "public/base_public.html" %}
 
 {% block title %}
-    صفحه اصلی | پیله پروانه
+    پیله پروانه
 {% endblock %}
 
 {% block meta_description %}
-    سامانه یکپارچه مدیریت مجموعه‌های آموزشی
+    پیله پروانه؛ مدیریت یکپارچه برنامه‌ها، جلسات، مربیان و فرایندهای مجموعه.
 {% endblock %}
 
+
 {% block content %}
-    <section class="site-hero">
-        <div class="container">
-            <div class="row align-items-center g-5">
-                <div class="col-lg-7">
-                    <span
-                        class="badge rounded-pill text-bg-primary mb-3"
-                    >
-                        مدیریت یکپارچه
-                    </span>
 
-                    <h1 class="display-5 fw-bold mb-4">
-                        مدیریت مجموعه آموزشی،
-                        ساده و منظم
-                    </h1>
+<section class="public-hero">
 
-                    <p class="lead text-secondary mb-4">
-                        مدیریت برنامه‌ها، جلسات، مربیان،
-                        مشتریان و فرایندهای مجموعه از یک
-                        پنل یکپارچه.
-                    </p>
+    <div class="container">
 
-                    <div class="d-flex flex-wrap gap-2">
+        <div class="row align-items-center g-5">
+
+            <div class="col-lg-7">
+
+                <h1 class="display-5 fw-bold mb-4">
+                    مدیریت ساده‌تر،
+                    برنامه‌ریزی دقیق‌تر
+                </h1>
+
+                <p class="lead text-secondary mb-4">
+                    برنامه‌ها، جلسات، مربیان و فرایندهای
+                    مجموعه را در یک سیستم یکپارچه مدیریت کنید.
+                </p>
+
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    {% if request.user.is_authenticated %}
+
                         <a
-                            href="/api/docs/"
+                            href="{% url 'core:dashboard' %}"
                             class="btn btn-primary btn-lg"
                         >
-                            مستندات API
+                            ورود به پنل
                         </a>
+
+                    {% else %}
 
                         <a
-                            href="/api/schema/"
-                            class="btn btn-outline-secondary btn-lg"
+                            href="{% url 'core:login' %}"
+                            class="btn btn-primary btn-lg"
                         >
-                            دریافت Schema
+                            ورود
                         </a>
-                    </div>
+
+                    {% endif %}
+
+                    <a
+                        href="{% url 'core:about' %}"
+                        class="btn btn-outline-secondary btn-lg"
+                    >
+                        بیشتر بدانید
+                    </a>
+
                 </div>
 
-                <div class="col-lg-5">
-                    <div class="hero-card">
-                        <h2 class="h5 mb-4">
-                            امکانات سامانه
-                        </h2>
-
-                        <ul class="list-group list-group-flush">
-                            <li class="list-group-item">
-                                مدیریت برنامه‌ها و جلسات
-                            </li>
-
-                            <li class="list-group-item">
-                                مدیریت مربیان
-                            </li>
-
-                            <li class="list-group-item">
-                                پیگیری لیدها و مشتریان
-                            </li>
-
-                            <li class="list-group-item">
-                                دسترسی مبتنی بر نقش
-                            </li>
-                        </ul>
-                    </div>
-                </div>
             </div>
+
+
+            <div class="col-lg-5">
+
+                <div class="public-hero-card">
+
+                    <h2 class="h5 mb-4">
+                        امکانات سامانه
+                    </h2>
+
+                    <div class="d-grid gap-3">
+
+                        <div class="public-feature">
+                            مدیریت برنامه‌ها و جلسات
+                        </div>
+
+                        <div class="public-feature">
+                            مدیریت مربیان و منابع
+                        </div>
+
+                        <div class="public-feature">
+                            تقویم یکپارچه
+                        </div>
+
+                        <div class="public-feature">
+                            مدیریت سرنخ‌ها
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
-    </section>
+
+    </div>
+
+</section>
+
+
+<section class="py-5 bg-white">
+
+    <div class="container">
+
+        <div class="text-center mb-5">
+
+            <h2 class="h3">
+                همه‌چیز در یک پنل
+            </h2>
+
+            <p class="text-secondary">
+                ابزارهای اصلی مدیریت مجموعه در یک محیط ساده و منظم.
+            </p>
+
+        </div>
+
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+
+                <div class="public-info-card">
+
+                    <h3 class="h5">
+                        برنامه‌ریزی
+                    </h3>
+
+                    <p class="text-secondary mb-0">
+                        برنامه‌ها و جلسات را مدیریت کنید
+                        و تداخل‌های زمانی را کنترل کنید.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-md-4">
+
+                <div class="public-info-card">
+
+                    <h3 class="h5">
+                        مدیریت منابع
+                    </h3>
+
+                    <p class="text-secondary mb-0">
+                        مربیان، اتاق‌ها و خدمات مجموعه
+                        را در یک بخش مدیریت کنید.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-md-4">
+
+                <div class="public-info-card">
+
+                    <h3 class="h5">
+                        پیگیری
+                    </h3>
+
+                    <p class="text-secondary mb-0">
+                        سرنخ‌ها و پیگیری‌های مجموعه را
+                        منظم و قابل مشاهده نگه دارید.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
 {% endblock %}
