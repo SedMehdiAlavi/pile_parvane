@@ -1,48 +1,139 @@
 :root {
-    --app-background: #f6f8fb;
+    --app-bg: #f5f6f8;
+    --app-border: #e5e7eb;
     --app-text: #1f2937;
-    --app-primary: #3451b2;
+    --app-muted: #6b7280;
 }
+
 
 html,
 body {
     min-height: 100%;
 }
 
+
 body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
     margin: 0;
+
     color: var(--app-text);
-    background-color: var(--app-background);
-    font-family: Tahoma, Arial, sans-serif;
+
+    font-family:
+        Tahoma,
+        Arial,
+        sans-serif;
+
+    background: var(--app-bg);
 }
 
-.navbar-brand {
-    color: var(--app-primary);
+
+a {
+    text-decoration: none;
 }
 
-.site-hero {
-    padding: 6rem 0;
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
 }
 
-.hero-card {
-    padding: 1.5rem;
-    background-color: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 1rem;
-    box-shadow: 0 1rem 3rem rgb(15 23 42 / 8%);
+
+.form-control,
+.form-select {
+    min-height: 42px;
 }
 
-.hero-card .list-group-item {
-    padding-right: 0;
-    padding-left: 0;
-    background-color: transparent;
+
+.form-control:focus,
+.form-select:focus {
+    box-shadow:
+        0 0 0 0.2rem
+        rgba(13, 110, 253, 0.12);
 }
 
-@media (max-width: 991.98px) {
-    .site-hero {
-        padding: 3rem 0;
-    }
+
+.btn {
+    border-radius: 0.5rem;
+}
+
+
+.card {
+    border-radius: 0.75rem;
+}
+
+
+.modal-content {
+    border: 0;
+
+    border-radius: 0.75rem;
+
+    box-shadow:
+        0 20px 50px
+        rgba(0, 0, 0, 0.15);
+}
+
+
+.modal-header,
+.modal-footer {
+    border-color: var(--app-border);
+}
+
+
+.table {
+    --bs-table-bg: transparent;
+}
+
+
+.alert {
+    border-radius: 0.5rem;
+}
+
+
+/* Login */
+
+.login-page {
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 1rem;
+}
+
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+
+    border: 0;
+
+    box-shadow:
+        0 10px 35px
+        rgba(0, 0, 0, 0.08);
+}
+
+
+.login-brand {
+    text-align: center;
+
+    margin-bottom: 2rem;
+}
+
+
+.login-brand-title {
+    margin-bottom: 0.4rem;
+
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+
+.login-brand-subtitle {
+    margin: 0;
+
+    color: var(--app-muted);
+
+    font-size: 0.9rem;
 }

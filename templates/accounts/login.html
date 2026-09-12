@@ -4,74 +4,117 @@
     ورود | پیله پروانه
 {% endblock %}
 
+
 {% block body %}
-    <main class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-md-6 col-lg-4">
 
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body p-4">
+<main class="login-page">
 
-                        <h1 class="h4 text-center mb-4">
-                            ورود به پنل
-                        </h1>
+    <div class="login-card card">
 
-                        {% if form.errors %}
-                            <div class="alert alert-danger">
-                                نام کاربری یا رمز عبور صحیح نیست.
-                            </div>
-                        {% endif %}
+        <div class="card-body p-4 p-md-5">
 
-                        <form method="post">
-                            {% csrf_token %}
+            <div class="login-brand">
 
-                            <div class="mb-3">
-                                <label
-                                    for="id_username"
-                                    class="form-label"
-                                >
-                                    نام کاربری
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="username"
-                                    id="id_username"
-                                    class="form-control"
-                                    autofocus
-                                    required
-                                >
-                            </div>
-
-                            <div class="mb-4">
-                                <label
-                                    for="id_password"
-                                    class="form-label"
-                                >
-                                    رمز عبور
-                                </label>
-
-                                <input
-                                    type="password"
-                                    name="password"
-                                    id="id_password"
-                                    class="form-control"
-                                    required
-                                >
-                            </div>
-
-                            <button
-                                type="submit"
-                                class="btn btn-primary w-100"
-                            >
-                                ورود
-                            </button>
-                        </form>
-
-                    </div>
+                <div class="login-brand-title">
+                    پیله پروانه
                 </div>
 
+                <p class="login-brand-subtitle">
+                    ورود به پنل مدیریت
+                </p>
+
             </div>
+
+
+            {% if form.errors %}
+
+                <div class="alert alert-danger">
+                    نام کاربری یا رمز عبور صحیح نیست.
+                </div>
+
+            {% endif %}
+
+
+            {% if next and user.is_authenticated %}
+
+                <div class="alert alert-warning">
+                    شما اجازه دسترسی به این صفحه را ندارید.
+                </div>
+
+            {% endif %}
+
+
+            <form method="post">
+
+                {% csrf_token %}
+
+
+                <div class="mb-3">
+
+                    <label
+                        for="id_username"
+                        class="form-label"
+                    >
+                        نام کاربری
+                    </label>
+
+                    <input
+                        type="text"
+                        name="username"
+                        id="id_username"
+                        class="form-control"
+                        value="{{ form.username.value|default:'' }}"
+                        autocomplete="username"
+                        autofocus
+                        required
+                    >
+
+                </div>
+
+
+                <div class="mb-4">
+
+                    <label
+                        for="id_password"
+                        class="form-label"
+                    >
+                        رمز عبور
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        id="id_password"
+                        class="form-control"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                </div>
+
+
+                {% if next %}
+                    <input
+                        type="hidden"
+                        name="next"
+                        value="{{ next }}"
+                    >
+                {% endif %}
+
+
+                <button
+                    type="submit"
+                    class="btn btn-primary w-100"
+                >
+                    ورود
+                </button>
+
+            </form>
+
         </div>
-    </main>
+
+    </div>
+
+</main>
+
 {% endblock %}
