@@ -1,5 +1,3 @@
+from .customer import Child, Parent
 from .lead import Lead
-
-__all__ = [
-    "Lead",
-]
+from .registration import Registration

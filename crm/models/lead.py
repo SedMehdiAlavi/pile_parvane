@@ -51,6 +51,24 @@ class Lead(BaseModel):
         on_delete=models.SET_NULL,
         verbose_name="مسئول پیگیری",
     )
+    
+    parent = models.ForeignKey(
+        "crm.Parent",
+        related_name="leads",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="والد",
+    )
+
+    child = models.ForeignKey(
+        "crm.Child",
+        related_name="leads",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="کودک",
+    )
 
     full_name = models.CharField(
         max_length=200,
@@ -132,6 +150,33 @@ class Lead(BaseModel):
                 "مسئول پیگیری باید متعلق به همین مجموعه باشد."
             )
 
+        if (
+            self.parent_id
+            and self.parent.organization_id
+            != self.organization_id
+        ):
+            errors["parent"] = (
+                "والد باید متعلق به همین مجموعه باشد."
+            )
+
+        if (
+            self.child_id
+            and self.child.organization_id
+            != self.organization_id
+        ):
+            errors["child"] = (
+                "کودک باید متعلق به همین مجموعه باشد."
+            )
+
+        if (
+            self.parent_id
+            and self.child_id
+            and self.child.parent_id != self.parent_id
+        ):
+            errors["child"] = (
+                "کودک متعلق به والد انتخاب‌شده نیست."
+            )
+                
         if errors:
             raise ValidationError(errors)
 

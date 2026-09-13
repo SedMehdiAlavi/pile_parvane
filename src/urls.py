@@ -19,6 +19,8 @@ from django.urls import path, include
 from django.contrib.sitemaps.views import sitemap
 from core.seo_views import robots_txt
 from core.sitemaps import StaticPagesSitemap
+from django.conf import settings
+from django.conf.urls.static import static
 
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -104,3 +106,9 @@ urlpatterns = [
         include("core.urls"),
     ),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT,
+    )
