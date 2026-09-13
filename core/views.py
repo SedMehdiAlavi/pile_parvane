@@ -210,6 +210,15 @@ class AttendancePageView(
     permission_required = "crm.view_attendance"
     raise_exception = True
     
+class RegistrationsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/registrations/list.html"
+    permission_required = "crm.view_registration"
+    raise_exception = True
+    
 class AboutView(TemplateView):
     template_name = "public/about.html"
 

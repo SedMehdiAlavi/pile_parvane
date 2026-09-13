@@ -1,0 +1,463 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    ثبت‌نام‌ها | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="registrations-page"
+    data-api-url="{% url 'crm:registration-list' %}"
+    data-programs-url="{% url 'scheduling:program-list' %}"
+    data-can-change="{% if perms.crm.change_registration %}1{% else %}0{% endif %}"
+>
+
+    <div class="mb-4">
+        <h1 class="h4 mb-0">
+            ثبت‌نام‌ها
+        </h1>
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-lg-4">
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="registration-search"
+                        placeholder="کد، نام والد، موبایل یا نام کودک..."
+                    >
+
+                </div>
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="registration-status"
+                    >
+                        <option value="">
+                            همه وضعیت‌های ثبت‌نام
+                        </option>
+
+                        <option value="pending_review">
+                            در انتظار بررسی
+                        </option>
+
+                        <option value="confirmed">
+                            ثبت‌نام قطعی
+                        </option>
+
+                        <option value="rejected">
+                            ثبت‌نام نشد
+                        </option>
+
+                        <option value="cancelled">
+                            لغوشده
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="registration-payment-status"
+                    >
+                        <option value="">
+                            همه وضعیت‌های پرداخت
+                        </option>
+
+                        <option value="pending">
+                            در انتظار پرداخت
+                        </option>
+
+                        <option value="receipt_received">
+                            رسید دریافت شده
+                        </option>
+
+                        <option value="confirmed">
+                            تأیید حسابداری
+                        </option>
+
+                        <option value="refunded">
+                            بازپرداخت‌شده
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="registrations-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>کد</th>
+                        <th>والد</th>
+                        <th>کودک</th>
+                        <th>خدمت</th>
+                        <th>برنامه</th>
+                        <th>ثبت‌نام</th>
+                        <th>پرداخت</th>
+                        <th>مبلغ</th>
+                        <th>رسید</th>
+                        <th class="text-end">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="registrations-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{% if perms.crm.change_registration %}
+
+<div
+    class="modal fade"
+    id="payment-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="payment-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        تأیید پرداخت
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="payment-registration-id"
+                    >
+
+
+                    <div
+                        class="mb-3"
+                        id="payment-receipt-wrapper"
+                    ></div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            مبلغ
+                        </label>
+
+                        <input
+                            type="number"
+                            min="0"
+                            class="form-control"
+                            id="payment-amount"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            تاریخ پرداخت
+                        </label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="payment-date"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            روش پرداخت
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="payment-method"
+                        >
+                            <option value="card_to_card">
+                                کارت‌به‌کارت
+                            </option>
+
+                            <option value="cash">
+                                نقدی
+                            </option>
+
+                            <option value="pos">
+                                کارت‌خوان
+                            </option>
+
+                            <option value="online">
+                                آنلاین
+                            </option>
+
+                            <option value="other">
+                                سایر
+                            </option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="payment-note"
+                            rows="3"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="payment-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-success"
+                    >
+                        تأیید پرداخت
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
+    id="confirm-registration-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="confirm-registration-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        قطعی کردن ثبت‌نام
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="confirm-registration-id"
+                    >
+
+                    <input
+                        type="hidden"
+                        id="confirm-registration-service"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            برنامه
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="confirm-registration-program"
+                            required
+                        ></select>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="confirm-registration-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-success"
+                    >
+                        ثبت‌نام قطعی
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
+    id="reject-registration-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="reject-registration-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        رد ثبت‌نام
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="reject-registration-id"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            دلیل رد
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="reject-registration-reason"
+                            rows="4"
+                            required
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="reject-registration-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-danger"
+                    >
+                        رد ثبت‌نام
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+    <script src="{% static 'js/pages/registrations.js' %}"></script>
+{% endblock %}
