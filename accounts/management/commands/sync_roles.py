@@ -130,6 +130,7 @@ ROLE_PERMISSIONS = {
         "crm.view_registration",
         "crm.view_child",
         "crm.view_attendance",
+        "crm.change_attendance",
     ),
 
     "crm_operator": (

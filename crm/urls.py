@@ -1,10 +1,9 @@
 from rest_framework.routers import SimpleRouter
 
 from crm.views import (
-    ChildViewSet,
-    LeadViewSet,
-    ParentViewSet,
-    RegistrationViewSet,
+    ChildViewSet, LeadViewSet,
+    ParentViewSet, RegistrationViewSet,
+    AttendanceViewSet,
 )
 
 
@@ -34,6 +33,12 @@ router.register(
     "registrations",
     RegistrationViewSet,
     basename="registration",
+)
+
+router.register(
+    "attendance",
+    AttendanceViewSet,
+    basename="attendance",
 )
 
 

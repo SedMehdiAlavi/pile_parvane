@@ -4,3 +4,4 @@ from .customer import (
 )
 from .lead import LeadViewSet
 from .registration import RegistrationViewSet
+from .attendance import AttendanceViewSet

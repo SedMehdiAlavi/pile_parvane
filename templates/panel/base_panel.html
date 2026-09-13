@@ -121,6 +121,15 @@
 
             {% endif %}
 
+            {% if perms.crm.view_attendance %}
+                <a
+                    href="{% url 'core:attendance' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}"
+                >
+                    حضور و غیاب
+                </a>
+            {% endif %}
+
 
             {% if perms.crm.view_lead %}
 

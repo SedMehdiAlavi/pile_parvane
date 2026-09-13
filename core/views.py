@@ -201,6 +201,14 @@ class CalendarPageView(
     permission_required = "scheduling.view_session"
     raise_exception = True
     
+class AttendancePageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/attendance/list.html"
+    permission_required = "crm.view_attendance"
+    raise_exception = True
     
 class AboutView(TemplateView):
     template_name = "public/about.html"

@@ -1,0 +1,132 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    حضور و غیاب | پیله پروانه
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="attendance-page"
+    data-api-url="{% url 'crm:attendance-list' %}"
+    data-programs-url="{% url 'scheduling:program-list' %}"
+    data-can-change="{% if perms.crm.change_attendance %}1{% else %}0{% endif %}"
+>
+
+    <div class="mb-4">
+        <h1 class="h4 mb-0">
+            حضور و غیاب
+        </h1>
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="attendance-program"
+                    >
+                        <option value="">
+                            همه برنامه‌ها
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="attendance-status"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="unmarked">
+                            ثبت‌نشده
+                        </option>
+
+                        <option value="present">
+                            حاضر
+                        </option>
+
+                        <option value="absent">
+                            غایب
+                        </option>
+
+                        <option value="makeup">
+                            جبرانی
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-5">
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="attendance-search"
+                        placeholder="جستجوی نام کودک..."
+                    >
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="attendance-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>کودک</th>
+                        <th>برنامه</th>
+                        <th>جلسه</th>
+                        <th>وضعیت جلسه</th>
+                        <th>حضور</th>
+                        <th>یادداشت</th>
+                    </tr>
+                </thead>
+
+                <tbody id="attendance-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+    <script src="{% static 'js/pages/attendance.js' %}"></script>
+{% endblock %}

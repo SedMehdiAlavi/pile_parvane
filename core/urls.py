@@ -5,6 +5,7 @@ from core.views import (
     InstructorsPageView, ProgramsPageView, SessionsPageView,
     LeadsPageView, UsersPageView, OrganizationsPageView,
     CalendarPageView, AboutView, ContactView,
+    AttendancePageView,
     
 )
 
@@ -85,6 +86,12 @@ urlpatterns = [
         "panel/calendar/",
         CalendarPageView.as_view(),
         name="calendar",
+    ),
+    
+    path(
+        "panel/attendance/",
+        AttendancePageView.as_view(),
+        name="attendance",
     ),
     
     path(

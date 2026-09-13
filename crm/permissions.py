@@ -138,3 +138,14 @@ class RegistrationPermission(
         "reject_registration_action":
             "crm.change_registration",
     }
+    
+class AttendancePermission(
+    ParentPermission
+):
+    permission_map = {
+        "list": "crm.view_attendance",
+        "retrieve": "crm.view_attendance",
+        "update": "crm.change_attendance",
+        "partial_update":
+            "crm.change_attendance",
+    }
