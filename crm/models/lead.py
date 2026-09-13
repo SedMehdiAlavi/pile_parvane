@@ -17,6 +17,7 @@ class Lead(BaseModel):
         FOLLOW_UP = "follow_up", "نیازمند پیگیری"
         CONVERTED = "converted", "تبدیل‌شده"
         LOST = "lost", "ازدست‌رفته"
+        FORM_SUBMITTED = "form_submitted", "فرم تکمیل شد"
 
     class Source(models.TextChoices):
         PHONE = "phone", "تماس تلفنی"

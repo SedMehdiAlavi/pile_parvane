@@ -8,6 +8,12 @@ from core.views import (
     CalendarPageView, AboutView, ContactView,
 )
 
+from core.public_registration_views import (
+    PublicReceiptUploadView,
+    PublicRegistrationSubmitView,
+    PublicRegistrationView,
+)
+
 
 app_name = "core"
 
@@ -103,6 +109,24 @@ urlpatterns = [
         "panel/customers/",
         CustomersPageView.as_view(),
         name="customers",
+    ),
+    
+    path(
+        "register/<slug:organization_slug>/",
+        PublicRegistrationView.as_view(),
+        name="public-registration",
+    ),
+
+    path(
+        "register/<slug:organization_slug>/submit/",
+        PublicRegistrationSubmitView.as_view(),
+        name="public-registration-submit",
+    ),
+
+    path(
+        "register/<slug:organization_slug>/receipt/",
+        PublicReceiptUploadView.as_view(),
+        name="public-receipt-upload",
     ),
     
     path(

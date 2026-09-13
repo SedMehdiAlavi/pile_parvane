@@ -28,6 +28,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             "description",
             "capacity",
             "is_active",
+            "registration_open",
             "created_at",
             "updated_at",
         )

@@ -30,6 +30,12 @@ class Service(BaseModel):
         default=True,
         verbose_name="فعال",
     )
+    
+    registration_open = models.BooleanField(
+        default=True,
+        db_index=True,
+        verbose_name="ثبت‌نام باز است",
+    )
 
     class Meta:
         verbose_name = "خدمت"

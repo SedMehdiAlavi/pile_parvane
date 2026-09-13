@@ -124,6 +124,14 @@ class Registration(BaseModel):
         db_index=True,
         verbose_name="کد ثبت‌نام",
     )
+    
+    public_operation_id = models.UUIDField(
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="شناسه درخواست عمومی",
+    )
 
     status = models.CharField(
         max_length=30,

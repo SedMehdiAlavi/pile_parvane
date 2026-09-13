@@ -1,0 +1,561 @@
+{% extends "public/base_public.html" %}
+{% load static %}
+
+{% block title %}
+    ثبت‌نام | {{ organization.name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="public-page-section">
+
+    <div class="container">
+
+        <div class="mx-auto" style="max-width: 800px;">
+
+            <h1 class="h3 mb-2">
+                ثبت‌نام {{ organization.name }}
+            </h1>
+
+            <p class="text-secondary mb-4">
+                اطلاعات کودک و والد را تکمیل کنید.
+            </p>
+
+
+            <div
+                class="alert alert-danger d-none"
+                id="public-registration-error"
+            ></div>
+
+
+            <form
+                id="public-registration-form"
+                action="{% url 'core:public-registration-submit' organization.slug %}"
+                enctype="multipart/form-data"
+                class="card mb-5"
+            >
+
+                {% csrf_token %}
+
+                <div class="card-body p-4">
+
+                    <input
+                        type="hidden"
+                        name="operation_id"
+                        id="public-operation-id"
+                    >
+
+
+                    <h2 class="h5 mb-3">
+                        اطلاعات والد
+                    </h2>
+
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نام والد
+                            </label>
+
+                            <input
+                                name="parent_name"
+                                class="form-control"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شماره موبایل
+                            </label>
+
+                            <input
+                                name="phone"
+                                type="tel"
+                                class="form-control"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شماره موبایل دوم
+                            </label>
+
+                            <input
+                                name="phone2"
+                                type="tel"
+                                class="form-control"
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شهر
+                            </label>
+
+                            <input
+                                name="city"
+                                class="form-control"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <label class="form-label">
+                            روش‌های ارتباط
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="contact_methods"
+                                    value="phone"
+                                >
+                                تماس
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="contact_methods"
+                                    value="sms"
+                                >
+                                پیامک
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="contact_methods"
+                                    value="whatsapp"
+                                >
+                                واتساپ
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="contact_methods"
+                                    value="bale"
+                                >
+                                بله
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                روش ترجیحی
+                            </label>
+
+                            <select
+                                name="preferred_contact"
+                                class="form-select"
+                            >
+                                <option value="">
+                                    انتخاب نشده
+                                </option>
+
+                                <option value="phone">تماس</option>
+                                <option value="sms">پیامک</option>
+                                <option value="whatsapp">واتساپ</option>
+                                <option value="bale">بله</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شناسه پیام‌رسان
+                            </label>
+
+                            <input
+                                name="messenger_id"
+                                class="form-control"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <hr>
+
+
+                    <h2 class="h5 my-3">
+                        اطلاعات کودک
+                    </h2>
+
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نام کودک
+                            </label>
+
+                            <input
+                                name="child_name"
+                                class="form-control"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                تاریخ تولد
+                            </label>
+
+                            <input
+                                name="birth_date"
+                                type="date"
+                                class="form-control"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                جنسیت
+                            </label>
+
+                            <select
+                                name="gender"
+                                class="form-select"
+                            >
+                                <option value="">
+                                    انتخاب نشده
+                                </option>
+
+                                <option value="male">
+                                    پسر
+                                </option>
+
+                                <option value="female">
+                                    دختر
+                                </option>
+
+                                <option value="other">
+                                    سایر
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نحوه آشنایی
+                            </label>
+
+                            <select
+                                name="source"
+                                class="form-select"
+                            >
+                                <option value="website">
+                                    وب‌سایت
+                                </option>
+
+                                <option value="instagram">
+                                    اینستاگرام
+                                </option>
+
+                                <option value="referral">
+                                    معرفی
+                                </option>
+
+                                <option value="whatsapp">
+                                    واتساپ
+                                </option>
+
+                                <option value="other">
+                                    سایر
+                                </option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <label class="form-label">
+                            دغدغه یا توضیحات
+                        </label>
+
+                        <textarea
+                            name="concern"
+                            class="form-control"
+                            rows="4"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <label class="form-label">
+                            خدمت موردنظر
+                        </label>
+
+                        <select
+                            name="service_id"
+                            class="form-select"
+                            required
+                        >
+
+                            <option value="">
+                                انتخاب کنید
+                            </option>
+
+                            {% for service in services %}
+
+                                <option value="{{ service.id }}">
+                                    {{ service.title }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <hr>
+
+
+                    <h2 class="h5 my-3">
+                        پرداخت
+                        <small class="text-secondary">
+                            (اختیاری)
+                        </small>
+                    </h2>
+
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                رسید
+                            </label>
+
+                            <input
+                                name="receipt"
+                                type="file"
+                                class="form-control"
+                                accept="image/jpeg,image/png,application/pdf"
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                مبلغ
+                            </label>
+
+                            <input
+                                name="amount"
+                                type="number"
+                                min="0"
+                                class="form-control"
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                تاریخ پرداخت
+                            </label>
+
+                            <input
+                                name="payment_date"
+                                type="date"
+                                class="form-control"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                        id="public-registration-submit"
+                    >
+                        ثبت اطلاعات
+                    </button>
+
+                </div>
+
+            </form>
+
+
+            <div class="card">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 mb-3">
+                        ارسال رسید بعد از ثبت‌نام
+                    </h2>
+
+                    <form
+                        id="public-receipt-form"
+                        action="{% url 'core:public-receipt-upload' organization.slug %}"
+                        enctype="multipart/form-data"
+                    >
+
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    کد پیگیری
+                                </label>
+
+                                <input
+                                    name="registration_code"
+                                    class="form-control"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    شماره موبایل والد
+                                </label>
+
+                                <input
+                                    name="phone"
+                                    class="form-control"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-4">
+
+                                <label class="form-label">
+                                    فایل رسید
+                                </label>
+
+                                <input
+                                    name="receipt"
+                                    type="file"
+                                    class="form-control"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-4">
+
+                                <label class="form-label">
+                                    مبلغ
+                                </label>
+
+                                <input
+                                    name="amount"
+                                    type="number"
+                                    min="0"
+                                    class="form-control"
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-4">
+
+                                <label class="form-label">
+                                    تاریخ پرداخت
+                                </label>
+
+                                <input
+                                    name="payment_date"
+                                    type="date"
+                                    class="form-control"
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-outline-primary mt-3"
+                        >
+                            ارسال رسید
+                        </button>
+
+                    </form>
+
+
+                    <div
+                        class="alert mt-3 d-none"
+                        id="public-receipt-message"
+                    ></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/public-registration.js' %}"></script>
+{% endblock %}
