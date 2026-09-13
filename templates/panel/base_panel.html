@@ -151,6 +151,15 @@
                 </a>
             {% endif %}
 
+            {% if perms.crm.view_parent %}
+                <a
+                    href="{% url 'core:customers' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'customers' %}active{% endif %}"
+                >
+                    خانواده‌ها
+                </a>
+            {% endif %}
+
 
             {% if perms.accounts.view_user %}
 

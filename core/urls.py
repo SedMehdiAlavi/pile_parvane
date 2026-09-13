@@ -4,9 +4,8 @@ from core.views import (
     PanelLogoutView, ServicesPageView, RoomsPageView,
     InstructorsPageView, ProgramsPageView, SessionsPageView,
     LeadsPageView, UsersPageView, OrganizationsPageView,
+    AttendancePageView, RegistrationsPageView, CustomersPageView,
     CalendarPageView, AboutView, ContactView,
-    AttendancePageView, RegistrationsPageView,
-    
 )
 
 
@@ -98,6 +97,12 @@ urlpatterns = [
         "panel/registrations/",
         RegistrationsPageView.as_view(),
         name="registrations",
+    ),
+    
+    path(
+        "panel/customers/",
+        CustomersPageView.as_view(),
+        name="customers",
     ),
     
     path(

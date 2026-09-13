@@ -1,0 +1,654 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    خانواده‌ها | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="customers-page"
+    data-parents-url="{% url 'crm:parent-list' %}"
+    data-children-url="{% url 'crm:child-list' %}"
+    data-registrations-url="{% url 'crm:registration-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-add-parent="{% if perms.crm.add_parent %}1{% else %}0{% endif %}"
+    data-can-change-parent="{% if perms.crm.change_parent %}1{% else %}0{% endif %}"
+    data-can-add-child="{% if perms.crm.add_child %}1{% else %}0{% endif %}"
+    data-can-change-child="{% if perms.crm.change_child %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="h4 mb-0">
+            خانواده‌ها
+        </h1>
+
+        {% if perms.crm.add_parent %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-parent-button"
+            >
+                افزودن والد
+            </button>
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <input
+                type="search"
+                class="form-control"
+                id="parent-search"
+                placeholder="جستجوی نام، موبایل یا شهر..."
+            >
+
+        </div>
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="customers-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+
+                        {% if request.user.is_superuser %}
+                            <th>مجموعه</th>
+                        {% endif %}
+
+                        <th>نام والد</th>
+                        <th>موبایل</th>
+                        <th>شهر</th>
+                        <th>روش ارتباط</th>
+                        <th class="text-end">عملیات</th>
+
+                    </tr>
+                </thead>
+
+                <tbody id="parents-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="parent-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="parent-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="parent-modal-title"
+                    >
+                        والد
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="parent-id"
+                    >
+
+
+                    {% if request.user.is_superuser %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="parent-organization"
+                                required
+                            ></select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            نام والد
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="parent-name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                موبایل اصلی
+                            </label>
+
+                            <input
+                                type="tel"
+                                class="form-control"
+                                id="parent-phone"
+                                maxlength="11"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                موبایل دوم
+                            </label>
+
+                            <input
+                                type="tel"
+                                class="form-control"
+                                id="parent-phone2"
+                                maxlength="11"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            شهر
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="parent-city"
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            روش‌های ارتباط
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="phone"
+                                >
+                                تماس
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="sms"
+                                >
+                                پیامک
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="whatsapp"
+                                >
+                                واتساپ
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="bale"
+                                >
+                                بله
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="eitaa"
+                                >
+                                ایتا
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="telegram"
+                                >
+                                تلگرام
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="instagram"
+                                >
+                                اینستاگرام
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    class="parent-contact-method"
+                                    value="email"
+                                >
+                                ایمیل
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            روش ترجیحی
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="parent-preferred-contact"
+                        >
+                            <option value="">
+                                بدون انتخاب
+                            </option>
+
+                            <option value="phone">تماس</option>
+                            <option value="sms">پیامک</option>
+                            <option value="whatsapp">واتساپ</option>
+                            <option value="bale">بله</option>
+                            <option value="eitaa">ایتا</option>
+                            <option value="telegram">تلگرام</option>
+                            <option value="instagram">اینستاگرام</option>
+                            <option value="email">ایمیل</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            شناسه پیام‌رسان
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="parent-messenger-id"
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="parent-note"
+                            rows="3"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="parent-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
+    id="family-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5
+                    class="modal-title"
+                    id="family-modal-title"
+                >
+                    پرونده خانواده
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="family-parent-id"
+                >
+
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="family-error"
+                ></div>
+
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <h6 class="mb-0">
+                        کودکان
+                    </h6>
+
+                    {% if perms.crm.add_child %}
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            id="create-child-button"
+                        >
+                            افزودن کودک
+                        </button>
+                    {% endif %}
+
+                </div>
+
+
+                <div class="table-responsive mb-5">
+
+                    <table class="table">
+
+                        <thead>
+                            <tr>
+                                <th>نام</th>
+                                <th>تاریخ تولد</th>
+                                <th>جنسیت</th>
+                                <th>توضیحات</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="children-body"></tbody>
+
+                    </table>
+
+                </div>
+
+
+                <h6 class="mb-3">
+                    ثبت‌نام‌های خانواده
+                </h6>
+
+
+                <div class="table-responsive">
+
+                    <table class="table">
+
+                        <thead>
+                            <tr>
+                                <th>کد</th>
+                                <th>کودک</th>
+                                <th>خدمت</th>
+                                <th>برنامه</th>
+                                <th>وضعیت</th>
+                                <th>پرداخت</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="family-registrations-body"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
+    id="child-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="child-form">
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="child-modal-title"
+                    >
+                        کودک
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="child-id"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            نام کودک
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="child-name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            تاریخ تولد
+                        </label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="child-birth-date"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            جنسیت
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="child-gender"
+                        >
+                            <option value="">
+                                مشخص نشده
+                            </option>
+
+                            <option value="male">
+                                پسر
+                            </option>
+
+                            <option value="female">
+                                دختر
+                            </option>
+
+                            <option value="other">
+                                سایر
+                            </option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            دغدغه / توضیحات
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="child-concern"
+                            rows="4"
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="child-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+    <script src="{% static 'js/pages/customers.js' %}"></script>
+{% endblock %}
