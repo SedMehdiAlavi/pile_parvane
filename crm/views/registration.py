@@ -24,6 +24,22 @@ from crm.permissions import (
 from crm.serializers import (
     RegistrationReceiptSerializer,
     RegistrationSerializer,
+    ConfirmPaymentSerializer,
+    ConfirmRegistrationSerializer,
+    PaymentSerializer,
+    RejectRegistrationSerializer,
+)
+
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+)
+
+from rest_framework.exceptions import ValidationError
+
+from crm.services.registration import (
+    confirm_payment,
+    confirm_registration,
+    reject_registration,
 )
 
 
@@ -81,6 +97,15 @@ class RegistrationViewSet(
     def get_serializer_class(self):
         if self.action == "upload_receipt":
             return RegistrationReceiptSerializer
+        
+        if self.action == "confirm_payment":
+            return ConfirmPaymentSerializer
+
+        if self.action == "confirm_registration":
+            return ConfirmRegistrationSerializer
+
+        if self.action == "reject_registration":
+            return RejectRegistrationSerializer
 
         return RegistrationSerializer
 
@@ -184,4 +209,158 @@ class RegistrationViewSet(
                 context=self.get_serializer_context(),
             ).data,
             status=status.HTTP_200_OK,
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="confirm-payment",
+    )
+    def confirm_payment_action(
+        self,
+        request,
+        pk=None,
+    ):
+        registration = self.get_object()
+
+        serializer = self.get_serializer(
+            data=request.data
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            payment, created = confirm_payment(
+                registration_id=registration.id,
+                actor=request.user,
+                **serializer.validated_data,
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else exc.messages
+            ) from exc
+
+
+        return Response(
+            {
+                "created": created,
+                "payment": PaymentSerializer(
+                    payment,
+                    context=(
+                        self.get_serializer_context()
+                    ),
+                ).data,
+            },
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            ),
+        )
+
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="confirm",
+    )
+    def confirm_registration_action(
+        self,
+        request,
+        pk=None,
+    ):
+        registration = self.get_object()
+
+        serializer = self.get_serializer(
+            data=request.data
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            registration, created = (
+                confirm_registration(
+                    registration_id=registration.id,
+                    program=(
+                        serializer.validated_data[
+                            "program"
+                        ]
+                    ),
+                    actor=request.user,
+                )
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else exc.messages
+            ) from exc
+
+
+        return Response(
+            {
+                "created": created,
+                "registration":
+                    RegistrationSerializer(
+                        registration,
+                        context=(
+                            self.get_serializer_context()
+                        ),
+                    ).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="reject",
+    )
+    def reject_registration_action(
+        self,
+        request,
+        pk=None,
+    ):
+        registration = self.get_object()
+
+        serializer = self.get_serializer(
+            data=request.data
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            registration = reject_registration(
+                registration_id=registration.id,
+                reason=(
+                    serializer.validated_data[
+                        "reason"
+                    ]
+                ),
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else exc.messages
+            ) from exc
+
+
+        return Response(
+            RegistrationSerializer(
+                registration,
+                context=self.get_serializer_context(),
+            ).data,
         )

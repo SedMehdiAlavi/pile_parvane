@@ -5,3 +5,5 @@ from .customer import (
 )
 from .lead import Lead
 from .registration import Registration
+from .attendance import Attendance
+from .payment import Payment

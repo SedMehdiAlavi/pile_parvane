@@ -129,4 +129,12 @@ class RegistrationPermission(
             "crm.change_registration",
         "upload_receipt":
             "crm.change_registration",
+        "confirm_payment_action":
+            "crm.change_registration",
+
+        "confirm_registration_action":
+            "crm.change_registration",
+
+        "reject_registration_action":
+            "crm.change_registration",
     }

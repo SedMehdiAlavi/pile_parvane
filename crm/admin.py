@@ -5,6 +5,8 @@ from crm.models import (
     Lead,
     Parent,
     Registration,
+    Attendance,
+    Payment,
 )
 
 
@@ -12,3 +14,5 @@ admin.site.register(Lead)
 admin.site.register(Parent)
 admin.site.register(Child)
 admin.site.register(Registration)
+admin.site.register(Payment)
+admin.site.register(Attendance)

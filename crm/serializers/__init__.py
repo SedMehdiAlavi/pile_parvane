@@ -18,3 +18,16 @@ from .summary import (
     LeadSummarySerializer,
     ParentSummarySerializer,
 )
+
+from .attendance import (
+    AttendanceSerializer,
+    AttendanceUpdateSerializer,
+)
+
+from .payment import PaymentSerializer
+
+from .registration_actions import (
+    ConfirmPaymentSerializer,
+    ConfirmRegistrationSerializer,
+    RejectRegistrationSerializer,
+)

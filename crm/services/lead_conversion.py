@@ -157,8 +157,6 @@ def convert_lead_to_registration(
     lead.parent = parent
     lead.child = child
     lead.interested_service = service
-    lead.status = Lead.Status.CONVERTED
-    lead.next_follow_up_at = None
 
     lead.full_clean()
 
@@ -167,8 +165,6 @@ def convert_lead_to_registration(
             "parent",
             "child",
             "interested_service",
-            "status",
-            "next_follow_up_at",
             "updated_at",
         ]
     )

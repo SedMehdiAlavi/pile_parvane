@@ -64,10 +64,35 @@ ROLE_PERMISSIONS = {
         # Conflict override
         "scheduling.override_session_conflict",
 
-        # CRM
+        # Leads
         "crm.view_lead",
         "crm.add_lead",
         "crm.change_lead",
+
+        # Parents
+        "crm.view_parent",
+        "crm.add_parent",
+        "crm.change_parent",
+
+        # Children
+        "crm.view_child",
+        "crm.add_child",
+        "crm.change_child",
+
+        # Registrations
+        "crm.view_registration",
+        "crm.add_registration",
+        "crm.change_registration",
+
+        # Payments
+        "crm.view_payment",
+        "crm.add_payment",
+        "crm.change_payment",
+
+        # Attendance
+        "crm.view_attendance",
+        "crm.add_attendance",
+        "crm.change_attendance",
     ),
 
     "scheduler": (
@@ -100,6 +125,11 @@ ROLE_PERMISSIONS = {
         "scheduling.add_sessioninstructor",
         "scheduling.change_sessioninstructor",
         "scheduling.delete_sessioninstructor",
+
+        # Data needed while scheduling
+        "crm.view_registration",
+        "crm.view_child",
+        "crm.view_attendance",
     ),
 
     "crm_operator": (
@@ -109,13 +139,36 @@ ROLE_PERMISSIONS = {
         # Needed for assigning leads
         "accounts.view_user",
 
-        # Needed for selecting interested service
+        # Needed for selecting services/programs
         "operations.view_service",
+        "scheduling.view_program",
 
         # Leads
         "crm.view_lead",
         "crm.add_lead",
         "crm.change_lead",
+
+        # Parents
+        "crm.view_parent",
+        "crm.add_parent",
+        "crm.change_parent",
+
+        # Children
+        "crm.view_child",
+        "crm.add_child",
+        "crm.change_child",
+
+        # Registrations
+        "crm.view_registration",
+        "crm.add_registration",
+        "crm.change_registration",
+
+        # Payments
+        "crm.view_payment",
+        "crm.add_payment",
+
+        # Attendance
+        "crm.view_attendance",
     ),
 
     "viewer": (
@@ -139,6 +192,11 @@ ROLE_PERMISSIONS = {
 
         # CRM
         "crm.view_lead",
+        "crm.view_parent",
+        "crm.view_child",
+        "crm.view_registration",
+        "crm.view_payment",
+        "crm.view_attendance",
     ),
 }
 
@@ -186,7 +244,8 @@ class Command(BaseCommand):
         if missing_permissions:
             formatted_permissions = "\n".join(
                 f"  - {permission_name}"
-                for permission_name in missing_permissions
+                for permission_name
+                in missing_permissions
             )
 
             raise CommandError(
@@ -198,13 +257,18 @@ class Command(BaseCommand):
         for role_name, permission_names in (
             ROLE_PERMISSIONS.items()
         ):
-            group, created = Group.objects.get_or_create(
-                name=role_name,
+            group, created = (
+                Group.objects.get_or_create(
+                    name=role_name,
+                )
             )
 
             group.permissions.set(
-                permissions_by_name[permission_name]
-                for permission_name in permission_names
+                permissions_by_name[
+                    permission_name
+                ]
+                for permission_name
+                in permission_names
             )
 
             action = (
