@@ -9,6 +9,10 @@ from operations.models import Service
 from operations.serializers import ServiceSummarySerializer
 from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
+from crm.serializers.summary import (
+    ChildSummarySerializer,
+    ParentSummarySerializer,
+)
 
 
 User = get_user_model()
@@ -41,6 +45,14 @@ class LeadSerializer(serializers.ModelSerializer):
     )
 
     assigned_to = UserSummarySerializer(read_only=True)
+    
+    parent = ParentSummarySerializer(
+        read_only=True,
+    )
+
+    child = ChildSummarySerializer(
+        read_only=True,
+    )
 
     status_display = serializers.CharField(
         source="get_status_display",
@@ -61,6 +73,8 @@ class LeadSerializer(serializers.ModelSerializer):
             "interested_service",
             "interested_service_id",
             "assigned_to",
+            "parent",
+            "child",
             "full_name",
             "mobile",
             "status",

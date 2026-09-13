@@ -4,6 +4,9 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+)
 
 from core.api import OrganizationScopedQuerysetMixin
 from crm.models import Lead
@@ -13,6 +16,12 @@ from crm.serializers import (
     LeadFollowUpSerializer,
     LeadSerializer,
     LeadStatusSerializer,
+    LeadConvertRegistrationSerializer,
+    RegistrationSerializer,
+)
+
+from crm.services import (
+    convert_lead_to_registration,
 )
 
 
@@ -69,6 +78,8 @@ class LeadViewSet(
             "schedule_follow_up": (
                 LeadFollowUpSerializer
             ),
+            "convert_to_registration":
+                LeadConvertRegistrationSerializer,
         }
 
         return serializer_map.get(
@@ -258,4 +269,60 @@ class LeadViewSet(
                 context=self.get_serializer_context(),
             ).data,
             status=status.HTTP_200_OK,
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="convert-to-registration",
+    )
+    def convert_to_registration(
+        self,
+        request,
+        pk=None,
+    ):
+        lead = self.get_object()
+
+        serializer = self.get_serializer(
+            data=request.data,
+            context={
+                **self.get_serializer_context(),
+                "lead": lead,
+            },
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            registration, created = (
+                convert_lead_to_registration(
+                    lead_id=lead.id,
+                    actor=request.user,
+                    data=serializer.validated_data,
+                )
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(
+            {
+                "created": created,
+                "registration":
+                    RegistrationSerializer(
+                        registration,
+                        context=(
+                            self.get_serializer_context()
+                        ),
+                    ).data,
+            },
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            ),
         )
