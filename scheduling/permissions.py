@@ -211,3 +211,73 @@ class SessionInstructorPermission(BasePermission):
             assignment.session.program.organization_id
             == request.user.organization_id
         )
+        
+        
+class InstructorUnavailabilityPermission(
+    BasePermission
+):
+    message = (
+        "اجازه مدیریت محدودیت زمانی مربیان را ندارید."
+    )
+
+    permission_map = {
+        "list":
+            "scheduling.view_instructorunavailability",
+
+        "retrieve":
+            "scheduling.view_instructorunavailability",
+
+        "create":
+            "scheduling.add_instructorunavailability",
+
+        "update":
+            "scheduling.change_instructorunavailability",
+
+        "partial_update":
+            "scheduling.change_instructorunavailability",
+
+        "destroy":
+            "scheduling.delete_instructorunavailability",
+    }
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            user.organization_id is None
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(
+            view.action
+        )
+
+        return bool(
+            permission
+            and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        obj,
+    ):
+        if request.user.is_superuser:
+            return True
+
+        return (
+            obj.organization_id
+            == request.user.organization_id
+        )

@@ -2,10 +2,8 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from scheduling.views import (
-    ProgramInstructorViewSet,
-    ProgramViewSet,
-    SessionInstructorViewSet,
-    SessionViewSet,
+    ProgramInstructorViewSet, ProgramViewSet, SessionInstructorViewSet,
+    SessionViewSet, InstructorUnavailabilityViewSet,
 )
 
 
@@ -24,6 +22,12 @@ router.register(
     "sessions",
     SessionViewSet,
     basename="session",
+)
+
+router.register(
+    "instructor-unavailability",
+    InstructorUnavailabilityViewSet,
+    basename="instructor-unavailability",
 )
 
 

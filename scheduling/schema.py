@@ -29,18 +29,49 @@ from scheduling.views import (
 
 # Shared response schemas
 
-class ConflictItemSchema(serializers.Serializer):
+class ConflictItemSchema(
+    serializers.Serializer
+):
     type = serializers.ChoiceField(
         choices=[
             "room",
             "instructor",
         ],
     )
+
+    source = serializers.ChoiceField(
+        choices=[
+            "session",
+            "unavailability",
+        ],
+        required=False,
+    )
+
     resource_id = serializers.IntegerField()
+
     resource_name = serializers.CharField()
-    conflicting_session_id = serializers.IntegerField()
+
+    conflicting_session_id = (
+        serializers.IntegerField(
+            allow_null=True,
+        )
+    )
+
+    unavailability_id = (
+        serializers.IntegerField(
+            allow_null=True,
+            required=False,
+        )
+    )
+
     starts_at = serializers.DateTimeField()
+
     ends_at = serializers.DateTimeField()
+
+    note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+    )
 
 
 class RoomReferenceSchema(serializers.Serializer):

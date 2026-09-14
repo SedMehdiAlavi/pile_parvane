@@ -99,6 +99,12 @@ ROLE_PERMISSIONS = {
         "messaging.add_message",
         "messaging.change_message",
         "messaging.view_messagedelivery",
+        
+        #Conflicts
+        "scheduling.view_instructorunavailability",
+        "scheduling.add_instructorunavailability",
+        "scheduling.change_instructorunavailability",
+        "scheduling.delete_instructorunavailability",
     ),
 
     "scheduler": (
@@ -142,6 +148,12 @@ ROLE_PERMISSIONS = {
         "messaging.view_message",
         "messaging.add_message",
         "messaging.view_messagedelivery",
+        
+        #Conflicts
+        "scheduling.view_instructorunavailability",
+        "scheduling.add_instructorunavailability",
+        "scheduling.change_instructorunavailability",
+        "scheduling.delete_instructorunavailability",
     ),
 
     "crm_operator": (
@@ -217,6 +229,9 @@ ROLE_PERMISSIONS = {
         
         #Messaging
         "messaging.view_message",
+        
+        #Conflicts
+        "scheduling.view_instructorunavailability",
     ),
 }
 

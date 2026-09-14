@@ -243,3 +243,18 @@ class MessagesPageView(
     template_name = "panel/messages/index.html"
     permission_required = "messaging.view_message"
     raise_exception = True
+    
+class InstructorUnavailabilityPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/instructor_unavailability/list.html"
+    )
+
+    permission_required = (
+        "scheduling.view_instructorunavailability"
+    )
+
+    raise_exception = True

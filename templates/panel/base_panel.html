@@ -85,6 +85,17 @@
 
             {% endif %}
 
+            {% if perms.scheduling.view_instructorunavailability %}
+
+                <a
+                    href="{% url 'core:instructor-unavailability' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'instructor-unavailability' %}active{% endif %}"
+                >
+                    محدودیت مربیان
+                </a>
+
+            {% endif %}
+
 
             {% if perms.operations.view_room %}
 

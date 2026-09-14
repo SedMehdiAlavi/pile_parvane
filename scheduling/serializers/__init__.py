@@ -13,3 +13,5 @@ from .session_instructor import (
     SessionInstructorSerializer,
     SessionInstructorUpdateSerializer,
 )
+
+from .instructor_unavailability import InstructorUnavailabilitySerializer

@@ -1,0 +1,358 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    محدودیت مربیان | پیله پروانه
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="instructor-unavailability-page"
+
+    data-api-url="{% url 'scheduling:instructor-unavailability-list' %}"
+
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+
+    data-can-add="{% if perms.scheduling.add_instructorunavailability %}1{% else %}0{% endif %}"
+
+    data-can-change="{% if perms.scheduling.change_instructorunavailability %}1{% else %}0{% endif %}"
+
+    data-can-delete="{% if perms.scheduling.delete_instructorunavailability %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h1 class="h4 mb-1">
+                محدودیت مربیان
+            </h1>
+
+            <div class="text-secondary small">
+                زمان‌هایی که مربی امکان حضور ندارد.
+            </div>
+        </div>
+
+
+        {% if perms.scheduling.add_instructorunavailability %}
+
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-unavailability-button"
+            >
+                ثبت محدودیت
+            </button>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                {% if request.user.is_superuser %}
+
+                    <div class="col-lg-4">
+
+                        <select
+                            class="form-select"
+                            id="unavailability-organization-filter"
+                        >
+                            <option value="">
+                                همه مجموعه‌ها
+                            </option>
+                        </select>
+
+                    </div>
+
+                {% endif %}
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="unavailability-instructor-filter"
+                    >
+                        <option value="">
+                            همه مربیان
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="unavailability-repeat-filter"
+                    >
+                        <option value="">
+                            همه محدودیت‌ها
+                        </option>
+
+                        <option value="once">
+                            فقط یک روز
+                        </option>
+
+                        <option value="weekly">
+                            هفتگی
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="unavailability-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+
+                        {% if request.user.is_superuser %}
+                            <th>مجموعه</th>
+                        {% endif %}
+
+                        <th>مربی</th>
+                        <th>تاریخ</th>
+                        <th>ساعت</th>
+                        <th>تکرار</th>
+                        <th>توضیحات</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="unavailability-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="unavailability-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="unavailability-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="unavailability-modal-title"
+                    >
+                        محدودیت مربی
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="unavailability-id"
+                    >
+
+
+                    {% if request.user.is_superuser %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="unavailability-organization"
+                                required
+                            ></select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            مربی
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="unavailability-instructor"
+                            required
+                        ></select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            تاریخ
+                        </label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="unavailability-date"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-6">
+
+                            <label class="form-label">
+                                از ساعت
+                            </label>
+
+                            <input
+                                type="time"
+                                class="form-control"
+                                id="unavailability-start"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-6">
+
+                            <label class="form-label">
+                                تا ساعت
+                            </label>
+
+                            <input
+                                type="time"
+                                class="form-control"
+                                id="unavailability-end"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            نوع محدودیت
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="unavailability-repeat"
+                        >
+                            <option value="once">
+                                فقط همین روز
+                            </option>
+
+                            <option value="weekly">
+                                تکرار هفتگی تا پایان ماه
+                            </option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            توضیحات
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="unavailability-note"
+                            placeholder="مثلاً این روز امکان حضور ندارد"
+                        >
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="unavailability-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+<script src="{% static 'js/pages/instructor-unavailability.js' %}"></script>
+{% endblock %}

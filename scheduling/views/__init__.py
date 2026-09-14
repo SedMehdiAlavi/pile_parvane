@@ -4,3 +4,4 @@ from .session import SessionViewSet
 from .session_instructor import (
     SessionInstructorViewSet,
 )
+from .instructor_unavailabality import InstructorUnavailabilityViewSet
