@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 from datetime import timedelta
-
+import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -38,6 +38,7 @@ LOCAL_APPS = [
     'operations.apps.OperationsConfig',
     'scheduling.apps.SchedulingConfig',
     'crm.apps.CrmConfig',
+    'messaging.apps.MessagingConfig',
 ]
 
 THIRD_PARTY_APPS = [
@@ -279,3 +280,20 @@ LOGOUT_REDIRECT_URL = "core:login"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+BALE_BOT_TOKEN = os.environ.get(
+    "BALE_BOT_TOKEN",
+    "",
+)
+
+BALE_API_BASE = os.environ.get(
+    "BALE_API_BASE",
+    "https://tapi.bale.ai/bot",
+)
+
+BALE_REQUEST_TIMEOUT = int(
+    os.environ.get(
+        "BALE_REQUEST_TIMEOUT",
+        "15",
+    )
+)

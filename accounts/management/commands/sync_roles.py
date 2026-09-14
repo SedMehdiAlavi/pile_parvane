@@ -93,6 +93,12 @@ ROLE_PERMISSIONS = {
         "crm.view_attendance",
         "crm.add_attendance",
         "crm.change_attendance",
+        
+        #Messaging
+        "messaging.view_message",
+        "messaging.add_message",
+        "messaging.change_message",
+        "messaging.view_messagedelivery",
     ),
 
     "scheduler": (
@@ -131,6 +137,11 @@ ROLE_PERMISSIONS = {
         "crm.view_child",
         "crm.view_attendance",
         "crm.change_attendance",
+        
+        #Messaging
+        "messaging.view_message",
+        "messaging.add_message",
+        "messaging.view_messagedelivery",
     ),
 
     "crm_operator": (
@@ -170,6 +181,11 @@ ROLE_PERMISSIONS = {
 
         # Attendance
         "crm.view_attendance",
+        
+        #Messaging
+        "messaging.view_message",
+        "messaging.add_message",
+        "messaging.view_messagedelivery",
     ),
 
     "viewer": (
@@ -198,6 +214,9 @@ ROLE_PERMISSIONS = {
         "crm.view_registration",
         "crm.view_payment",
         "crm.view_attendance",
+        
+        #Messaging
+        "messaging.view_message",
     ),
 }
 

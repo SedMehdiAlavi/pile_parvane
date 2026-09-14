@@ -40,6 +40,7 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "email",
             "mobile",
+            "bale_chat_id",
             "organization",
             "organization_id",
             "password",

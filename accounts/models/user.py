@@ -33,6 +33,13 @@ class User(AbstractUser, BaseModel):
         validators=[mobile_validator],
         verbose_name="شماره موبایل",
     )
+    
+    bale_chat_id = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+        verbose_name="شناسه بله",
+    )
 
     REQUIRED_FIELDS = [
         "email",
