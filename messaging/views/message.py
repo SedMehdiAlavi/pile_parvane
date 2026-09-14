@@ -56,35 +56,79 @@ class MessageViewSet(
             .order_by("-created_at")
         )
 
-
-        if user.is_superuser:
-            return queryset
-
-
-        queryset = queryset.filter(
-            organization_id=(
-                user.organization_id
+        if not user.is_superuser:
+            queryset = queryset.filter(
+                organization_id=user.organization_id
             )
+
+        box = self.request.query_params.get(
+            "box"
         )
 
+        if box == "inbox":
+            queryset = queryset.filter(
+                deliveries__user=user,
+                deliveries__channel=(
+                    MessageDelivery.Channel.IN_APP
+                ),
+            ).distinct()
 
-        if self.action in {
-            "list",
-            "retrieve",
-            "mark_read",
-        }:
+        elif box == "sent":
+            queryset = queryset.filter(
+                sender=user
+            )
+
+        elif (
+            not user.is_superuser
+            and self.action in {
+                "list",
+                "retrieve",
+                "mark_read",
+            }
+        ):
             queryset = queryset.filter(
                 Q(sender=user)
                 |
                 Q(
                     deliveries__user=user,
                     deliveries__channel=(
-                        MessageDelivery
-                        .Channel.IN_APP
+                        MessageDelivery.Channel.IN_APP
                     ),
                 )
             ).distinct()
 
+        search = (
+            self.request.query_params
+            .get("search", "")
+            .strip()
+        )
+
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search)
+                |
+                Q(body__icontains=search)
+            )
+
+        message_status = (
+            self.request.query_params
+            .get("status")
+        )
+
+        if message_status:
+            queryset = queryset.filter(
+                status=message_status
+            )
+
+        priority = (
+            self.request.query_params
+            .get("priority")
+        )
+
+        if priority:
+            queryset = queryset.filter(
+                priority=priority
+            )
 
         return queryset
 
@@ -217,3 +261,29 @@ class MessageViewSet(
                 many=True,
             ).data
         )
+        
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="unread-count",
+    )
+    def unread_count(
+        self,
+        request,
+    ):
+        count = (
+            MessageDelivery.objects
+            .filter(
+                user=request.user,
+                channel=(
+                    MessageDelivery
+                    .Channel.IN_APP
+                ),
+                read_at__isnull=True,
+            )
+            .count()
+        )
+
+        return Response({
+            "count": count,
+        })

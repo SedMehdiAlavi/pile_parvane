@@ -3,3 +3,5 @@ from .message import (
     MessageCreateSerializer,
     MessageDeliverySerializer,
 )
+
+from .group import GroupSerializer

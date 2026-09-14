@@ -1,0 +1,573 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    پیام‌ها | پیله پروانه
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="messages-page"
+
+    data-messages-url="{% url 'messaging:message-list' %}"
+    data-groups-url="{% url 'messaging:group-list' %}"
+    data-users-url="{% url 'accounts:user-list' %}"
+    data-parents-url="{% url 'crm:parent-list' %}"
+    data-programs-url="{% url 'scheduling:program-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-add="{% if perms.messaging.add_message %}1{% else %}0{% endif %}"
+    data-can-view-deliveries="{% if perms.messaging.view_messagedelivery %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="h4 mb-0">
+            پیام‌ها و یادآوری‌ها
+        </h1>
+
+        {% if perms.messaging.add_message %}
+
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-message-button"
+            >
+                پیام جدید
+            </button>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+
+                <button
+                    class="btn btn-primary message-box-button"
+                    data-box="inbox"
+                >
+                    صندوق ورودی
+
+                    <span
+                        class="badge text-bg-light ms-1 d-none"
+                        id="messages-page-unread"
+                    ></span>
+                </button>
+
+
+                <button
+                    class="btn btn-outline-primary message-box-button"
+                    data-box="sent"
+                >
+                    ارسال‌شده‌ها
+                </button>
+
+            </div>
+
+
+            <div class="row g-3">
+
+                <div class="col-lg-6">
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="message-search"
+                        placeholder="جستجو در عنوان یا متن..."
+                    >
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="message-priority-filter"
+                    >
+                        <option value="">
+                            همه اولویت‌ها
+                        </option>
+
+                        <option value="normal">
+                            عادی
+                        </option>
+
+                        <option value="important">
+                            مهم
+                        </option>
+
+                        <option value="urgent">
+                            فوری
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="message-status-filter"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="pending">
+                            در انتظار ارسال
+                        </option>
+
+                        <option value="scheduled">
+                            زمان‌بندی‌شده
+                        </option>
+
+                        <option value="sent">
+                            ارسال‌شده
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="messages-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>عنوان</th>
+                        <th>فرستنده</th>
+                        <th>اولویت</th>
+                        <th>وضعیت</th>
+                        <th>زمان</th>
+                        <th>بله</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="messages-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="message-detail-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5
+                    class="modal-title"
+                    id="message-detail-title"
+                ></h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <div
+                    class="text-secondary small mb-3"
+                    id="message-detail-meta"
+                ></div>
+
+                <div
+                    id="message-detail-body"
+                    style="white-space: pre-wrap;"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+{% if perms.messaging.add_message %}
+
+<div
+    class="modal fade"
+    id="message-create-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <form id="message-create-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        پیام جدید
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    {% if request.user.is_superuser %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="message-organization"
+                                required
+                            ></select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="row g-3">
+
+                        <div class="col-md-8">
+
+                            <label class="form-label">
+                                عنوان
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="message-title"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                اولویت
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="message-priority"
+                            >
+                                <option value="normal">
+                                    عادی
+                                </option>
+
+                                <option value="important">
+                                    مهم
+                                </option>
+
+                                <option value="urgent">
+                                    فوری
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-12">
+
+                            <label class="form-label">
+                                متن پیام
+                            </label>
+
+                            <textarea
+                                class="form-control"
+                                id="message-body"
+                                rows="7"
+                                required
+                            ></textarea>
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                نوع مخاطب
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="message-audience"
+                            >
+                                <option value="users">
+                                    کاربران پنل
+                                </option>
+
+                                <option value="parents">
+                                    والدین
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                نحوه انتخاب
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="message-recipient-mode"
+                            ></select>
+
+                        </div>
+
+
+                        <div
+                            class="col-md-4"
+                            id="message-recipient-wrapper"
+                        ></div>
+
+
+                        <div class="col-12">
+
+                            <label class="form-label d-block">
+                                کانال ارسال
+                            </label>
+
+                            <div class="d-flex gap-4">
+
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        id="message-channel-in-app"
+                                        checked
+                                    >
+                                    داخل پنل
+                                </label>
+
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        id="message-channel-bale"
+                                    >
+                                    بله
+                                </label>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                زمان‌بندی
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="message-schedule-type"
+                            >
+                                <option value="now">
+                                    همین حالا
+                                </option>
+
+                                <option value="once">
+                                    یک‌بار
+                                </option>
+
+                                <option value="daily">
+                                    روزانه
+                                </option>
+
+                                <option value="weekly">
+                                    هفتگی
+                                </option>
+
+                                <option value="monthly">
+                                    ماهانه
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div
+                            class="col-md-4 d-none"
+                            id="message-scheduled-at-wrapper"
+                        >
+
+                            <label class="form-label">
+                                زمان شروع
+                            </label>
+
+                            <input
+                                type="datetime-local"
+                                class="form-control"
+                                id="message-scheduled-at"
+                            >
+
+                        </div>
+
+
+                        <div
+                            class="col-md-4 d-none"
+                            id="message-repeat-until-wrapper"
+                        >
+
+                            <label class="form-label">
+                                تکرار تا
+                            </label>
+
+                            <input
+                                type="datetime-local"
+                                class="form-control"
+                                id="message-repeat-until"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none mt-3"
+                        id="message-create-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ثبت و ارسال
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+
+<div
+    class="modal fade"
+    id="message-deliveries-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    گزارش ارسال
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <div class="table-responsive">
+
+                    <table class="table">
+
+                        <thead>
+                            <tr>
+                                <th>گیرنده</th>
+                                <th>کانال</th>
+                                <th>وضعیت</th>
+                                <th>زمان</th>
+                                <th>خطا</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="message-deliveries-body"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+    <script src="{% static 'js/pages/messages.js' %}"></script>
+{% endblock %}

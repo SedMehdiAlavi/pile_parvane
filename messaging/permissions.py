@@ -19,6 +19,9 @@ class MessagePermission(BasePermission):
 
         "deliveries":
             "messaging.view_messagedelivery",
+            
+        "unread_count":
+            "messaging.view_message",
     }
 
     def has_permission(

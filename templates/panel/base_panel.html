@@ -172,6 +172,25 @@
 
             {% endif %}
 
+            {% if perms.messaging.view_message %}
+
+                <a
+                    href="{% url 'core:messages' %}"
+                    class="nav-link d-flex align-items-center justify-content-between {% if request.resolver_match.url_name == 'messages' %}active{% endif %}"
+                >
+                    <span>
+                        پیام‌ها
+                    </span>
+
+                    <span
+                        id="messages-unread-badge"
+                        data-url="{% url 'messaging:message-unread-count' %}"
+                        class="badge text-bg-danger d-none"
+                    ></span>
+                </a>
+
+            {% endif %}
+
 
             {% if perms.organizations.view_organization %}
 

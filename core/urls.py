@@ -6,6 +6,7 @@ from core.views import (
     LeadsPageView, UsersPageView, OrganizationsPageView,
     AttendancePageView, RegistrationsPageView, CustomersPageView,
     CalendarPageView, AboutView, ContactView,
+    MessagesPageView
 )
 
 from core.public_registration_views import (
@@ -127,6 +128,12 @@ urlpatterns = [
         "register/<slug:organization_slug>/receipt/",
         PublicReceiptUploadView.as_view(),
         name="public-receipt-upload",
+    ),
+    
+    path(
+        "panel/messages/",
+        MessagesPageView.as_view(),
+        name="messages",
     ),
     
     path(

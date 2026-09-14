@@ -234,3 +234,12 @@ class AboutView(TemplateView):
 
 class ContactView(TemplateView):
     template_name = "public/contact.html"
+    
+class MessagesPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/messages/index.html"
+    permission_required = "messaging.view_message"
+    raise_exception = True

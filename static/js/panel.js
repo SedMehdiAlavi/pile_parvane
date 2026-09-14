@@ -66,4 +66,42 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     );
+
+    const unreadBadge =
+        document.getElementById(
+            "messages-unread-badge"
+        );
+
+    if (unreadBadge) {
+        fetch(
+            unreadBadge.dataset.url,
+            {
+                credentials:
+                    "same-origin",
+            }
+        )
+            .then(
+                response =>
+                    response.ok
+                        ? response.json()
+                        : null
+            )
+            .then(data => {
+                if (
+                    data &&
+                    data.count > 0
+                ) {
+                    unreadBadge.textContent =
+                        data.count > 99
+                            ? "99+"
+                            : data.count;
+
+                    unreadBadge.classList.remove(
+                        "d-none"
+                    );
+                }
+            })
+            .catch(() => {
+            });
+    }
 });
