@@ -105,6 +105,12 @@ ROLE_PERMISSIONS = {
         "scheduling.add_instructorunavailability",
         "scheduling.change_instructorunavailability",
         "scheduling.delete_instructorunavailability",
+        
+        #Calendar
+        "scheduling.view_calendaroverride",
+        "scheduling.add_calendaroverride",
+        "scheduling.change_calendaroverride",
+        "scheduling.delete_calendaroverride",
     ),
 
     "scheduler": (
@@ -154,6 +160,12 @@ ROLE_PERMISSIONS = {
         "scheduling.add_instructorunavailability",
         "scheduling.change_instructorunavailability",
         "scheduling.delete_instructorunavailability",
+        
+        #Calendar
+        "scheduling.view_calendaroverride",
+        "scheduling.add_calendaroverride",
+        "scheduling.change_calendaroverride",
+        "scheduling.delete_calendaroverride",
     ),
 
     "crm_operator": (
@@ -232,6 +244,9 @@ ROLE_PERMISSIONS = {
         
         #Conflicts
         "scheduling.view_instructorunavailability",
+        
+        #Calendar
+        "scheduling.view_calendaroverride",
     ),
 }
 

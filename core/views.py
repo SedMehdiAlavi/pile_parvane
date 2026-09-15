@@ -258,3 +258,18 @@ class InstructorUnavailabilityPageView(
     )
 
     raise_exception = True
+    
+class CalendarOverridesPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/calendar_overrides/list.html"
+    )
+
+    permission_required = (
+        "scheduling.view_calendaroverride"
+    )
+
+    raise_exception = True

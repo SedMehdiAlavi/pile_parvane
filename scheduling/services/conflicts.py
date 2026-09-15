@@ -10,6 +10,11 @@ from scheduling.models import (
     SessionInstructor,
 )
 
+from scheduling.services.calendar_rules import (
+    find_calendar_conflicts,
+    load_calendar_overrides,
+)
+
 
 def _availability_applies_on_date(
     availability,
@@ -178,7 +183,9 @@ def find_candidate_conflicts(
 
     assignment_queryset = (
         SessionInstructor.objects
-        .select_related("instructor")
+        .select_related(
+            "instructor"
+        )
     )
 
     existing_sessions = list(
@@ -206,6 +213,7 @@ def find_candidate_conflicts(
         )
     )
 
+
     unavailability_blocks = (
         _load_unavailability(
             organization_id=(
@@ -220,12 +228,26 @@ def find_candidate_conflicts(
         )
     )
 
+
+    calendar_overrides = (
+        load_calendar_overrides(
+            organization=program.organization,
+            starts_at=first_start,
+            ends_at=last_end,
+        )
+    )
+
+
     results = []
 
+
     for candidate in candidates:
+
         conflicts = []
 
+
         for existing in existing_sessions:
+
             overlaps = (
                 existing.starts_at
                 < candidate["ends_at"]
@@ -233,8 +255,10 @@ def find_candidate_conflicts(
                 > candidate["starts_at"]
             )
 
+
             if not overlaps:
                 continue
+
 
             if (
                 existing.room_id
@@ -255,6 +279,7 @@ def find_candidate_conflicts(
                         existing.ends_at,
                 })
 
+
             for assignment in (
                 existing.loaded_instructors
             ):
@@ -265,15 +290,14 @@ def find_candidate_conflicts(
                     conflicts.append({
                         "type": "instructor",
                         "source": "session",
-                        "resource_id": (
-                            assignment
-                            .instructor_id
-                        ),
-                        "resource_name": (
-                            assignment
-                            .instructor
-                            .full_name
-                        ),
+                        "resource_id":
+                            assignment.instructor_id,
+                        "resource_name":
+                            (
+                                assignment
+                                .instructor
+                                .full_name
+                            ),
                         "conflicting_session_id":
                             existing.id,
                         "starts_at":
@@ -281,6 +305,7 @@ def find_candidate_conflicts(
                         "ends_at":
                             existing.ends_at,
                     })
+
 
         conflicts.extend(
             _find_unavailability_conflicts(
@@ -297,7 +322,29 @@ def find_candidate_conflicts(
             )
         )
 
-        results.append(conflicts)
+
+        conflicts.extend(
+            find_calendar_conflicts(
+                organization=(
+                    program.organization
+                ),
+                starts_at=(
+                    candidate["starts_at"]
+                ),
+                ends_at=(
+                    candidate["ends_at"]
+                ),
+                overrides=(
+                    calendar_overrides
+                ),
+            )
+        )
+
+
+        results.append(
+            conflicts
+        )
+
 
     return results
 
@@ -316,10 +363,17 @@ def find_session_conflicts(
         Organization.objects
         .only(
             "id",
+            "name",
             "timezone",
+            "open_time",
+            "close_time",
+            "closed_weekdays",
         )
-        .get(pk=organization_id)
+        .get(
+            pk=organization_id
+        )
     )
+
 
     sessions = (
         Session.objects
@@ -351,14 +405,18 @@ def find_session_conflicts(
         )
     )
 
+
     if exclude_session_id is not None:
         sessions = sessions.exclude(
             pk=exclude_session_id
         )
 
+
     conflicts = []
 
+
     for existing in sessions:
+
         if (
             check_room
             and existing.room_id
@@ -368,7 +426,9 @@ def find_session_conflicts(
                 "type": "room",
                 "source": "session",
                 "resource_id": room.id,
-                "resource_name": room.title,
+                "resource_name": (
+                    room.title
+                ),
                 "conflicting_session_id":
                     existing.id,
                 "starts_at":
@@ -377,9 +437,11 @@ def find_session_conflicts(
                     existing.ends_at,
             })
 
+
         for assignment in (
             existing.loaded_instructors
         ):
+
             if (
                 assignment.instructor_id
                 in instructor_ids
@@ -404,21 +466,41 @@ def find_session_conflicts(
                         existing.ends_at,
                 })
 
+
     blocks = _load_unavailability(
-        organization_id=organization_id,
-        instructor_ids=instructor_ids,
+        organization_id=(
+            organization_id
+        ),
+        instructor_ids=(
+            instructor_ids
+        ),
         starts_at=starts_at,
         ends_at=ends_at,
-        timezone_name=organization.timezone,
+        timezone_name=(
+            organization.timezone
+        ),
     )
+
 
     conflicts.extend(
         _find_unavailability_conflicts(
             blocks=blocks,
             starts_at=starts_at,
             ends_at=ends_at,
-            timezone_name=organization.timezone,
+            timezone_name=(
+                organization.timezone
+            ),
         )
     )
+
+
+    conflicts.extend(
+        find_calendar_conflicts(
+            organization=organization,
+            starts_at=starts_at,
+            ends_at=ends_at,
+        )
+    )
+
 
     return conflicts

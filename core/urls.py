@@ -6,7 +6,8 @@ from core.views import (
     LeadsPageView, UsersPageView, OrganizationsPageView,
     AttendancePageView, RegistrationsPageView, CustomersPageView,
     CalendarPageView, AboutView, ContactView,
-    MessagesPageView, InstructorUnavailabilityPageView
+    MessagesPageView, InstructorUnavailabilityPageView,
+    CalendarOverridesPageView
 )
 
 from core.public_registration_views import (
@@ -140,6 +141,12 @@ urlpatterns = [
         "panel/instructor-unavailability/",
         InstructorUnavailabilityPageView.as_view(),
         name="instructor-unavailability",
+    ),
+    
+    path(
+        "panel/calendar-overrides/",
+        CalendarOverridesPageView.as_view(),
+        name="calendar-overrides",
     ),
     
     path(

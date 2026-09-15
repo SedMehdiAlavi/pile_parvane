@@ -1,0 +1,340 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    تعطیلی‌ها | پیله پروانه
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="calendar-overrides-page"
+
+    data-api-url="{% url 'scheduling:calendar-override-list' %}"
+    data-settings-url="{% url 'scheduling:calendar-settings' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+
+    data-can-add="{% if perms.scheduling.add_calendaroverride %}1{% else %}0{% endif %}"
+
+    data-can-change="{% if perms.scheduling.change_calendaroverride %}1{% else %}0{% endif %}"
+
+    data-can-delete="{% if perms.scheduling.delete_calendaroverride %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h1 class="h4 mb-1">
+                تقویم و تعطیلی‌ها
+            </h1>
+
+            <div class="text-secondary small">
+                تعطیلی پیش‌فرض و وضعیت استثنایی روزها
+            </div>
+        </div>
+
+        {% if perms.scheduling.add_calendaroverride %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-calendar-override"
+            >
+                ثبت وضعیت روز
+            </button>
+        {% endif %}
+
+    </div>
+
+
+    {% if request.user.is_superuser %}
+
+        <div class="card mb-3">
+            <div class="card-body">
+
+                <label class="form-label">
+                    مجموعه
+                </label>
+
+                <select
+                    class="form-select"
+                    id="calendar-organization"
+                ></select>
+
+            </div>
+        </div>
+
+    {% endif %}
+
+
+    <div class="card mb-4">
+
+        <div class="card-body">
+
+            <h2 class="h6 mb-3">
+                تنظیمات فعالیت مرکز
+            </h2>
+
+            <form id="calendar-settings-form">
+
+                {% csrf_token %}
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            شروع فعالیت
+                        </label>
+
+                        <input
+                            type="time"
+                            class="form-control"
+                            id="calendar-open-time"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            پایان فعالیت
+                        </label>
+
+                        <input
+                            type="time"
+                            class="form-control"
+                            id="calendar-close-time"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            تعطیلی پیش‌فرض
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="5">
+                                شنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="6">
+                                یکشنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="0">
+                                دوشنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="1">
+                                سه‌شنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="2">
+                                چهارشنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="3">
+                                پنجشنبه
+                            </label>
+
+                            <label>
+                                <input type="checkbox" class="closed-weekday" value="4">
+                                جمعه
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% if perms.scheduling.change_calendaroverride %}
+
+                    <button
+                        class="btn btn-primary mt-3"
+                        type="submit"
+                    >
+                        ذخیره تنظیمات
+                    </button>
+
+                {% endif %}
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="calendar-override-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>تاریخ</th>
+                        <th>وضعیت</th>
+                        <th>منبع</th>
+                        <th>توضیحات</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="calendar-overrides-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="calendar-override-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="calendar-override-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        وضعیت روز
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="calendar-override-id"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            تاریخ
+                        </label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="calendar-override-date"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            وضعیت
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="calendar-override-status"
+                        >
+
+                            <option value="holiday">
+                                تعطیل
+                            </option>
+
+                            <option value="open">
+                                باز استثنایی
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            توضیحات
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="calendar-override-note"
+                        >
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none"
+                        id="calendar-override-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+<script src="{% static 'js/pages/calendar-overrides.js' %}"></script>
+{% endblock %}

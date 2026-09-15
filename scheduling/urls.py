@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 from scheduling.views import (
     ProgramInstructorViewSet, ProgramViewSet, SessionInstructorViewSet,
     SessionViewSet, InstructorUnavailabilityViewSet,
+    CalendarOverrideViewSet, CalendarSettingsAPIView,
 )
 
 
@@ -70,6 +71,12 @@ session_instructor_replace = (
     })
 )
 
+router.register(
+    "calendar-overrides",
+    CalendarOverrideViewSet,
+    basename="calendar-override",
+)
+
 
 urlpatterns = [
     # Program instructors
@@ -108,6 +115,11 @@ urlpatterns = [
         ),
         session_instructor_replace,
         name="session-instructor-replace",
+    ),
+    path(
+        "calendar-settings/",
+        CalendarSettingsAPIView.as_view(),
+        name="calendar-settings",
     ),
 
     # ProgramViewSet and SessionViewSet routes

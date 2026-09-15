@@ -15,3 +15,8 @@ from .session_instructor import (
 )
 
 from .instructor_unavailability import InstructorUnavailabilitySerializer
+
+from .calendar_override import (
+    CalendarOverrideSerializer,
+    CalendarSettingsSerializer
+)

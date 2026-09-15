@@ -281,3 +281,95 @@ class InstructorUnavailabilityPermission(
             obj.organization_id
             == request.user.organization_id
         )
+        
+class CalendarOverridePermission(
+    BasePermission
+):
+    permission_map = {
+        "list":
+            "scheduling.view_calendaroverride",
+
+        "retrieve":
+            "scheduling.view_calendaroverride",
+
+        "create":
+            "scheduling.add_calendaroverride",
+
+        "update":
+            "scheduling.change_calendaroverride",
+
+        "partial_update":
+            "scheduling.change_calendaroverride",
+
+        "destroy":
+            "scheduling.delete_calendaroverride",
+    }
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            not user.organization_id
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = self.permission_map.get(
+            view.action
+        )
+
+        return bool(
+            permission
+            and user.has_perm(permission)
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        obj,
+    ):
+        return (
+            request.user.is_superuser
+            or obj.organization_id
+            == request.user.organization_id
+        )
+
+
+class CalendarSettingsPermission(
+    BasePermission
+):
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if not user.organization_id:
+            return False
+
+        if request.method == "GET":
+            return user.has_perm(
+                "scheduling.view_calendaroverride"
+            )
+
+        return user.has_perm(
+            "scheduling.change_calendaroverride"
+        )

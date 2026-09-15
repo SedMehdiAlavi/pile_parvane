@@ -183,6 +183,17 @@
 
             {% endif %}
 
+            {% if perms.scheduling.view_calendaroverride %}
+
+                <a
+                    href="{% url 'core:calendar-overrides' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'calendar-overrides' %}active{% endif %}"
+                >
+                    تعطیلی‌ها
+                </a>
+
+            {% endif %}
+
             {% if perms.messaging.view_message %}
 
                 <a

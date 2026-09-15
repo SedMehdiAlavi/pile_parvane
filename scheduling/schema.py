@@ -36,6 +36,7 @@ class ConflictItemSchema(
         choices=[
             "room",
             "instructor",
+            "calendar",
         ],
     )
 
@@ -43,24 +44,38 @@ class ConflictItemSchema(
         choices=[
             "session",
             "unavailability",
+            "calendar_override",
+            "default_closed_day",
+            "business_hours",
         ],
         required=False,
     )
 
-    resource_id = serializers.IntegerField()
+    resource_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+    )
 
     resource_name = serializers.CharField()
 
     conflicting_session_id = (
         serializers.IntegerField(
+            required=False,
             allow_null=True,
         )
     )
 
     unavailability_id = (
         serializers.IntegerField(
-            allow_null=True,
             required=False,
+            allow_null=True,
+        )
+    )
+
+    calendar_override_id = (
+        serializers.IntegerField(
+            required=False,
+            allow_null=True,
         )
     )
 

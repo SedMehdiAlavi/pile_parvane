@@ -5,3 +5,7 @@ from .session_instructor import (
     SessionInstructorViewSet,
 )
 from .instructor_unavailabality import InstructorUnavailabilityViewSet
+from .calendar_override import (
+    CalendarOverrideViewSet,
+    CalendarSettingsAPIView
+)
