@@ -28,6 +28,22 @@ class Program(BaseModel):
         COMPLETED = "completed", "تکمیل‌شده"
         CANCELLED = "cancelled", "لغوشده"
 
+    class RepeatMode(models.TextChoices):
+        COUNT = (
+            "count",
+            "تعداد مشخص",
+        )
+
+        MONTH = (
+            "month",
+            "تا پایان ماه",
+        )
+
+        OPEN = (
+            "open",
+            "پرونده باز / قابل تمدید",
+        )
+        
     organization = models.ForeignKey(
         "organizations.Organization",
         related_name="programs",
@@ -71,6 +87,40 @@ class Program(BaseModel):
         max_length=20,
         choices=ProgramType.choices,
         verbose_name="نوع برنامه",
+    )
+    
+    type = models.ForeignKey(
+        "operations.ProgramType",
+        related_name="programs",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name="نوع برنامه",
+    )
+
+    session_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        verbose_name="نام سانس",
+    )
+
+    repeat_mode = models.CharField(
+        max_length=20,
+        choices=RepeatMode.choices,
+        blank=True,
+        default="",
+        db_index=True,
+        verbose_name="روش ساخت جلسات",
+    )
+
+    session_count = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(1),
+        ],
+        verbose_name="تعداد جلسات",
     )
 
     start_date = models.DateField(
@@ -177,6 +227,39 @@ class Program(BaseModel):
         ):
             errors["created_by"] = (
                 "ایجادکننده باید متعلق به همین مجموعه باشد."
+            )
+            
+        if (
+            self.type_id
+            and self.organization_id
+            and self.type.organization_id
+            != self.organization_id
+        ):
+            errors["type"] = (
+                "نوع برنامه باید متعلق به همین مجموعه باشد."
+            )
+
+
+        if (
+            self.repeat_mode
+            in {
+                self.RepeatMode.COUNT,
+                self.RepeatMode.OPEN,
+            }
+            and not self.session_count
+        ):
+            errors["session_count"] = (
+                "برای این روش ساخت، تعداد جلسات الزامی است."
+            )
+
+
+        if (
+            self.repeat_mode
+            and self.session_count
+            and self.session_count < 1
+        ):
+            errors["session_count"] = (
+                "تعداد جلسات باید حداقل ۱ باشد."
             )
 
         if errors:

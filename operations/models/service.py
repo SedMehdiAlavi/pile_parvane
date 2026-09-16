@@ -17,6 +17,15 @@ class Service(BaseModel):
         verbose_name="عنوان خدمت",
     )
 
+    program_type = models.ForeignKey(
+        "operations.ProgramType",
+        related_name="services",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name="نوع برنامه پیش‌فرض",
+    )
+
     description = models.TextField(
         verbose_name="توضیحات",
     )
@@ -51,6 +60,26 @@ class Service(BaseModel):
                 name="service_capacity_gte_1",
             ),
         ]
+        
+    def clean(self):
+        super().clean()
+
+        errors = {}
+
+        if (
+            self.program_type_id
+            and self.organization_id
+            and self.program_type.organization_id
+            != self.organization_id
+        ):
+            errors["program_type"] = (
+                "نوع برنامه باید متعلق به همین مجموعه باشد."
+            )
+
+        if errors:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError(errors)
 
     def __str__(self) -> str:
         return self.title

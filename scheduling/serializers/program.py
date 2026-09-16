@@ -11,6 +11,18 @@ from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
 from scheduling.models import Program
 
+from operations.models import (
+    ProgramType,
+    Room,
+    Service,
+)
+
+from operations.serializers import (
+    ProgramTypeSummarySerializer,
+    RoomSummarySerializer,
+    ServiceSummarySerializer,
+)
+
 
 class ProgramSerializer(serializers.ModelSerializer):
     organization = OrganizationSummarySerializer(
@@ -22,6 +34,27 @@ class ProgramSerializer(serializers.ModelSerializer):
         queryset=Organization.objects.filter(is_active=True),
         write_only=True,
         required=False,
+    )
+    
+    type = ProgramTypeSummarySerializer(
+        read_only=True,
+    )
+
+    type_id = (
+        serializers.PrimaryKeyRelatedField(
+            source="type",
+            queryset=ProgramType.objects.filter(
+                is_active=True,
+            ),
+            write_only=True,
+            required=False,
+            allow_null=True,
+        )
+    )
+
+    repeat_mode_display = serializers.CharField(
+        source="get_repeat_mode_display",
+        read_only=True,
     )
 
     service = ServiceSummarySerializer(read_only=True)
@@ -62,6 +95,12 @@ class ProgramSerializer(serializers.ModelSerializer):
             "id",
             "organization",
             "organization_id",
+            "type",
+            "type_id",
+            "session_name",
+            "repeat_mode",
+            "repeat_mode_display",
+            "session_count",
             "service",
             "service_id",
             "room",
@@ -126,6 +165,37 @@ class ProgramSerializer(serializers.ModelSerializer):
             "service",
             getattr(self.instance, "service", None),
         )
+        
+        program_type_obj = attrs.get(
+            "type",
+            getattr(
+                self.instance,
+                "type",
+                None,
+            ),
+        )
+
+
+        if (
+            program_type_obj
+            and program_type_obj.organization_id
+            != organization.id
+        ):
+            raise serializers.ValidationError({
+                "type_id":
+                    "نوع برنامه باید متعلق به مجموعه برنامه باشد."
+            })
+
+
+        if (
+            self.instance is None
+            and program_type_obj is None
+            and service
+            and service.program_type_id
+        ):
+            attrs["type"] = (
+                service.program_type
+            )
 
         room = attrs.get(
             "room",

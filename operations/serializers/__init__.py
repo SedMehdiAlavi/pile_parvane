@@ -12,3 +12,9 @@ from .summary import (
     RoomSummarySerializer,
     ServiceSummarySerializer,
 )
+
+from .program_type import (
+    ProgramTypeReorderSerializer,
+    ProgramTypeSerializer,
+    ProgramTypeSummarySerializer,
+)
