@@ -194,6 +194,17 @@
 
             {% endif %}
 
+            {% if perms.scheduling.view_disruption %}
+
+                <a
+                    href="{% url 'core:disruptions' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'disruptions' %}active{% endif %}"
+                >
+                    اختلال‌ها و جلسات جبرانی
+                </a>
+
+            {% endif %}
+
             {% if perms.messaging.view_message %}
 
                 <a

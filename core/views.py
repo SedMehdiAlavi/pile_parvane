@@ -273,3 +273,18 @@ class CalendarOverridesPageView(
     )
 
     raise_exception = True
+    
+class DisruptionsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/disruptions/list.html"
+    )
+
+    permission_required = (
+        "scheduling.view_disruption"
+    )
+
+    raise_exception = True

@@ -1,0 +1,683 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    اختلال‌ها و جلسات جبرانی
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="disruptions-page"
+
+    data-disruptions-url="{% url 'scheduling:disruption-list' %}"
+    data-sessions-url="{% url 'scheduling:session-list' %}"
+    data-rooms-url="{% url 'operations:room-list' %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+    data-users-url="{% url 'accounts:user-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+
+    data-can-add="{% if perms.scheduling.add_disruption %}1{% else %}0{% endif %}"
+
+    data-can-change="{% if perms.scheduling.change_disruption %}1{% else %}0{% endif %}"
+
+    data-can-change-session="{% if perms.scheduling.change_session %}1{% else %}0{% endif %}"
+
+    data-can-override="{% if perms.scheduling.override_session_conflict %}1{% else %}0{% endif %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h1 class="h4 mb-1">
+                اختلال‌ها و جلسات جبرانی
+            </h1>
+
+            <div class="text-secondary small">
+                مدیریت لغوهای اضطراری و برنامه‌ریزی جبرانی
+            </div>
+        </div>
+
+
+        {% if perms.scheduling.add_disruption %}
+
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="create-disruption-button"
+            >
+                ثبت اختلال
+            </button>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                {% if request.user.is_superuser %}
+
+                    <div class="col-lg-4">
+
+                        <select
+                            class="form-select"
+                            id="disruption-organization-filter"
+                        >
+                            <option value="">
+                                همه مجموعه‌ها
+                            </option>
+                        </select>
+
+                    </div>
+
+                {% endif %}
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="disruption-status-filter"
+                    >
+                        <option value="">
+                            همه وضعیت‌ها
+                        </option>
+
+                        <option value="active">
+                            فعال
+                        </option>
+
+                        <option value="resolved">
+                            بسته‌شده
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-4">
+
+                    <select
+                        class="form-select"
+                        id="disruption-type-filter"
+                    >
+                        <option value="">
+                            همه انواع
+                        </option>
+
+                        <option value="special_event">
+                            فوق‌برنامه
+                        </option>
+
+                        <option value="holiday">
+                            تعطیلی
+                        </option>
+
+                        <option value="instructor_unavailable">
+                            عدم حضور مربی
+                        </option>
+
+                        <option value="emergency">
+                            اضطراری
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="disruptions-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+
+                        {% if request.user.is_superuser %}
+                            <th>مجموعه</th>
+                        {% endif %}
+
+                        <th>نوع</th>
+                        <th>بازه</th>
+                        <th>دلیل</th>
+                        <th>جلسات</th>
+                        <th>جبرانی باز</th>
+                        <th>وضعیت</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="disruptions-body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Create disruption -->
+<div
+    class="modal fade"
+    id="disruption-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <form id="disruption-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        ثبت اختلال
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    {% if request.user.is_superuser %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                مجموعه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="disruption-organization"
+                                required
+                            ></select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                نوع اختلال
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="disruption-type"
+                            >
+                                <option value="special_event">
+                                    فوق‌برنامه
+                                </option>
+
+                                <option value="holiday">
+                                    تعطیلی
+                                </option>
+
+                                <option value="instructor_unavailable">
+                                    عدم حضور مربی
+                                </option>
+
+                                <option value="emergency">
+                                    اضطراری
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                دامنه
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="disruption-scope"
+                            >
+                                <option value="session">
+                                    جلسه مشخص
+                                </option>
+
+                                <option value="time_range">
+                                    بازه زمانی
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                مسئول پیگیری
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="disruption-follow-up"
+                            >
+                                <option value="">
+                                    بدون انتخاب
+                                </option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="disruption-session-section"
+                        class="mt-3"
+                    >
+
+                        <label class="form-label">
+                            جلسات
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="disruption-sessions"
+                            multiple
+                            size="8"
+                        ></select>
+
+                    </div>
+
+
+                    <div
+                        id="disruption-range-section"
+                        class="d-none mt-3"
+                    >
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    شروع اختلال
+                                </label>
+
+                                <input
+                                    type="datetime-local"
+                                    class="form-control"
+                                    id="disruption-start"
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    پایان اختلال
+                                </label>
+
+                                <input
+                                    type="datetime-local"
+                                    class="form-control"
+                                    id="disruption-end"
+                                >
+
+                            </div>
+
+
+                            <div class="col-12">
+
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        id="disruption-affects-all"
+                                    >
+                                    تمام جلسات این بازه تحت تأثیر هستند
+                                </label>
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    اتاق‌ها
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="disruption-rooms"
+                                    multiple
+                                    size="6"
+                                ></select>
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    مربیان
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="disruption-instructors"
+                                    multiple
+                                    size="6"
+                                ></select>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mt-3">
+
+                        <label class="form-label">
+                            دلیل
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="disruption-reason"
+                            rows="4"
+                            required
+                        ></textarea>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none mt-3"
+                        id="disruption-form-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-danger"
+                    >
+                        ثبت اختلال و لغو جلسات
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- Affected sessions -->
+<div
+    class="modal fade"
+    id="affected-sessions-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    جلسات تحت تأثیر
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="affected-sessions-error"
+                ></div>
+
+
+                <div class="table-responsive">
+
+                    <table class="table align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>نوع</th>
+                                <th>برنامه</th>
+                                <th>اتاق</th>
+                                <th>زمان</th>
+                                <th>وضعیت جلسه</th>
+                                <th>وضعیت جبرانی</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody
+                            id="affected-sessions-body"
+                        ></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- Makeup -->
+<div
+    class="modal fade"
+    id="makeup-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-lg">
+
+        <div class="modal-content">
+
+            <form id="makeup-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        برنامه‌ریزی جلسه جبرانی
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="makeup-session-id"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            اتاق
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="makeup-room"
+                            required
+                        ></select>
+
+                    </div>
+
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                شروع
+                            </label>
+
+                            <input
+                                type="datetime-local"
+                                class="form-control"
+                                id="makeup-start"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                پایان
+                            </label>
+
+                            <input
+                                type="datetime-local"
+                                class="form-control"
+                                id="makeup-end"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-warning d-none mt-3"
+                        id="makeup-conflicts"
+                    ></div>
+
+
+                    {% if perms.scheduling.override_session_conflict %}
+
+                        <div
+                            class="mt-3 d-none"
+                            id="makeup-override-section"
+                        >
+
+                            <label class="mb-2">
+
+                                <input
+                                    type="checkbox"
+                                    id="makeup-allow-override"
+                                >
+
+                                ساخت جلسه با Override
+                            </label>
+
+
+                            <textarea
+                                class="form-control"
+                                id="makeup-override-reason"
+                                rows="3"
+                                placeholder="دلیل Override..."
+                            ></textarea>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div
+                        class="alert alert-danger d-none mt-3"
+                        id="makeup-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-primary"
+                        id="preview-makeup-button"
+                    >
+                        بررسی تداخل
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ساخت جلسه جبرانی
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+<script src="{% static 'js/pages/disruptions.js' %}"></script>
+{% endblock %}

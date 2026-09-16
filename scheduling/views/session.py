@@ -45,6 +45,9 @@ class SessionViewSet(
             "program__organization",
             "room",
             "override_by",
+            "original_session",
+            "disruption",
+            "cancelled_by",
         )
         .order_by("starts_at")
     )
@@ -84,6 +87,26 @@ class SessionViewSet(
         )
         starts_before = self._datetime_param(
             "starts_before"
+        )
+        
+        organization_id = self._integer_param(
+            "organization"
+        )
+
+        disruption_id = self._integer_param(
+            "disruption"
+        )
+
+        original_session_id = self._integer_param(
+            "original_session"
+        )
+
+        makeup_status = params.get(
+            "makeup_status"
+        )
+
+        session_type = params.get(
+            "session_type"
         )
 
         if status_value:
@@ -126,6 +149,72 @@ class SessionViewSet(
         if starts_before:
             queryset = queryset.filter(
                 starts_at__lte=starts_before,
+            )
+            
+        if (
+            self.request.user.is_superuser
+            and organization_id
+        ):
+            queryset = queryset.filter(
+                program__organization_id=(
+                    organization_id
+                )
+            )
+
+
+        if disruption_id:
+            queryset = queryset.filter(
+                disruption_id=disruption_id
+            )
+
+
+        if original_session_id:
+            queryset = queryset.filter(
+                original_session_id=(
+                    original_session_id
+                )
+            )
+
+
+        if makeup_status:
+            valid_makeup_statuses = {
+                value
+                for value, _
+                in Session.MakeupStatus.choices
+            }
+
+            if (
+                makeup_status
+                not in valid_makeup_statuses
+            ):
+                raise ValidationError({
+                    "makeup_status":
+                        "وضعیت جبرانی معتبر نیست."
+                })
+
+            queryset = queryset.filter(
+                makeup_status=makeup_status
+            )
+
+
+        if session_type:
+            valid_session_types = {
+                value
+                for value, _
+                in Session.SessionType.choices
+            }
+
+            if (
+                session_type
+                not in valid_session_types
+            ):
+                raise ValidationError({
+                    "session_type":
+                        "نوع جلسه معتبر نیست."
+                })
+
+            queryset = queryset.filter(
+                session_type=session_type
             )
 
         return queryset.distinct()
