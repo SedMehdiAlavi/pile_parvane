@@ -19,6 +19,28 @@ class SessionSerializer(serializers.ModelSerializer):
         read_only=True,
     )
 
+    cancelled_by = UserSummarySerializer(
+        read_only=True,
+    )
+    
+    session_type_display = serializers.CharField(
+        source="get_session_type_display",
+        read_only=True,
+    )
+
+    makeup_status_display = serializers.CharField(
+        source="get_makeup_status_display",
+        read_only=True,
+    )
+
+    original_session_id = serializers.IntegerField(
+        read_only=True,
+    )
+
+    disruption_id = serializers.IntegerField(
+        read_only=True,
+    )
+
     class Meta:
         model = Session
         fields = (
@@ -29,6 +51,15 @@ class SessionSerializer(serializers.ModelSerializer):
             "ends_at",
             "status",
             "status_display",
+            "session_type",
+            "session_type_display",
+            "original_session_id",
+            "disruption_id",
+            "makeup_status",
+            "makeup_status_display",
+            "cancelled_at",
+            "cancelled_by",
+            "cancellation_reason",
             "is_conflict_overridden",
             "override_by",
             "override_reason",

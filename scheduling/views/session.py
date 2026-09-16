@@ -14,6 +14,9 @@ from scheduling.permissions import SessionPermission
 from scheduling.serializers import (
     SessionRescheduleSerializer,
     SessionSerializer,
+    MakeupCreateSerializer,
+    MakeupPreviewSerializer,
+    WaiveMakeupSerializer,
 )
 from scheduling.services import (
     SessionConflictError,
@@ -21,6 +24,9 @@ from scheduling.services import (
     complete_session,
     preview_session_reschedule,
     reschedule_session,
+    create_makeup_session,
+    preview_makeup_session,
+    waive_makeup as waive_makeup_service,
 )
 
 
@@ -277,4 +283,176 @@ class SessionViewSet(
 
         return Response(
             self.get_serializer(session).data
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="preview-makeup",
+    )
+    def preview_makeup(
+        self,
+        request,
+        pk=None,
+    ):
+        session = self.get_object()
+
+        serializer = (
+            MakeupPreviewSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        data = serializer.validated_data
+
+        try:
+            preview = (
+                preview_makeup_session(
+                    original_session=session,
+                    room=data["room"],
+                    starts_at=(
+                        data["starts_at"]
+                    ),
+                    ends_at=(
+                        data["ends_at"]
+                    ),
+                )
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+        return Response(preview)
+    
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="create-makeup",
+    )
+    def create_makeup(
+        self,
+        request,
+        pk=None,
+    ):
+        session = self.get_object()
+
+        serializer = (
+            MakeupCreateSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        data = serializer.validated_data
+
+        try:
+            makeup = create_makeup_session(
+                original_session_id=(
+                    session.id
+                ),
+                room_id=(
+                    data["room"].id
+                ),
+                starts_at=(
+                    data["starts_at"]
+                ),
+                ends_at=(
+                    data["ends_at"]
+                ),
+                actor=request.user,
+                allow_override=(
+                    data["allow_override"]
+                ),
+                override_reason=(
+                    data["override_reason"]
+                ),
+            )
+
+        except SessionConflictError as exc:
+            return Response(
+                {
+                    "code":
+                        "SESSION_CONFLICT",
+
+                    **exc.preview,
+                },
+                status=(
+                    status.HTTP_409_CONFLICT
+                ),
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+
+        return Response(
+            SessionSerializer(
+                makeup,
+                context=(
+                    self.get_serializer_context()
+                ),
+            ).data,
+            status=(
+                status.HTTP_201_CREATED
+            ),
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="waive-makeup",
+    )
+    def waive_makeup(
+        self,
+        request,
+        pk=None,
+    ):
+        session = self.get_object()
+
+        serializer = (
+            WaiveMakeupSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            session = waive_makeup_service(
+                session_id=session.id,
+                actor=request.user,
+                reason=(
+                    serializer
+                    .validated_data[
+                        "reason"
+                    ]
+                ),
+            )
+
+        except DjangoValidationError as exc:
+            raise ValidationError(
+                exc.message_dict
+            ) from exc
+
+
+        return Response(
+            SessionSerializer(
+                session,
+                context=(
+                    self.get_serializer_context()
+                ),
+            ).data
         )

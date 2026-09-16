@@ -5,6 +5,7 @@ from scheduling.views import (
     ProgramInstructorViewSet, ProgramViewSet, SessionInstructorViewSet,
     SessionViewSet, InstructorUnavailabilityViewSet,
     CalendarOverrideViewSet, CalendarSettingsAPIView,
+    DisruptionViewSet,
 )
 
 
@@ -29,6 +30,12 @@ router.register(
     "instructor-unavailability",
     InstructorUnavailabilityViewSet,
     basename="instructor-unavailability",
+)
+
+router.register(
+    "disruptions",
+    DisruptionViewSet,
+    basename="disruption",
 )
 
 

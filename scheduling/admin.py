@@ -1,7 +1,9 @@
 from django.contrib import admin
-from .models import *
-from scheduling.models import CalendarOverride
+from scheduling.models import (
+    CalendarOverride, Disruption,
+    )
 
 # Register your models here.
 
 admin.site.register(CalendarOverride)
+admin.site.register(Disruption)

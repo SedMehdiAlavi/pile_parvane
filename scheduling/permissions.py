@@ -112,6 +112,14 @@ class SessionPermission(BasePermission):
         "reschedule": "scheduling.change_session",
         "cancel": "scheduling.change_session",
         "complete": "scheduling.change_session",
+        "preview_makeup":
+            "scheduling.change_session",
+
+        "create_makeup":
+            "scheduling.change_session",
+
+        "waive_makeup":
+            "scheduling.change_session",
     }
 
     def has_permission(self, request, view) -> bool:
@@ -372,4 +380,71 @@ class CalendarSettingsPermission(
 
         return user.has_perm(
             "scheduling.change_calendaroverride"
+        )
+        
+class DisruptionPermission(
+    BasePermission
+):
+    message = (
+        "اجازه مدیریت اختلال‌های برنامه را ندارید."
+    )
+
+    permission_map = {
+        "list":
+            "scheduling.view_disruption",
+
+        "retrieve":
+            "scheduling.view_disruption",
+
+        "create":
+            "scheduling.add_disruption",
+
+        "resolve":
+            "scheduling.change_disruption",
+    }
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if (
+            not user.organization_id
+            or not user.organization.is_active
+        ):
+            return False
+
+        permission = (
+            self.permission_map.get(
+                view.action
+            )
+        )
+
+        return bool(
+            permission
+            and user.has_perm(
+                permission
+            )
+        )
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        obj,
+    ):
+        if request.user.is_superuser:
+            return True
+
+        return (
+            obj.organization_id
+            == request.user.organization_id
         )

@@ -111,6 +111,11 @@ ROLE_PERMISSIONS = {
         "scheduling.add_calendaroverride",
         "scheduling.change_calendaroverride",
         "scheduling.delete_calendaroverride",
+        
+        #Disruption
+        "scheduling.view_disruption",
+        "scheduling.add_disruption",
+        "scheduling.change_disruption",
     ),
 
     "scheduler": (
@@ -166,6 +171,11 @@ ROLE_PERMISSIONS = {
         "scheduling.add_calendaroverride",
         "scheduling.change_calendaroverride",
         "scheduling.delete_calendaroverride",
+        
+        #Disruption
+        "scheduling.view_disruption",
+        "scheduling.add_disruption",
+        "scheduling.change_disruption",
     ),
 
     "crm_operator": (
@@ -247,6 +257,9 @@ ROLE_PERMISSIONS = {
         
         #Calendar
         "scheduling.view_calendaroverride",
+        
+        #Disruption
+        "scheduling.view_disruption",
     ),
 }
 
