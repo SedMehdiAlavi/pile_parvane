@@ -130,6 +130,18 @@ class InstructorPermission(BasePermission):
                 "operations.add_instructor",
                 "operations.add_organizationinstructor",
             ),
+            "update": (
+                "operations.change_instructor",
+            ),
+            "partial_update": (
+                "operations.change_instructor",
+            ),
+            "activate": (
+                "operations.change_instructor",
+            ),
+            "deactivate": (
+                "operations.change_instructor",
+            ),
             "activate_membership": (
                 "operations.change_organizationinstructor",
             ),

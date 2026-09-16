@@ -85,6 +85,11 @@ urlpatterns = [
     ),
     
     path(
+        "api/",
+        include("messaging.urls"),
+    ),
+    
+    path(
         "robots.txt",
         robots_txt,
         name="robots_txt",

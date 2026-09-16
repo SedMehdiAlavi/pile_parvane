@@ -97,14 +97,14 @@ class RegistrationViewSet(
     def get_serializer_class(self):
         if self.action == "upload_receipt":
             return RegistrationReceiptSerializer
-        
-        if self.action == "confirm_payment":
+
+        if self.action == "confirm_payment_action":
             return ConfirmPaymentSerializer
 
-        if self.action == "confirm_registration":
+        if self.action == "confirm_registration_action":
             return ConfirmRegistrationSerializer
 
-        if self.action == "reject_registration":
+        if self.action == "reject_registration_action":
             return RejectRegistrationSerializer
 
         return RegistrationSerializer
