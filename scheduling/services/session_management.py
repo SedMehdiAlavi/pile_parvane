@@ -227,23 +227,68 @@ def cancel_session(*, session_id):
 
 
 @transaction.atomic
-def complete_session(*, session_id):
+def complete_session(
+    *,
+    session_id,
+):
     session = (
         Session.objects
         .select_for_update()
+        .select_related(
+            "original_session",
+        )
         .get(pk=session_id)
     )
 
-    if session.status != Session.Status.SCHEDULED:
+
+    if (
+        session.status
+        != Session.Status.SCHEDULED
+    ):
         raise ValidationError({
-            "status": (
+            "status":
                 "فقط جلسهٔ زمان‌بندی‌شده قابل تکمیل است."
-            )
         })
 
-    session.status = Session.Status.COMPLETED
-    session.save(
-        update_fields=["status", "updated_at"],
+
+    session.status = (
+        Session.Status.COMPLETED
     )
+
+    session.save(
+        update_fields=[
+            "status",
+            "updated_at",
+        ]
+    )
+
+
+    if (
+        session.session_type
+        == Session.SessionType.MAKEUP
+        and session.original_session_id
+    ):
+        original = (
+            Session.objects
+            .select_for_update()
+            .get(
+                pk=(
+                    session
+                    .original_session_id
+                )
+            )
+        )
+
+        original.makeup_status = (
+            Session.MakeupStatus.COMPLETED
+        )
+
+        original.save(
+            update_fields=[
+                "makeup_status",
+                "updated_at",
+            ]
+        )
+
 
     return session

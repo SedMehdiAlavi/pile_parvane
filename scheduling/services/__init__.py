@@ -17,3 +17,12 @@ from .session_instructors import (
     replace_session_instructor,
     update_session_instructor,
 )
+
+from .disruptions import (
+    create_disruption,
+    create_makeup_session,
+    find_affected_sessions,
+    preview_makeup_session,
+    resolve_disruption,
+    waive_makeup,
+)

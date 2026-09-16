@@ -10,6 +10,49 @@ class Session(BaseModel):
         COMPLETED = "completed", "برگزارشده"
         CANCELLED = "cancelled", "لغوشده"
 
+    class SessionType(models.TextChoices):
+        REGULAR = (
+            "regular",
+            "عادی",
+        )
+
+        MAKEUP = (
+            "makeup",
+            "جبرانی",
+        )
+
+
+    class MakeupStatus(models.TextChoices):
+        NOT_REQUIRED = (
+            "not_required",
+            "نیاز ندارد",
+        )
+
+        PENDING = (
+            "pending",
+            "در انتظار جبرانی",
+        )
+
+        PROPOSED = (
+            "proposed",
+            "زمان جبرانی پیشنهاد شده",
+        )
+
+        SCHEDULED = (
+            "scheduled",
+            "جبرانی زمان‌بندی شده",
+        )
+
+        COMPLETED = (
+            "completed",
+            "جبرانی برگزار شده",
+        )
+
+        WAIVED = (
+            "waived",
+            "جبرانی صرف‌نظر شد",
+        )
+
     program = models.ForeignKey(
         "scheduling.Program",
         related_name="sessions",
@@ -44,6 +87,61 @@ class Session(BaseModel):
         default=Status.SCHEDULED,
         db_index=True,
         verbose_name="وضعیت",
+    )
+    
+    session_type = models.CharField(
+        max_length=20,
+        choices=SessionType.choices,
+        default=SessionType.REGULAR,
+        db_index=True,
+        verbose_name="نوع جلسه",
+    )
+
+    original_session = models.ForeignKey(
+        "self",
+        related_name="replacement_sessions",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name="جلسه اصلی",
+    )
+
+    disruption = models.ForeignKey(
+        "scheduling.Disruption",
+        related_name="affected_sessions",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name="اختلال مرتبط",
+    )
+
+    makeup_status = models.CharField(
+        max_length=20,
+        choices=MakeupStatus.choices,
+        default=MakeupStatus.NOT_REQUIRED,
+        db_index=True,
+        verbose_name="وضعیت جبرانی",
+    )
+
+    cancelled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان لغو",
+    )
+
+    cancelled_by = models.ForeignKey(
+        "accounts.User",
+        related_name="cancelled_sessions",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="لغوشده توسط",
+    )
+
+    cancellation_reason = models.TextField(
+        blank=True,
+        default="",
+        verbose_name="دلیل لغو",
     )
 
     is_conflict_overridden = models.BooleanField(
@@ -175,6 +273,69 @@ class Session(BaseModel):
         ):
             errors["is_conflict_overridden"] = (
                 "اطلاعات Override فقط برای جلسه متداخل مجاز است."
+            )
+            
+        if (
+            self.session_type
+            == self.SessionType.MAKEUP
+            and not self.original_session_id
+        ):
+            errors["original_session"] = (
+                "جلسه جبرانی باید به جلسه اصلی متصل باشد."
+            )
+
+
+        if (
+            self.session_type
+            == self.SessionType.REGULAR
+            and self.original_session_id
+        ):
+            errors["original_session"] = (
+                "جلسه عادی نمی‌تواند جلسه اصلی داشته باشد."
+            )
+
+
+        if (
+            self.original_session_id
+            and self.original_session_id
+            == self.id
+        ):
+            errors["original_session"] = (
+                "جلسه نمی‌تواند جبرانی خودش باشد."
+            )
+
+
+        if (
+            self.original_session_id
+            and self.program_id
+            and self.original_session.program_id
+            != self.program_id
+        ):
+            errors["original_session"] = (
+                "جلسه جبرانی باید متعلق به همان برنامه باشد."
+            )
+
+
+        if (
+            self.disruption_id
+            and self.program_id
+            and self.disruption.organization_id
+            != self.program.organization_id
+        ):
+            errors["disruption"] = (
+                "اختلال باید متعلق به مجموعه همان برنامه باشد."
+            )
+
+
+        if (
+            self.cancelled_by_id
+            and self.program_id
+            and not self.cancelled_by.is_superuser
+            and self.cancelled_by.organization_id
+            != self.program.organization_id
+        ):
+            errors["cancelled_by"] = (
+                "کاربر لغوکننده باید متعلق به مجموعه باشد."
             )
 
         if errors:

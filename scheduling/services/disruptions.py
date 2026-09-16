@@ -1,0 +1,825 @@
+from django.core.exceptions import (
+    PermissionDenied,
+    ValidationError,
+)
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from crm.models import Attendance
+from operations.models import (
+    Instructor,
+    Room,
+)
+from scheduling.models import (
+    Disruption,
+    Session,
+    SessionInstructor,
+)
+from scheduling.services.conflicts import (
+    find_session_conflicts,
+)
+from scheduling.services.session_generation import (
+    SessionConflictError,
+)
+
+
+def find_affected_sessions(
+    *,
+    organization,
+    scope,
+    starts_at,
+    ends_at,
+    affects_all=False,
+    room_ids=None,
+    instructor_ids=None,
+    session_ids=None,
+):
+    room_ids = set(
+        room_ids or []
+    )
+
+    instructor_ids = set(
+        instructor_ids or []
+    )
+
+    session_ids = set(
+        session_ids or []
+    )
+
+
+    queryset = (
+        Session.objects
+        .filter(
+            program__organization=organization,
+            status=Session.Status.SCHEDULED,
+        )
+        .select_related(
+            "program",
+            "room",
+        )
+        .prefetch_related(
+            "instructor_assignments",
+        )
+    )
+
+
+    if scope == Disruption.Scope.SESSION:
+        if not session_ids:
+            raise ValidationError({
+                "session_ids":
+                    "حداقل یک جلسه را انتخاب کنید."
+            })
+
+        return queryset.filter(
+            id__in=session_ids
+        ).distinct()
+
+
+    queryset = queryset.filter(
+        starts_at__lt=ends_at,
+        ends_at__gt=starts_at,
+    )
+
+
+    if affects_all:
+        return queryset.distinct()
+
+
+    filters = Q()
+
+
+    if room_ids:
+        filters |= Q(
+            room_id__in=room_ids
+        )
+
+
+    if instructor_ids:
+        filters |= Q(
+            instructor_assignments__instructor_id__in=(
+                instructor_ids
+            )
+        )
+
+
+    if not filters:
+        raise ValidationError({
+            "affects_all":
+                "اتاق، مربی یا گزینه تمام جلسات را انتخاب کنید."
+        })
+
+
+    return queryset.filter(
+        filters
+    ).distinct()
+
+
+@transaction.atomic
+def cancel_session_for_makeup(
+    *,
+    session,
+    disruption,
+    actor,
+):
+    session = (
+        Session.objects
+        .select_for_update()
+        .select_related(
+            "program",
+        )
+        .get(pk=session.pk)
+    )
+
+
+    if (
+        session.status
+        != Session.Status.SCHEDULED
+    ):
+        return session
+
+
+    if (
+        session.program.organization_id
+        != disruption.organization_id
+    ):
+        raise ValidationError({
+            "disruption":
+                "اختلال متعلق به مجموعه این جلسه نیست."
+        })
+
+
+    session.status = (
+        Session.Status.CANCELLED
+    )
+
+    session.disruption = disruption
+
+    session.makeup_status = (
+        Session.MakeupStatus.PENDING
+    )
+
+    session.cancelled_at = (
+        timezone.now()
+    )
+
+    session.cancelled_by = actor
+
+    session.cancellation_reason = (
+        disruption.reason
+    )
+
+
+    session.full_clean()
+
+    session.save(
+        update_fields=[
+            "status",
+            "disruption",
+            "makeup_status",
+            "cancelled_at",
+            "cancelled_by",
+            "cancellation_reason",
+            "updated_at",
+        ]
+    )
+
+
+    Attendance.objects.filter(
+        session=session,
+    ).update(
+        status=Attendance.Status.CANCELLED,
+        recorded_by=actor,
+        updated_at=timezone.now(),
+    )
+
+
+    return session
+
+
+@transaction.atomic
+def create_disruption(
+    *,
+    organization,
+    disruption_type,
+    scope,
+    starts_at,
+    ends_at,
+    reason,
+    actor,
+    affects_all=False,
+    room_ids=None,
+    instructor_ids=None,
+    session_ids=None,
+    follow_up_by=None,
+):
+    if (
+        not actor.is_superuser
+        and actor.organization_id
+        != organization.id
+    ):
+        raise PermissionDenied(
+            "اجازه ثبت اختلال برای این مجموعه را ندارید."
+        )
+
+
+    if ends_at <= starts_at:
+        raise ValidationError({
+            "ends_at":
+                "زمان پایان باید بعد از زمان شروع باشد."
+        })
+
+
+    disruption = Disruption(
+        organization=organization,
+        disruption_type=disruption_type,
+        scope=scope,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        affects_all=affects_all,
+        reason=reason.strip(),
+        created_by=actor,
+        follow_up_by=follow_up_by,
+    )
+
+
+    disruption.full_clean()
+    disruption.save()
+
+
+    room_ids = list(
+        room_ids or []
+    )
+
+    instructor_ids = list(
+        instructor_ids or []
+    )
+
+
+    if room_ids:
+        rooms = list(
+            Room.objects.filter(
+                id__in=room_ids,
+                organization=organization,
+            )
+        )
+
+        if (
+            len(rooms)
+            != len(set(room_ids))
+        ):
+            raise ValidationError({
+                "room_ids":
+                    "یکی از اتاق‌ها متعلق به این مجموعه نیست."
+            })
+
+        disruption.rooms.set(
+            rooms
+        )
+
+
+    if instructor_ids:
+        instructors = list(
+            Instructor.objects.filter(
+                id__in=instructor_ids,
+                organization_memberships__organization=(
+                    organization
+                ),
+                organization_memberships__is_active=True,
+            ).distinct()
+        )
+
+        if (
+            len(instructors)
+            != len(set(instructor_ids))
+        ):
+            raise ValidationError({
+                "instructor_ids":
+                    "یکی از مربیان همکاری فعال با مجموعه ندارد."
+            })
+
+        disruption.instructors.set(
+            instructors
+        )
+
+
+    sessions = list(
+        find_affected_sessions(
+            organization=organization,
+            scope=scope,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            affects_all=affects_all,
+            room_ids=room_ids,
+            instructor_ids=instructor_ids,
+            session_ids=session_ids,
+        )
+    )
+
+
+    if not sessions:
+        raise ValidationError({
+            "sessions":
+                "جلسه‌ای تحت تأثیر این اختلال پیدا نشد."
+        })
+
+
+    for session in sessions:
+        cancel_session_for_makeup(
+            session=session,
+            disruption=disruption,
+            actor=actor,
+        )
+
+
+    return disruption
+
+
+def preview_makeup_session(
+    *,
+    original_session,
+    room,
+    starts_at,
+    ends_at,
+):
+    if (
+        original_session.status
+        != Session.Status.CANCELLED
+    ):
+        raise ValidationError({
+            "status":
+                "فقط جلسه لغوشده می‌تواند جلسه جبرانی داشته باشد."
+        })
+
+
+    if (
+        original_session.makeup_status
+        not in {
+            Session.MakeupStatus.PENDING,
+            Session.MakeupStatus.PROPOSED,
+        }
+    ):
+        raise ValidationError({
+            "makeup_status":
+                "این جلسه در وضعیت قابل برنامه‌ریزی جبرانی نیست."
+        })
+
+
+    if (
+        room.organization_id
+        != original_session.program.organization_id
+    ):
+        raise ValidationError({
+            "room_id":
+                "اتاق باید متعلق به مجموعه برنامه باشد."
+        })
+
+
+    if not room.is_active:
+        raise ValidationError({
+            "room_id":
+                "اتاق انتخاب‌شده غیرفعال است."
+        })
+
+
+    if ends_at <= starts_at:
+        raise ValidationError({
+            "ends_at":
+                "زمان پایان باید بعد از زمان شروع باشد."
+        })
+
+
+    instructor_ids = set(
+        original_session
+        .instructor_assignments
+        .values_list(
+            "instructor_id",
+            flat=True,
+        )
+    )
+
+
+    conflicts = find_session_conflicts(
+        organization_id=(
+            original_session
+            .program
+            .organization_id
+        ),
+        room=room,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        instructor_ids=instructor_ids,
+    )
+
+
+    return {
+        "original_session_id":
+            original_session.id,
+
+        "room": {
+            "id": room.id,
+            "title": room.title,
+        },
+
+        "starts_at":
+            starts_at,
+
+        "ends_at":
+            ends_at,
+
+        "has_conflicts":
+            bool(conflicts),
+
+        "conflicts":
+            conflicts,
+    }
+
+
+@transaction.atomic
+def create_makeup_session(
+    *,
+    original_session_id,
+    room_id,
+    starts_at,
+    ends_at,
+    actor,
+    allow_override=False,
+    override_reason="",
+):
+    original = (
+        Session.objects
+        .select_for_update()
+        .select_related(
+            "program",
+            "program__organization",
+            "room",
+            "disruption",
+        )
+        .get(
+            pk=original_session_id
+        )
+    )
+
+
+    if (
+        original.status
+        != Session.Status.CANCELLED
+    ):
+        raise ValidationError({
+            "status":
+                "جلسه اصلی باید لغوشده باشد."
+        })
+
+
+    if (
+        original.makeup_status
+        not in {
+            Session.MakeupStatus.PENDING,
+            Session.MakeupStatus.PROPOSED,
+        }
+    ):
+        raise ValidationError({
+            "makeup_status":
+                "این جلسه در انتظار جبرانی نیست."
+        })
+
+
+    existing_makeup = (
+        Session.objects
+        .filter(
+            original_session=original,
+        )
+        .exclude(
+            status=Session.Status.CANCELLED
+        )
+        .exists()
+    )
+
+
+    if existing_makeup:
+        raise ValidationError({
+            "original_session":
+                "برای این جلسه قبلاً جبرانی فعال ساخته شده است."
+        })
+
+
+    room = (
+        Room.objects
+        .select_for_update()
+        .filter(
+            pk=room_id,
+        )
+        .first()
+    )
+
+
+    if room is None:
+        raise ValidationError({
+            "room_id":
+                "اتاق پیدا نشد."
+        })
+
+
+    assignments = list(
+        SessionInstructor.objects
+        .select_for_update()
+        .filter(
+            session=original
+        )
+        .select_related(
+            "instructor"
+        )
+        .order_by(
+            "instructor_id"
+        )
+    )
+
+
+    instructor_ids = [
+        assignment.instructor_id
+        for assignment in assignments
+    ]
+
+
+    list(
+        Instructor.objects
+        .select_for_update()
+        .filter(
+            id__in=instructor_ids
+        )
+        .order_by("id")
+    )
+
+
+    preview = preview_makeup_session(
+        original_session=original,
+        room=room,
+        starts_at=starts_at,
+        ends_at=ends_at,
+    )
+
+
+    if (
+        preview["has_conflicts"]
+        and not allow_override
+    ):
+        raise SessionConflictError(
+            preview
+        )
+
+
+    if preview["has_conflicts"]:
+        if not actor.has_perm(
+            "scheduling.override_session_conflict"
+        ):
+            raise PermissionDenied(
+                "اجازه عبور از تداخل را ندارید."
+            )
+
+        if not override_reason.strip():
+            raise ValidationError({
+                "override_reason":
+                    "ثبت دلیل Override الزامی است."
+            })
+
+
+    makeup = Session(
+        program=original.program,
+        room=room,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        status=Session.Status.SCHEDULED,
+        session_type=Session.SessionType.MAKEUP,
+        original_session=original,
+        disruption=original.disruption,
+        makeup_status=(
+            Session.MakeupStatus.NOT_REQUIRED
+        ),
+        is_conflict_overridden=(
+            preview["has_conflicts"]
+        ),
+    )
+
+
+    if preview["has_conflicts"]:
+        makeup.override_by = actor
+        makeup.override_reason = (
+            override_reason.strip()
+        )
+        makeup.overridden_at = (
+            timezone.now()
+        )
+
+
+    makeup.full_clean()
+    makeup.save()
+
+
+    new_assignments = []
+
+    for assignment in assignments:
+        new_assignment = SessionInstructor(
+            session=makeup,
+            instructor=assignment.instructor,
+            role=assignment.role,
+            assigned_by=actor,
+            notes=assignment.notes,
+        )
+
+        new_assignment.full_clean()
+
+        new_assignments.append(
+            new_assignment
+        )
+
+
+    SessionInstructor.objects.bulk_create(
+        new_assignments
+    )
+
+
+    original_attendance = list(
+        Attendance.objects
+        .filter(
+            session=original
+        )
+        .select_related(
+            "registration",
+            "child",
+            "program",
+        )
+    )
+
+
+    new_attendance = []
+
+    for attendance in original_attendance:
+        new_attendance.append(
+            Attendance(
+                registration=(
+                    attendance.registration
+                ),
+                child=attendance.child,
+                program=attendance.program,
+                session=makeup,
+                status=(
+                    Attendance.Status.UNMARKED
+                ),
+                note=(
+                    f"جلسه جبرانی جلسه "
+                    f"#{original.id}"
+                ),
+            )
+        )
+
+
+    Attendance.objects.bulk_create(
+        new_attendance,
+        ignore_conflicts=True,
+    )
+
+
+    original.makeup_status = (
+        Session.MakeupStatus.SCHEDULED
+    )
+
+    original.save(
+        update_fields=[
+            "makeup_status",
+            "updated_at",
+        ]
+    )
+
+
+    return makeup
+
+
+@transaction.atomic
+def waive_makeup(
+    *,
+    session_id,
+    actor,
+    reason,
+):
+    session = (
+        Session.objects
+        .select_for_update()
+        .select_related(
+            "program",
+        )
+        .get(pk=session_id)
+    )
+
+
+    if (
+        session.status
+        != Session.Status.CANCELLED
+    ):
+        raise ValidationError({
+            "status":
+                "فقط جلسه لغوشده قابل صرف‌نظر از جبرانی است."
+        })
+
+
+    if (
+        session.makeup_status
+        not in {
+            Session.MakeupStatus.PENDING,
+            Session.MakeupStatus.PROPOSED,
+        }
+    ):
+        raise ValidationError({
+            "makeup_status":
+                "وضعیت جبرانی این جلسه قابل تغییر نیست."
+        })
+
+
+    reason = reason.strip()
+
+    if not reason:
+        raise ValidationError({
+            "reason":
+                "ثبت دلیل الزامی است."
+        })
+
+
+    session.makeup_status = (
+        Session.MakeupStatus.WAIVED
+    )
+
+    session.cancellation_reason = (
+        f"{session.cancellation_reason}\n"
+        f"عدم برگزاری جبرانی: {reason}"
+    ).strip()
+
+
+    session.save(
+        update_fields=[
+            "makeup_status",
+            "cancellation_reason",
+            "updated_at",
+        ]
+    )
+
+
+    return session
+
+
+@transaction.atomic
+def resolve_disruption(
+    *,
+    disruption_id,
+    actor,
+):
+    disruption = (
+        Disruption.objects
+        .select_for_update()
+        .get(
+            pk=disruption_id
+        )
+    )
+
+
+    pending = (
+        disruption
+        .affected_sessions
+        .filter(
+            makeup_status__in=[
+                Session.MakeupStatus.PENDING,
+                Session.MakeupStatus.PROPOSED,
+                Session.MakeupStatus.SCHEDULED,
+            ]
+        )
+        .exists()
+    )
+
+
+    if pending:
+        raise ValidationError({
+            "status":
+                "تا تعیین تکلیف همه جلسات جبرانی، اختلال قابل بستن نیست."
+        })
+
+
+    disruption.status = (
+        Disruption.Status.RESOLVED
+    )
+
+    disruption.resolved_at = (
+        timezone.now()
+    )
+
+    disruption.resolved_by = actor
+
+
+    disruption.save(
+        update_fields=[
+            "status",
+            "resolved_at",
+            "resolved_by",
+            "updated_at",
+        ]
+    )
+
+
+    return disruption

@@ -22,6 +22,10 @@ class Attendance(BaseModel):
             "makeup",
             "جبرانی",
         )
+        CANCELLED = (
+            "cancelled",
+            "جلسه لغوشده",
+        )
 
     registration = models.ForeignKey(
         "crm.Registration",
