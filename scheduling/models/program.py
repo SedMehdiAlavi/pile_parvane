@@ -262,6 +262,15 @@ class Program(BaseModel):
                 "تعداد جلسات باید حداقل ۱ باشد."
             )
 
+  
+        if (
+            self.repeat_mode
+            and not self.weekdays
+        ):
+            errors["weekdays"] = (
+                "برای روش ساخت جلسات حداقل یک روز هفته انتخاب کنید."
+            )
+            
         if errors:
             raise ValidationError(errors)
 

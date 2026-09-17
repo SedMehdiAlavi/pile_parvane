@@ -1,6 +1,8 @@
 from .session_generation import (
     SessionConflictError,
     activate_program,
+    extend_program,
+    preview_program_extension,
     preview_program_sessions,
 )
 

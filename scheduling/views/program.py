@@ -17,11 +17,14 @@ from rest_framework.response import Response
 from scheduling.serializers import (
     ProgramActivationSerializer,
     ProgramSerializer,
+    ProgramExtensionSerializer,
 )
 from scheduling.services import (
     SessionConflictError,
     activate_program,
     preview_program_sessions,
+    extend_program,
+    preview_program_extension,
 )
 
 
@@ -40,6 +43,7 @@ class ProgramViewSet(
             "service",
             "room",
             "created_by",
+            "type",
         )
         .order_by("id")
     )
@@ -241,4 +245,174 @@ class ProgramViewSet(
                 ],
             },
             status=status.HTTP_201_CREATED,
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="preview-extension",
+    )
+    def preview_extension(
+        self,
+        request,
+        pk=None,
+    ):
+        program = self.get_object()
+
+        serializer = (
+            ProgramExtensionSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        try:
+            preview = (
+                preview_program_extension(
+                    program=program,
+                    additional_count=(
+                        serializer
+                        .validated_data[
+                            "additional_count"
+                        ]
+                    ),
+                )
+            )
+
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(
+                    exc,
+                    "message_dict",
+                )
+                else {
+                    "detail":
+                        exc.messages
+                }
+            )
+
+            raise ValidationError(
+                detail
+            ) from exc
+
+
+        return Response(
+            preview,
+            status=status.HTTP_200_OK,
+        )
+        
+    @action(
+        detail=True,
+        methods=["post"],
+    )
+    def extend(
+        self,
+        request,
+        pk=None,
+    ):
+        program = self.get_object()
+
+        serializer = (
+            ProgramExtensionSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        data = serializer.validated_data
+
+
+        try:
+            result = extend_program(
+                program_id=program.id,
+                additional_count=(
+                    data[
+                        "additional_count"
+                    ]
+                ),
+                actor=request.user,
+                allow_override=(
+                    data[
+                        "allow_override"
+                    ]
+                ),
+                override_reason=(
+                    data[
+                        "override_reason"
+                    ]
+                ),
+            )
+
+        except SessionConflictError as exc:
+            return Response(
+                {
+                    "code":
+                        "SESSION_CONFLICT",
+
+                    **exc.preview,
+                },
+                status=(
+                    status.HTTP_409_CONFLICT
+                ),
+            )
+
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(
+                    exc,
+                    "message_dict",
+                )
+                else {
+                    "detail":
+                        exc.messages
+                }
+            )
+
+            raise ValidationError(
+                detail
+            ) from exc
+
+
+        return Response(
+            {
+                "program":
+                    ProgramSerializer(
+                        result["program"],
+                        context=(
+                            self
+                            .get_serializer_context()
+                        ),
+                    ).data,
+
+                "created_session_count":
+                    len(
+                        result[
+                            "created_sessions"
+                        ]
+                    ),
+
+                "overridden_session_count":
+                    result[
+                        "overridden_session_count"
+                    ],
+
+                "session_ids": [
+                    session.id
+                    for session
+                    in result[
+                        "created_sessions"
+                    ]
+                ],
+            },
+            status=(
+                status.HTTP_201_CREATED
+            ),
         )

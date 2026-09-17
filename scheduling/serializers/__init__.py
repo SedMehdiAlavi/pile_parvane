@@ -28,3 +28,5 @@ from .disruption import (
     MakeupPreviewSerializer,
     WaiveMakeupSerializer,
 )
+
+from .program_extension import ProgramExtensionSerializer
