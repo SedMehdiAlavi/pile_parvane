@@ -122,6 +122,10 @@ ROLE_PERMISSIONS = {
         "operations.add_programtype",
         "operations.change_programtype",
         "operations.delete_programtype",
+        
+        # Access requests
+        "accounts.view_accessrequest",
+        "accounts.change_accessrequest",
     ),
 
     "scheduler": (

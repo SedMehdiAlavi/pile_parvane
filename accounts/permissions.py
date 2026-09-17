@@ -46,3 +46,39 @@ class UserPermission(BasePermission):
             and target_user.organization_id
             == actor.organization_id
         )
+        
+class AccessRequestPermission(
+    BasePermission
+):
+    message = (
+        "اجازه مدیریت درخواست‌های دسترسی را ندارید."
+    )
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+        user = request.user
+
+        if not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        if not user.organization_id:
+            return False
+
+        required_permission = getattr(
+            view,
+            "required_permission",
+            None,
+        )
+
+        if not required_permission:
+            return False
+
+        return user.has_perm(
+            required_permission
+        )

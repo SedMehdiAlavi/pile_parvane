@@ -316,162 +316,154 @@ def create_access_request(
     return request
 
 
-@transaction.atomic
 def send_access_request_otp(
     *,
     access_request_id,
 ):
-    request = (
-        AccessRequest.objects
-        .select_for_update()
-        .select_related(
-            "organization"
-        )
-        .get(
-            pk=access_request_id
-        )
-    )
-
-
-    if (
-        request.status
-        not in {
-            AccessRequest.Status.PENDING_EMAIL,
-            AccessRequest.Status.EMAIL_SEND_FAILED,
-        }
-    ):
-        raise ValidationError({
-            "status":
-                "این درخواست دیگر در مرحله تأیید ایمیل نیست."
-        })
-
-
-    now = timezone.now()
-
-
-    if (
-        request.next_code_send_at
-        and now
-        < request.next_code_send_at
-    ):
-        seconds = int(
-            (
-                request.next_code_send_at
-                - now
-            ).total_seconds()
+    with transaction.atomic():
+        request = (
+            AccessRequest.objects
+            .select_for_update()
+            .select_related(
+                "organization"
+            )
+            .get(
+                pk=access_request_id
+            )
         )
 
-        raise ValidationError({
-            "email":
-                f"برای ارسال مجدد حدود {seconds} ثانیه صبر کنید."
-        })
+        if (
+            request.status
+            not in {
+                AccessRequest.Status.PENDING_EMAIL,
+                AccessRequest.Status.EMAIL_SEND_FAILED,
+            }
+        ):
+            raise ValidationError({
+                "status":
+                    "این درخواست دیگر در مرحله تأیید ایمیل نیست."
+            })
 
+        now = timezone.now()
 
-    window_start = (
-        request.send_window_started_at
-    )
+        if (
+            request.next_code_send_at
+            and now
+            < request.next_code_send_at
+        ):
+            seconds = max(
+                1,
+                int(
+                    (
+                        request.next_code_send_at
+                        - now
+                    ).total_seconds()
+                ),
+            )
 
+            raise ValidationError({
+                "email":
+                    f"برای ارسال مجدد حدود {seconds} ثانیه صبر کنید."
+            })
 
-    if (
-        window_start is None
-        or now
-        >= window_start
-        + timedelta(hours=1)
-    ):
-        request.send_window_started_at = (
+        if (
+            request.send_window_started_at is None
+            or now
+            >= request.send_window_started_at
+            + timedelta(hours=1)
+        ):
+            request.send_window_started_at = (
+                now
+            )
+
+            request.send_count = 0
+
+        max_per_hour = getattr(
+            settings,
+            "ACCESS_REQUEST_EMAIL_MAX_PER_HOUR",
+            5,
+        )
+
+        if (
+            request.send_count
+            >= max_per_hour
+        ):
+            raise ValidationError({
+                "email":
+                    "تعداد ارسال کد در این ساعت بیش از حد مجاز است."
+            })
+
+        otp = _generate_otp()
+
+        request.otp_hash = (
+            make_password(
+                otp
+            )
+        )
+
+        request.otp_expires_at = (
             now
-        )
-
-        request.send_count = 0
-
-
-    max_per_hour = getattr(
-        settings,
-        "ACCESS_REQUEST_EMAIL_MAX_PER_HOUR",
-        5,
-    )
-
-
-    if (
-        request.send_count
-        >= max_per_hour
-    ):
-        raise ValidationError({
-            "email":
-                "تعداد ارسال کد در این ساعت بیش از حد مجاز است."
-        })
-
-
-    otp = _generate_otp()
-
-
-    request.otp_hash = (
-        make_password(
-            otp
-        )
-    )
-
-    request.otp_expires_at = (
-        now
-        + timedelta(
-            minutes=getattr(
-                settings,
-                "ACCESS_REQUEST_OTP_TTL_MINUTES",
-                10,
+            + timedelta(
+                minutes=getattr(
+                    settings,
+                    "ACCESS_REQUEST_OTP_TTL_MINUTES",
+                    10,
+                )
             )
         )
-    )
 
-    request.failed_attempts = 0
+        request.failed_attempts = 0
+        request.last_code_sent_at = now
 
-    request.last_code_sent_at = (
-        now
-    )
-
-    request.next_code_send_at = (
-        now
-        + timedelta(
-            seconds=getattr(
-                settings,
-                "ACCESS_REQUEST_EMAIL_COOLDOWN_SECONDS",
-                60,
+        request.next_code_send_at = (
+            now
+            + timedelta(
+                seconds=getattr(
+                    settings,
+                    "ACCESS_REQUEST_EMAIL_COOLDOWN_SECONDS",
+                    60,
+                )
             )
         )
-    )
 
-    request.send_count += 1
+        request.send_count += 1
 
-    request.email_delivery_status = (
-        AccessRequest
-        .EmailDeliveryStatus
-        .SENDING
-    )
+        request.email_delivery_status = (
+            AccessRequest
+            .EmailDeliveryStatus
+            .SENDING
+        )
 
-    request.email_error = ""
+        request.email_error = ""
 
-    request.status = (
-        AccessRequest
-        .Status
-        .PENDING_EMAIL
-    )
+        request.status = (
+            AccessRequest
+            .Status
+            .PENDING_EMAIL
+        )
 
+        request.save(
+            update_fields=[
+                "otp_hash",
+                "otp_expires_at",
+                "failed_attempts",
+                "last_code_sent_at",
+                "next_code_send_at",
+                "send_window_started_at",
+                "send_count",
+                "email_delivery_status",
+                "email_error",
+                "status",
+                "updated_at",
+            ]
+        )
 
-    request.save(
-        update_fields=[
-            "otp_hash",
-            "otp_expires_at",
-            "failed_attempts",
-            "last_code_sent_at",
-            "next_code_send_at",
-            "send_window_started_at",
-            "send_count",
-            "email_delivery_status",
-            "email_error",
-            "status",
-            "updated_at",
-        ]
-    )
-
+        request_id = request.id
+        recipient_email = request.email
+        recipient_name = request.name
+        organization_name = (
+            request.organization.name
+        )
 
     try:
         sent_count = send_mail(
@@ -480,19 +472,19 @@ def send_access_request_otp(
                 "پیل پروانه"
             ),
             message=(
-                f"{request.name} عزیز\n\n"
+                f"{recipient_name} عزیز\n\n"
                 f"کد تأیید شما:\n\n"
                 f"{otp}\n\n"
                 "این کد تا "
                 f"{getattr(settings, 'ACCESS_REQUEST_OTP_TTL_MINUTES', 10)} "
                 "دقیقه معتبر است.\n\n"
-                f"مجموعه: {request.organization.name}"
+                f"مجموعه: {organization_name}"
             ),
             from_email=(
                 settings.DEFAULT_FROM_EMAIL
             ),
             recipient_list=[
-                request.email
+                recipient_email
             ],
             fail_silently=False,
         )
@@ -503,29 +495,21 @@ def send_access_request_otp(
             )
 
     except Exception as exc:
-        request.status = (
-            AccessRequest
-            .Status
-            .EMAIL_SEND_FAILED
-        )
-
-        request.email_delivery_status = (
-            AccessRequest
-            .EmailDeliveryStatus
-            .FAILED
-        )
-
-        request.email_error = str(exc)[
-            :2000
-        ]
-
-        request.save(
-            update_fields=[
-                "status",
-                "email_delivery_status",
-                "email_error",
-                "updated_at",
-            ]
+        AccessRequest.objects.filter(
+            pk=request_id
+        ).update(
+            status=(
+                AccessRequest
+                .Status
+                .EMAIL_SEND_FAILED
+            ),
+            email_delivery_status=(
+                AccessRequest
+                .EmailDeliveryStatus
+                .FAILED
+            ),
+            email_error=str(exc)[:2000],
+            updated_at=timezone.now(),
         )
 
         raise ValidationError({
@@ -533,156 +517,153 @@ def send_access_request_otp(
                 "ارسال ایمیل ناموفق بود. دوباره تلاش کنید."
         }) from exc
 
-
-    request.email_delivery_status = (
-        AccessRequest
-        .EmailDeliveryStatus
-        .SENT
+    AccessRequest.objects.filter(
+        pk=request_id
+    ).update(
+        email_delivery_status=(
+            AccessRequest
+            .EmailDeliveryStatus
+            .SENT
+        ),
+        email_error="",
+        updated_at=timezone.now(),
     )
 
-    request.email_error = ""
-
-    request.save(
-        update_fields=[
-            "email_delivery_status",
-            "email_error",
-            "updated_at",
-        ]
+    return (
+        AccessRequest.objects
+        .select_related(
+            "organization"
+        )
+        .get(
+            pk=request_id
+        )
     )
 
 
-    return request
-
-
-@transaction.atomic
 def verify_access_request_email(
     *,
     public_id,
     code,
 ):
-    request = (
-        AccessRequest.objects
-        .select_for_update()
-        .get(
-            public_id=public_id
-        )
-    )
+    invalid_code_error = None
 
-
-    if (
-        request.status
-        == AccessRequest.Status.PENDING_APPROVAL
-        and request.email_verified_at
-    ):
-        return request
-
-
-    if (
-        request.status
-        not in {
-            AccessRequest.Status.PENDING_EMAIL,
-            AccessRequest.Status.EMAIL_SEND_FAILED,
-        }
-    ):
-        raise ValidationError({
-            "status":
-                "این درخواست در مرحله تأیید ایمیل نیست."
-        })
-
-
-    if (
-        not request.otp_hash
-        or not request.otp_expires_at
-    ):
-        raise ValidationError({
-            "code":
-                "کد تأییدی برای این درخواست وجود ندارد."
-        })
-
-
-    now = timezone.now()
-
-
-    if now >= request.otp_expires_at:
-        raise ValidationError({
-            "code":
-                "کد تأیید منقضی شده است."
-        })
-
-
-    max_attempts = getattr(
-        settings,
-        "ACCESS_REQUEST_OTP_MAX_ATTEMPTS",
-        5,
-    )
-
-
-    if (
-        request.failed_attempts
-        >= max_attempts
-    ):
-        raise ValidationError({
-            "code":
-                "تعداد تلاش‌ها بیش از حد مجاز است. کد جدید دریافت کنید."
-        })
-
-
-    code = str(code).strip()
-
-
-    if not check_password(
-        code,
-        request.otp_hash,
-    ):
-        request.failed_attempts += 1
-
-        request.save(
-            update_fields=[
-                "failed_attempts",
-                "updated_at",
-            ]
+    with transaction.atomic():
+        request = (
+            AccessRequest.objects
+            .select_for_update()
+            .get(
+                public_id=public_id
+            )
         )
 
-        remaining = max(
-            0,
-            max_attempts
-            - request.failed_attempts,
+        if (
+            request.status
+            == AccessRequest.Status.PENDING_APPROVAL
+            and request.email_verified_at
+        ):
+            return request
+
+        if (
+            request.status
+            not in {
+                AccessRequest.Status.PENDING_EMAIL,
+                AccessRequest.Status.EMAIL_SEND_FAILED,
+            }
+        ):
+            raise ValidationError({
+                "status":
+                    "این درخواست در مرحله تأیید ایمیل نیست."
+            })
+
+        if (
+            not request.otp_hash
+            or not request.otp_expires_at
+        ):
+            raise ValidationError({
+                "code":
+                    "کد تأییدی برای این درخواست وجود ندارد."
+            })
+
+        now = timezone.now()
+
+        if now >= request.otp_expires_at:
+            raise ValidationError({
+                "code":
+                    "کد تأیید منقضی شده است."
+            })
+
+        max_attempts = getattr(
+            settings,
+            "ACCESS_REQUEST_OTP_MAX_ATTEMPTS",
+            5,
         )
 
+        if (
+            request.failed_attempts
+            >= max_attempts
+        ):
+            raise ValidationError({
+                "code":
+                    "تعداد تلاش‌ها بیش از حد مجاز است. کد جدید دریافت کنید."
+            })
+
+        code = str(code).strip()
+
+        if not check_password(
+            code,
+            request.otp_hash,
+        ):
+            request.failed_attempts += 1
+
+            remaining = max(
+                0,
+                max_attempts
+                - request.failed_attempts,
+            )
+
+            request.save(
+                update_fields=[
+                    "failed_attempts",
+                    "updated_at",
+                ]
+            )
+
+            invalid_code_error = (
+                f"کد تأیید اشتباه است. "
+                f"{remaining} تلاش باقی مانده."
+            )
+
+        else:
+            request.status = (
+                AccessRequest
+                .Status
+                .PENDING_APPROVAL
+            )
+
+            request.email_verified_at = (
+                now
+            )
+
+            request.otp_hash = ""
+            request.otp_expires_at = None
+            request.failed_attempts = 0
+
+            request.save(
+                update_fields=[
+                    "status",
+                    "email_verified_at",
+                    "otp_hash",
+                    "otp_expires_at",
+                    "failed_attempts",
+                    "updated_at",
+                ]
+            )
+
+    if invalid_code_error:
         raise ValidationError({
             "code":
-                f"کد تأیید اشتباه است. {remaining} تلاش باقی مانده."
+                invalid_code_error
         })
-
-
-    request.status = (
-        AccessRequest
-        .Status
-        .PENDING_APPROVAL
-    )
-
-    request.email_verified_at = (
-        now
-    )
-
-    request.otp_hash = ""
-
-    request.otp_expires_at = None
-
-    request.failed_attempts = 0
-
-
-    request.save(
-        update_fields=[
-            "status",
-            "email_verified_at",
-            "otp_hash",
-            "otp_expires_at",
-            "failed_attempts",
-            "updated_at",
-        ]
-    )
-
 
     return request
 
