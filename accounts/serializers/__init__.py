@@ -15,3 +15,8 @@ from .password_reset import (
     PasswordResetSetPasswordSerializer,
     PasswordResetVerifySerializer,
 )
+from .access import (
+    MANAGEABLE_APPS,
+    ROLE_NAMES,
+    UserAccessSerializer,
+)

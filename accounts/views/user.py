@@ -1,13 +1,25 @@
+from django.contrib.auth.models import (
+    Group,
+    Permission,
+)
+from django.db import transaction
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.exceptions import (
+    PermissionDenied,
+    ValidationError,
+)
 
 from accounts.models import User
 from accounts.permissions import UserPermission
 from accounts.serializers import (
     SetPasswordSerializer,
     UserSerializer,
+    UserAccessSerializer,
+    MANAGEABLE_APPS,
+    ROLE_NAMES,
 )
 
 
@@ -30,7 +42,11 @@ class UserViewSet(
         queryset = (
             User.objects
             .select_related("organization")
-            .prefetch_related("groups")
+            .prefetch_related(
+                "groups",
+                "user_permissions",
+                "denied_permissions",
+            )
             .order_by("id")
         )
 
@@ -107,3 +123,306 @@ class UserViewSet(
         )
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="access-options",
+    )
+    def access_options(
+        self,
+        request,
+    ):
+        actor = request.user
+
+
+        groups = (
+            Group.objects
+            .filter(
+                name__in=ROLE_NAMES
+            )
+            .prefetch_related(
+                "permissions__content_type"
+            )
+            .order_by("name")
+        )
+
+
+        role_labels = {
+            "organization_admin":
+                "مدیر مجموعه",
+
+            "scheduler":
+                "برنامه‌ریز",
+
+            "crm_operator":
+                "اپراتور CRM",
+
+            "viewer":
+                "مشاهده‌گر",
+        }
+
+
+        roles = []
+
+        for group in groups:
+            permissions = sorted(
+                f"{permission.content_type.app_label}."
+                f"{permission.codename}"
+                for permission
+                in group.permissions.all()
+            )
+
+            roles.append({
+                "name":
+                    group.name,
+
+                "label":
+                    role_labels.get(
+                        group.name,
+                        group.name,
+                    ),
+
+                "permissions":
+                    permissions,
+            })
+
+
+        permissions_queryset = (
+            Permission.objects
+            .select_related(
+                "content_type"
+            )
+            .filter(
+                content_type__app_label__in=(
+                    MANAGEABLE_APPS
+                )
+            )
+            .order_by(
+                "content_type__app_label",
+                "content_type__model",
+                "codename",
+            )
+        )
+
+
+        actor_permissions = (
+            set()
+            if actor.is_superuser
+            else set(
+                actor.get_all_permissions()
+            )
+        )
+
+
+        permissions = []
+
+        for permission in (
+            permissions_queryset
+        ):
+            name = (
+                f"{permission.content_type.app_label}."
+                f"{permission.codename}"
+            )
+
+            permissions.append({
+                "name":
+                    name,
+
+                "label":
+                    permission.name,
+
+                "app_label":
+                    permission.content_type.app_label,
+
+                "model":
+                    permission.content_type.model,
+
+                "codename":
+                    permission.codename,
+
+                "can_grant": (
+                    actor.is_superuser
+                    or name
+                    in actor_permissions
+                ),
+            })
+
+
+        return Response({
+            "roles":
+                roles,
+
+            "permissions":
+                permissions,
+        })
+        
+        
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="set-access",
+    )
+    @transaction.atomic
+    def set_access(
+        self,
+        request,
+        pk=None,
+    ):
+        target = (
+            self.get_object()
+        )
+
+
+        if (
+            target.is_superuser
+        ):
+            raise ValidationError({
+                "detail":
+                    "دسترسی Superuser از این بخش قابل تغییر نیست."
+            })
+
+
+        if (
+            not request.user.is_superuser
+            and target.pk
+            == request.user.pk
+        ):
+            raise ValidationError({
+                "detail":
+                    "نمی‌توانید دسترسی حساب خودتان را از این بخش تغییر دهید."
+            })
+
+
+        serializer = (
+            UserAccessSerializer(
+                data=request.data,
+                context={
+                    "request":
+                        request,
+                },
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+
+        data = (
+            serializer.validated_data
+        )
+
+
+        roles = (
+            data["roles"]
+        )
+
+        allowed_names = set(
+            data[
+                "allowed_permissions"
+            ]
+        )
+
+        denied_names = set(
+            data[
+                "denied_permissions"
+            ]
+        )
+
+
+        groups = list(
+            Group.objects.filter(
+                name__in=roles
+            )
+        )
+
+
+        if (
+            len(groups)
+            != len(roles)
+        ):
+            raise ValidationError({
+                "roles":
+                    "یکی از Roleها در سیستم وجود ندارد. sync_roles را اجرا کنید."
+            })
+
+
+        all_permissions = (
+            Permission.objects
+            .select_related(
+                "content_type"
+            )
+            .filter(
+                content_type__app_label__in=(
+                    MANAGEABLE_APPS
+                )
+            )
+        )
+
+
+        permission_map = {
+            (
+                f"{permission.content_type.app_label}."
+                f"{permission.codename}"
+            ): permission
+            for permission
+            in all_permissions
+        }
+
+
+        allowed_objects = [
+            permission_map[name]
+            for name in allowed_names
+        ]
+
+        denied_objects = [
+            permission_map[name]
+            for name in denied_names
+        ]
+
+
+        target.groups.set(
+            groups
+        )
+
+        target.user_permissions.set(
+            allowed_objects
+        )
+
+        target.denied_permissions.set(
+            denied_objects
+        )
+
+
+        for cache_name in (
+            "_perm_cache",
+            "_user_perm_cache",
+            "_group_perm_cache",
+            "_denied_permission_cache",
+        ):
+            if hasattr(
+                target,
+                cache_name,
+            ):
+                delattr(
+                    target,
+                    cache_name,
+                )
+
+
+        target.refresh_from_db()
+
+
+        return Response(
+            UserSerializer(
+                target,
+                context=(
+                    self
+                    .get_serializer_context()
+                ),
+            ).data,
+            status=(
+                status.HTTP_200_OK
+            ),
+        )

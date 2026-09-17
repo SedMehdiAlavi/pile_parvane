@@ -30,6 +30,14 @@ class UserSerializer(serializers.ModelSerializer):
     )
 
     permissions = serializers.SerializerMethodField()
+    
+    direct_permissions = (
+        serializers.SerializerMethodField()
+    )
+
+    denied_permissions = (
+        serializers.SerializerMethodField()
+    )
 
     class Meta:
         model = User
@@ -46,6 +54,8 @@ class UserSerializer(serializers.ModelSerializer):
             "password",
             "groups",
             "permissions",
+            "direct_permissions",
+            "denied_permissions",
             "is_active",
             "is_staff",
             "is_superuser",
@@ -168,3 +178,36 @@ class UserSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+    
+    def get_direct_permissions(
+        self,
+        user,
+    ):
+        return sorted(
+            f"{app_label}.{codename}"
+            for app_label, codename
+            in (
+                user.user_permissions
+                .values_list(
+                    "content_type__app_label",
+                    "codename",
+                )
+            )
+        )
+
+
+    def get_denied_permissions(
+        self,
+        user,
+    ):
+        return sorted(
+            f"{app_label}.{codename}"
+            for app_label, codename
+            in (
+                user.denied_permissions
+                .values_list(
+                    "content_type__app_label",
+                    "codename",
+                )
+            )
+        )
