@@ -13,6 +13,7 @@ class UserPermission(BasePermission):
         "activate": "accounts.change_user",
         "deactivate": "accounts.change_user",
         "set_password": "accounts.change_user",
+        "set_access": "accounts.manage_user_access",
     }
 
     def has_permission(self, request, view) -> bool:

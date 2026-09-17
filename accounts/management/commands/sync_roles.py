@@ -19,6 +19,7 @@ ROLE_PERMISSIONS = {
         "accounts.view_user",
         "accounts.add_user",
         "accounts.change_user",
+        "accounts.manage_user_access",
 
         # Services
         "operations.view_service",

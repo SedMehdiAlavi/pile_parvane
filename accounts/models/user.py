@@ -1,4 +1,7 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import (
+    AbstractUser,
+    Permission,
+)
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -53,6 +56,13 @@ class User(AbstractUser, BaseModel):
         blank=True,
         verbose_name="زمان تأیید ایمیل",
     )
+    
+    denied_permissions = models.ManyToManyField(
+        Permission,
+        blank=True,
+        related_name="denied_users",
+        verbose_name="مجوزهای حذف‌شده",
+    )
 
     REQUIRED_FIELDS = [
         "email",
@@ -63,6 +73,13 @@ class User(AbstractUser, BaseModel):
         verbose_name = "کاربر"
         verbose_name_plural = "کاربران"
 
+        permissions = [
+            (
+                "manage_user_access",
+                "Can manage user roles and permission overrides",
+            ),
+        ]
+        
         constraints = [
             models.CheckConstraint(
                 condition=(
@@ -72,6 +89,7 @@ class User(AbstractUser, BaseModel):
                 name="user_requires_organization_unless_superuser",
             ),
         ]
+        
 
     def clean(self) -> None:
         super().clean()
