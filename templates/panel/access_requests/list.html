@@ -1,0 +1,107 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    درخواست‌های دسترسی
+{% endblock %}
+
+{% block panel_content %}
+
+<div
+    id="access-requests-page"
+    data-api-url="{% url 'accounts:access-request-list' %}"
+>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h1 class="h4 mb-1">
+                درخواست‌های دسترسی
+            </h1>
+
+            <div class="small text-secondary">
+                تأیید یا رد کاربران جدید
+            </div>
+        </div>
+
+    </div>
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <select
+                id="access-request-status"
+                class="form-select"
+            >
+                <option value="pending_approval">
+                    در انتظار تأیید مدیر
+                </option>
+
+                <option value="">
+                    همه درخواست‌ها
+                </option>
+
+                <option value="pending_email">
+                    در انتظار ایمیل
+                </option>
+
+                <option value="approved">
+                    تأییدشده
+                </option>
+
+                <option value="rejected">
+                    ردشده
+                </option>
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="access-requests-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>نام</th>
+                        <th>نام کاربری</th>
+                        <th>ایمیل</th>
+                        <th>موبایل</th>
+                        <th>سمت</th>
+                        <th>وضعیت</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody
+                    id="access-requests-body"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+<script
+    src="{% static 'js/pages/access_requests.js' %}"
+></script>
+{% endblock %}

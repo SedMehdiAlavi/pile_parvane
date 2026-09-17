@@ -1,0 +1,103 @@
+{% extends "public/base_public.html" %}
+{% load static %}
+
+{% block title %}
+    تأیید ایمیل
+{% endblock %}
+
+{% block content %}
+
+<section class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-6 col-lg-5">
+
+            <div
+                id="signup-verify-page"
+                data-public-id="{{ public_id }}"
+                data-verify-url="{% url 'accounts:access-request-verify-email' public_id %}"
+                data-resend-url="{% url 'accounts:access-request-resend-code' public_id %}"
+                data-login-url="{% url 'core:login' %}"
+            >
+
+                <div class="card">
+
+                    <div class="card-body p-4">
+
+                        <h1 class="h4 mb-3">
+                            تأیید ایمیل
+                        </h1>
+
+                        <p class="text-secondary">
+                            کد ۶ رقمی ارسال‌شده به ایمیل خود را وارد کنید.
+                        </p>
+
+
+                        <form id="verify-form">
+
+                            {% csrf_token %}
+
+                            <input
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="6"
+                                pattern="[0-9]{6}"
+                                class="form-control form-control-lg text-center"
+                                id="verify-code"
+                                required
+                            >
+
+
+                            <div
+                                class="alert alert-danger d-none mt-3"
+                                id="verify-error"
+                            ></div>
+
+
+                            <div
+                                class="alert alert-success d-none mt-3"
+                                id="verify-success"
+                            ></div>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary w-100 mt-3"
+                            >
+                                تأیید ایمیل
+                            </button>
+
+
+                            <button
+                                type="button"
+                                class="btn btn-link w-100 mt-2"
+                                id="resend-code"
+                            >
+                                ارسال مجدد کد
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+{{ block.super }}
+
+<script
+    src="{% static 'js/signup.js' %}"
+></script>
+{% endblock %}

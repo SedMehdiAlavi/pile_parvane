@@ -183,6 +183,17 @@
 
             {% endif %}
 
+            {% if perms.accounts.view_accessrequest %}
+
+                <a
+                    href="{% url 'core:access-requests' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'access-requests' %}active{% endif %}"
+                >
+                    درخواست‌های دسترسی
+                </a>
+
+            {% endif %}
+
             {% if perms.scheduling.view_calendaroverride %}
 
                 <a

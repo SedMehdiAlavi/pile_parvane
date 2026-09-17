@@ -1,0 +1,199 @@
+{% extends "public/base_public.html" %}
+{% load static %}
+
+{% block title %}
+    درخواست دسترسی
+{% endblock %}
+
+{% block content %}
+
+<section class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7 col-xl-6">
+
+            <div
+                id="signup-page"
+                data-api-url="{% url 'accounts:access-request-list' %}"
+                data-verify-base="{% url 'core:signup' organization.slug %}"
+                data-organization-id="{{ organization.id }}"
+                data-organization-slug="{{ organization.slug }}"
+            >
+
+                <div class="card">
+
+                    <div class="card-body p-4">
+
+                        <h1 class="h4 mb-2">
+                            درخواست دسترسی
+                        </h1>
+
+                        <p class="text-secondary">
+                            {{ organization.name }}
+                        </p>
+
+
+                        <form id="signup-form">
+
+                            {% csrf_token %}
+
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    نام و نام خانوادگی
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="signup-name"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    نام کاربری
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="signup-username"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        ایمیل
+                                    </label>
+
+                                    <input
+                                        type="email"
+                                        class="form-control"
+                                        id="signup-email"
+                                        required
+                                    >
+
+                                </div>
+
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        موبایل
+                                    </label>
+
+                                    <input
+                                        type="tel"
+                                        class="form-control"
+                                        id="signup-mobile"
+                                        placeholder="09123456789"
+                                        required
+                                    >
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="mt-3">
+
+                                <label class="form-label">
+                                    سمت
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="signup-position"
+                                >
+
+                            </div>
+
+
+                            <div class="row g-3 mt-1">
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        رمز عبور
+                                    </label>
+
+                                    <input
+                                        type="password"
+                                        class="form-control"
+                                        id="signup-password"
+                                        required
+                                    >
+
+                                </div>
+
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        تکرار رمز عبور
+                                    </label>
+
+                                    <input
+                                        type="password"
+                                        class="form-control"
+                                        id="signup-password-confirm"
+                                        required
+                                    >
+
+                                </div>
+
+                            </div>
+
+
+                            <div
+                                class="alert alert-danger d-none mt-3"
+                                id="signup-error"
+                            ></div>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary w-100 mt-4"
+                                id="signup-submit"
+                            >
+                                ثبت درخواست
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+{{ block.super }}
+
+<script
+    src="{% static 'js/signup.js' %}"
+></script>
+{% endblock %}

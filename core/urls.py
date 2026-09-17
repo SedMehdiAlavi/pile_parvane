@@ -7,7 +7,8 @@ from core.views import (
     AttendancePageView, RegistrationsPageView, CustomersPageView,
     CalendarPageView, AboutView, ContactView,
     MessagesPageView, InstructorUnavailabilityPageView,
-    CalendarOverridesPageView, DisruptionsPageView
+    CalendarOverridesPageView, DisruptionsPageView,
+    PublicSignupView, PublicSignupVerifyView, AccessRequestsPageView,
 )
 
 from core.public_registration_views import (
@@ -153,6 +154,24 @@ urlpatterns = [
         "panel/disruptions/",
         DisruptionsPageView.as_view(),
         name="disruptions",
+    ),
+    
+    path(
+        "signup/<slug:organization_slug>/",
+        PublicSignupView.as_view(),
+        name="signup",
+    ),
+
+    path(
+        "signup/<slug:organization_slug>/verify/<uuid:public_id>/",
+        PublicSignupVerifyView.as_view(),
+        name="signup-verify",
+    ),
+
+    path(
+        "panel/access-requests/",
+        AccessRequestsPageView.as_view(),
+        name="access-requests",
     ),
     
     path(

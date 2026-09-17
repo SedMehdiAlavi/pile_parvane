@@ -3,10 +3,11 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.utils import timezone
-
+from django.shortcuts import get_object_or_404
 from crm.models import Lead
 from operations.models import Instructor, Room, Service
 from scheduling.models import Program, Session
+from organizations.models import Organization
 
 class HomeView(TemplateView):
     template_name = "public/home.html"
@@ -285,6 +286,84 @@ class DisruptionsPageView(
 
     permission_required = (
         "scheduling.view_disruption"
+    )
+
+    raise_exception = True
+    
+
+class PublicSignupView(
+    TemplateView,
+):
+    template_name = (
+        "accounts/signup.html"
+    )
+
+    def get_context_data(
+        self,
+        **kwargs,
+    ):
+        context = super().get_context_data(
+            **kwargs
+        )
+
+        context["organization"] = (
+            get_object_or_404(
+                Organization,
+                slug=self.kwargs[
+                    "organization_slug"
+                ],
+                is_active=True,
+            )
+        )
+
+        return context
+
+
+class PublicSignupVerifyView(
+    TemplateView,
+):
+    template_name = (
+        "accounts/signup_verify.html"
+    )
+
+    def get_context_data(
+        self,
+        **kwargs,
+    ):
+        context = super().get_context_data(
+            **kwargs
+        )
+
+        context["organization"] = (
+            get_object_or_404(
+                Organization,
+                slug=self.kwargs[
+                    "organization_slug"
+                ],
+                is_active=True,
+            )
+        )
+
+        context["public_id"] = (
+            self.kwargs[
+                "public_id"
+            ]
+        )
+
+        return context
+
+
+class AccessRequestsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/access_requests/list.html"
+    )
+
+    permission_required = (
+        "accounts.view_accessrequest"
     )
 
     raise_exception = True
