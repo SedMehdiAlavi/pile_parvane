@@ -41,6 +41,19 @@ class User(AbstractUser, BaseModel):
         verbose_name="شناسه بله",
     )
 
+    position = models.CharField(
+        max_length=150,
+        blank=True,
+        default="",
+        verbose_name="سمت",
+    )
+
+    email_verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان تأیید ایمیل",
+    )
+
     REQUIRED_FIELDS = [
         "email",
         "mobile",
