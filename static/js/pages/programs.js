@@ -743,6 +743,24 @@ document.addEventListener(
                         `;
                     }
 
+                    if (
+                        canChange
+                        && program.status === "active"
+                        && program.repeat_mode === "open"
+                    ) {
+                        actions += `
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-success extend-program"
+                                data-id="${program.id}"
+                                data-title="${escapeHtml(program.title)}"
+                                data-session-count="${program.session_count || 0}"
+                            >
+                                تمدید
+                            </button>
+                        `;
+                    }
+
 
                     row.innerHTML = `
                         ${organizationColumn}

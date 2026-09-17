@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+
     const apiUrl = page.dataset.apiUrl;
 
     const instructorsUrl =
@@ -28,20 +29,47 @@ document.addEventListener("DOMContentLoaded", () => {
         page.dataset.canOverride === "1";
 
 
-    const instructorsModal =
-        new bootstrap.Modal(
-            document.getElementById(
-                "program-instructors-modal"
-            )
+    const instructorsModalElement =
+        document.getElementById(
+            "program-instructors-modal"
         );
+
+    const previewModalElement =
+        document.getElementById(
+            "program-preview-modal"
+        );
+
+    const extensionModalElement =
+        document.getElementById(
+            "program-extension-modal"
+        );
+
+
+    const instructorsModal =
+        instructorsModalElement
+            ? new bootstrap.Modal(
+                instructorsModalElement
+            )
+            : null;
 
     const previewModal =
-        new bootstrap.Modal(
-            document.getElementById(
-                "program-preview-modal"
+        previewModalElement
+            ? new bootstrap.Modal(
+                previewModalElement
             )
-        );
+            : null;
 
+    const extensionModal =
+        extensionModalElement
+            ? new bootstrap.Modal(
+                extensionModalElement
+            )
+            : null;
+
+
+    /*
+     * Program instructors
+     */
 
     const programIdInput =
         document.getElementById(
@@ -83,6 +111,10 @@ document.addEventListener("DOMContentLoaded", () => {
             "assignment-notes"
         );
 
+
+    /*
+     * Program activation preview
+     */
 
     const previewProgramId =
         document.getElementById(
@@ -130,6 +162,85 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
+    /*
+     * Program extension
+     */
+
+    const extensionProgramId =
+        document.getElementById(
+            "extension-program-id"
+        );
+
+    const extensionProgramTitle =
+        document.getElementById(
+            "extension-program-title"
+        );
+
+    const extensionCount =
+        document.getElementById(
+            "extension-count"
+        );
+
+    const extensionCurrentCount =
+        document.getElementById(
+            "extension-current-count"
+        );
+
+    const extensionError =
+        document.getElementById(
+            "extension-error"
+        );
+
+    const extensionPreview =
+        document.getElementById(
+            "extension-preview"
+        );
+
+    const extensionPreviewCount =
+        document.getElementById(
+            "extension-preview-count"
+        );
+
+    const extensionConflictCount =
+        document.getElementById(
+            "extension-conflict-count"
+        );
+
+    const extensionPreviewBody =
+        document.getElementById(
+            "extension-preview-body"
+        );
+
+    const extensionOverrideWrapper =
+        document.getElementById(
+            "extension-override-wrapper"
+        );
+
+    const extensionAllowOverride =
+        document.getElementById(
+            "extension-allow-override"
+        );
+
+    const extensionOverrideReason =
+        document.getElementById(
+            "extension-override-reason"
+        );
+
+    const previewExtensionButton =
+        document.getElementById(
+            "preview-extension-button"
+        );
+
+    const extendProgramButton =
+        document.getElementById(
+            "extend-program-button"
+        );
+
+
+    /*
+     * Helpers
+     */
+
     function csrfToken() {
         return document.querySelector(
             "[name=csrfmiddlewaretoken]"
@@ -137,15 +248,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    function showError(element, message) {
+    function showError(
+        element,
+        message
+    ) {
+        if (!element) {
+            return;
+        }
+
         element.textContent = message;
-        element.classList.remove("d-none");
+
+        element.classList.remove(
+            "d-none"
+        );
     }
 
 
     function hideError(element) {
+        if (!element) {
+            return;
+        }
+
         element.textContent = "";
-        element.classList.add("d-none");
+
+        element.classList.add(
+            "d-none"
+        );
     }
 
 
@@ -154,16 +282,29 @@ document.addEventListener("DOMContentLoaded", () => {
             return data;
         }
 
-        return Object.values(data)
+        if (
+            data &&
+            typeof data.detail === "string"
+        ) {
+            return data.detail;
+        }
+
+        return Object.values(
+            data || {}
+        )
             .flat(Infinity)
             .join(" ");
     }
 
 
     function escapeHtml(value) {
-        const div = document.createElement("div");
+        const div =
+            document.createElement(
+                "div"
+            );
 
-        div.textContent = value ?? "";
+        div.textContent =
+            value ?? "";
 
         return div.innerHTML;
     }
@@ -173,43 +314,65 @@ document.addEventListener("DOMContentLoaded", () => {
         url,
         options = {}
     ) {
-        const response = await fetch(url, {
-            credentials: "same-origin",
+        const response =
+            await fetch(
+                url,
+                {
+                    credentials:
+                        "same-origin",
 
-            ...options,
+                    ...options,
 
-            headers: {
-                "Content-Type":
-                    "application/json",
+                    headers: {
+                        "Content-Type":
+                            "application/json",
 
-                ...options.headers,
-            },
-        });
+                        ...options.headers,
+                    },
+                }
+            );
+
+
+        if (
+            response.status === 204
+        ) {
+            return null;
+        }
+
 
         let data = {};
 
         try {
-            data = await response.json();
+            data =
+                await response.json();
         } catch {
         }
 
-        if (!response.ok) {
-            const error = new Error(
-                formatErrors(data) ||
-                "خطایی رخ داد."
-            );
 
-            error.status = response.status;
-            error.data = data;
+        if (!response.ok) {
+            const error =
+                new Error(
+                    formatErrors(data)
+                    || "خطایی رخ داد."
+                );
+
+            error.status =
+                response.status;
+
+            error.data =
+                data;
 
             throw error;
         }
+
 
         return data;
     }
 
 
-    function assignmentUrl(programId) {
+    function assignmentUrl(
+        programId
+    ) {
         return assignmentTemplate.replace(
             "/0/",
             `/${programId}/`
@@ -217,22 +380,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
+    /*
+     * Instructor assignments
+     */
+
     async function loadAvailableInstructors() {
         if (!instructorInput) {
             return;
         }
 
+
         const organizationId =
             organizationIdInput.value;
 
-        const params = new URLSearchParams({
-            is_active: "true",
-            membership_active: "true",
-            page_size: "100",
-        });
+
+        const params =
+            new URLSearchParams({
+                is_active:
+                    "true",
+
+                membership_active:
+                    "true",
+
+                page_size:
+                    "100",
+            });
+
 
         if (
-            page.dataset.isSuperuser === "1"
+            page.dataset.isSuperuser
+            === "1"
         ) {
             params.set(
                 "organization",
@@ -240,9 +417,12 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        const data = await request(
-            `${instructorsUrl}?${params}`
-        );
+
+        const data =
+            await request(
+                `${instructorsUrl}?${params}`
+            );
+
 
         instructorInput.innerHTML = `
             <option value="">
@@ -250,8 +430,13 @@ document.addEventListener("DOMContentLoaded", () => {
             </option>
         `;
 
-        data.results.forEach(
-            (instructor) => {
+
+        const instructors =
+            data.results || data;
+
+
+        instructors.forEach(
+            instructor => {
                 const option =
                     document.createElement(
                         "option"
@@ -263,9 +448,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 option.textContent =
                     instructor.full_name;
 
-                instructorInput.appendChild(
-                    option
-                );
+                instructorInput
+                    .appendChild(
+                        option
+                    );
             }
         );
     }
@@ -275,13 +461,24 @@ document.addEventListener("DOMContentLoaded", () => {
         const programId =
             programIdInput.value;
 
-        const data = await request(
-            assignmentUrl(programId)
-        );
 
-        instructorsBody.innerHTML = "";
+        const data =
+            await request(
+                assignmentUrl(
+                    programId
+                )
+            );
 
-        if (!data.results.length) {
+
+        instructorsBody.innerHTML =
+            "";
+
+
+        const assignments =
+            data.results || data;
+
+
+        if (!assignments.length) {
             instructorsBody.innerHTML = `
                 <tr>
                     <td
@@ -296,12 +493,14 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        data.results.forEach(
-            (assignment) => {
+
+        assignments.forEach(
+            assignment => {
                 const row =
                     document.createElement(
                         "tr"
                     );
+
 
                 const roleField =
                     canChangeAssignment
@@ -310,41 +509,70 @@ document.addEventListener("DOMContentLoaded", () => {
                                 class="form-select form-select-sm assignment-role"
                                 data-id="${assignment.id}"
                             >
-                                <option value="primary"
-                                    ${assignment.role === "primary" ? "selected" : ""}
+                                <option
+                                    value="primary"
+                                    ${
+                                        assignment.role
+                                        === "primary"
+                                            ? "selected"
+                                            : ""
+                                    }
                                 >
                                     مربی اصلی
                                 </option>
 
-                                <option value="assistant"
-                                    ${assignment.role === "assistant" ? "selected" : ""}
+                                <option
+                                    value="assistant"
+                                    ${
+                                        assignment.role
+                                        === "assistant"
+                                            ? "selected"
+                                            : ""
+                                    }
                                 >
                                     دستیار
                                 </option>
 
-                                <option value="substitute"
-                                    ${assignment.role === "substitute" ? "selected" : ""}
+                                <option
+                                    value="substitute"
+                                    ${
+                                        assignment.role
+                                        === "substitute"
+                                            ? "selected"
+                                            : ""
+                                    }
                                 >
                                     جایگزین
                                 </option>
 
-                                <option value="guest"
-                                    ${assignment.role === "guest" ? "selected" : ""}
+                                <option
+                                    value="guest"
+                                    ${
+                                        assignment.role
+                                        === "guest"
+                                            ? "selected"
+                                            : ""
+                                    }
                                 >
                                     مهمان
                                 </option>
                             </select>
                         `
                         : escapeHtml(
-                            assignment.role_display
+                            assignment
+                                .role_display
                         );
 
 
                 let actions = "";
 
-                if (canChangeAssignment) {
+
+                if (
+                    canChangeAssignment
+                ) {
                     actions += `
                         <button
+                            type="button"
                             class="btn btn-sm btn-outline-primary save-assignment"
                             data-id="${assignment.id}"
                         >
@@ -353,9 +581,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     `;
                 }
 
+
                 if (canDelete) {
                     actions += `
                         <button
+                            type="button"
                             class="btn btn-sm btn-outline-danger delete-assignment"
                             data-id="${assignment.id}"
                         >
@@ -368,7 +598,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 row.innerHTML = `
                     <td>
                         ${escapeHtml(
-                            assignment.instructor.full_name
+                            assignment
+                                .instructor
+                                .full_name
                         )}
                     </td>
 
@@ -384,7 +616,11 @@ document.addEventListener("DOMContentLoaded", () => {
                             value="${escapeHtml(
                                 assignment.notes
                             )}"
-                            ${canChangeAssignment ? "" : "disabled"}
+                            ${
+                                canChangeAssignment
+                                    ? ""
+                                    : "disabled"
+                            }
                         >
                     </td>
 
@@ -395,9 +631,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     </td>
                 `;
 
-                instructorsBody.appendChild(
-                    row
-                );
+
+                instructorsBody
+                    .appendChild(
+                        row
+                    );
             }
         );
     }
@@ -405,10 +643,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     assignmentForm?.addEventListener(
         "submit",
-        async (event) => {
+        async event => {
             event.preventDefault();
 
-            hideError(instructorsError);
+            hideError(
+                instructorsError
+            );
+
 
             try {
                 await request(
@@ -416,27 +657,34 @@ document.addEventListener("DOMContentLoaded", () => {
                         programIdInput.value
                     ),
                     {
-                        method: "POST",
+                        method:
+                            "POST",
 
                         headers: {
                             "X-CSRFToken":
                                 csrfToken(),
                         },
 
-                        body: JSON.stringify({
-                            instructor_id:
-                                Number(
-                                    instructorInput.value
-                                ),
+                        body:
+                            JSON.stringify({
+                                instructor_id:
+                                    Number(
+                                        instructorInput
+                                            .value
+                                    ),
 
-                            role:
-                                roleInput.value,
+                                role:
+                                    roleInput
+                                        .value,
 
-                            notes:
-                                notesInput.value.trim(),
-                        }),
+                                notes:
+                                    notesInput
+                                        .value
+                                        .trim(),
+                            }),
                     }
                 );
+
 
                 assignmentForm.reset();
 
@@ -452,9 +700,9 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    instructorsBody.addEventListener(
+    instructorsBody?.addEventListener(
         "click",
-        async (event) => {
+        async event => {
             const saveButton =
                 event.target.closest(
                     ".save-assignment"
@@ -471,7 +719,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     saveButton.dataset.id;
 
                 const row =
-                    saveButton.closest("tr");
+                    saveButton.closest(
+                        "tr"
+                    );
 
                 const role =
                     row.querySelector(
@@ -487,22 +737,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     await request(
                         `${assignmentUrl(
-                            programIdInput.value
+                            programIdInput
+                                .value
                         )}${id}/`,
                         {
-                            method: "PATCH",
+                            method:
+                                "PATCH",
 
                             headers: {
                                 "X-CSRFToken":
                                     csrfToken(),
                             },
 
-                            body: JSON.stringify({
-                                role,
-                                notes,
-                            }),
+                            body:
+                                JSON.stringify({
+                                    role,
+                                    notes,
+                                }),
                         }
                     );
+
 
                     await loadAssignments();
 
@@ -513,6 +767,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     );
                 }
 
+
                 return;
             }
 
@@ -521,13 +776,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 const id =
                     deleteButton.dataset.id;
 
+
                 try {
                     await request(
                         `${assignmentUrl(
-                            programIdInput.value
+                            programIdInput
+                                .value
                         )}${id}/`,
                         {
-                            method: "DELETE",
+                            method:
+                                "DELETE",
 
                             headers: {
                                 "X-CSRFToken":
@@ -535,6 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             },
                         }
                     );
+
 
                     await loadAssignments();
 
@@ -549,22 +808,32 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
+    /*
+     * Program activation
+     */
+
     async function loadPreview(
         programId
     ) {
-        hideError(previewError);
-
-        const data = await request(
-            `${apiUrl}${programId}/preview-sessions/`,
-            {
-                method: "POST",
-
-                headers: {
-                    "X-CSRFToken":
-                        csrfToken(),
-                },
-            }
+        hideError(
+            previewError
         );
+
+
+        const data =
+            await request(
+                `${apiUrl}${programId}/preview-sessions/`,
+                {
+                    method:
+                        "POST",
+
+                    headers: {
+                        "X-CSRFToken":
+                            csrfToken(),
+                    },
+                }
+            );
+
 
         previewProgramId.value =
             programId;
@@ -575,18 +844,24 @@ document.addEventListener("DOMContentLoaded", () => {
         conflictCount.textContent =
             data.conflict_count;
 
-        previewBody.innerHTML = "";
+        previewBody.innerHTML =
+            "";
 
 
         data.sessions.forEach(
-            (session) => {
+            session => {
                 const conflicts =
-                    session.conflicts.map(
-                        (conflict) =>
-                            escapeHtml(
-                                conflict.resource_name
-                            )
-                    ).join("، ");
+                    session.conflicts
+                        .map(
+                            conflict =>
+                                escapeHtml(
+                                    conflict
+                                        .resource_name
+                                    || conflict.note
+                                    || conflict.source
+                                )
+                        )
+                        .join("، ");
 
 
                 const row =
@@ -594,17 +869,22 @@ document.addEventListener("DOMContentLoaded", () => {
                         "tr"
                     );
 
+
                 row.innerHTML = `
                     <td>
                         ${new Date(
                             session.starts_at
-                        ).toLocaleString("fa-IR")}
+                        ).toLocaleString(
+                            "fa-IR"
+                        )}
                     </td>
 
                     <td>
                         ${new Date(
                             session.ends_at
-                        ).toLocaleString("fa-IR")}
+                        ).toLocaleString(
+                            "fa-IR"
+                        )}
                     </td>
 
                     <td>
@@ -620,127 +900,73 @@ document.addEventListener("DOMContentLoaded", () => {
                     </td>
                 `;
 
-                previewBody.appendChild(row);
+
+                previewBody.appendChild(
+                    row
+                );
             }
         );
 
 
         if (overrideWrapper) {
-            overrideWrapper.classList.toggle(
-                "d-none",
-                !data.has_conflicts
-            );
+            overrideWrapper
+                .classList
+                .toggle(
+                    "d-none",
+                    !data.has_conflicts
+                );
         }
+
 
         if (allowOverride) {
-            allowOverride.checked = false;
+            allowOverride.checked =
+                false;
         }
 
+
         if (overrideReason) {
-            overrideReason.value = "";
+            overrideReason.value =
+                "";
         }
 
 
         if (
-            activateButton &&
-            data.has_conflicts &&
-            !canOverride
+            activateButton
+            && data.has_conflicts
+            && !canOverride
         ) {
-            activateButton.disabled = true;
+            activateButton.disabled =
+                true;
 
-        } else if (activateButton) {
-            activateButton.disabled = false;
+        } else if (
+            activateButton
+        ) {
+            activateButton.disabled =
+                false;
         }
 
 
-        previewModal.show();
+        previewModal?.show();
     }
-
-
-    document
-        .getElementById(
-            "programs-table-body"
-        )
-        .addEventListener(
-            "click",
-            async (event) => {
-
-                const instructorButton =
-                    event.target.closest(
-                        ".program-instructors"
-                    );
-
-                const previewButton =
-                    event.target.closest(
-                        ".preview-program"
-                    );
-
-
-                if (instructorButton) {
-                    hideError(
-                        instructorsError
-                    );
-
-                    programIdInput.value =
-                        instructorButton.dataset.id;
-
-                    organizationIdInput.value =
-                        instructorButton.dataset
-                            .organization;
-
-                    try {
-                        await Promise.all([
-                            loadAvailableInstructors(),
-                            loadAssignments(),
-                        ]);
-
-                        instructorsModal.show();
-
-                    } catch (error) {
-                        showError(
-                            instructorsError,
-                            error.message
-                        );
-
-                        instructorsModal.show();
-                    }
-
-                    return;
-                }
-
-
-                if (previewButton) {
-                    try {
-                        await loadPreview(
-                            previewButton.dataset.id
-                        );
-
-                    } catch (error) {
-                        showError(
-                            document.getElementById(
-                                "programs-error"
-                            ),
-                            error.message
-                        );
-                    }
-                }
-            }
-        );
 
 
     activateButton?.addEventListener(
         "click",
         async () => {
-            hideError(previewError);
+            hideError(
+                previewError
+            );
+
 
             const payload = {
                 allow_override:
-                    allowOverride?.checked ||
-                    false,
+                    allowOverride?.checked
+                    || false,
 
                 override_reason:
                     overrideReason?.value
-                        .trim() || "",
+                        .trim()
+                    || "",
             };
 
 
@@ -748,7 +974,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 await request(
                     `${apiUrl}${previewProgramId.value}/activate/`,
                     {
-                        method: "POST",
+                        method:
+                            "POST",
 
                         headers: {
                             "X-CSRFToken":
@@ -762,13 +989,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 );
 
-                previewModal.hide();
+
+                previewModal?.hide();
 
                 window.location.reload();
 
             } catch (error) {
                 if (
-                    error.status === 409
+                    error.status
+                    === 409
                 ) {
                     showError(
                         previewError,
@@ -778,6 +1007,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
+
                 showError(
                     previewError,
                     error.message
@@ -785,4 +1015,513 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     );
+
+
+    /*
+     * Program extension
+     */
+
+    function resetExtensionPreview() {
+        hideError(
+            extensionError
+        );
+
+
+        extensionPreview
+            ?.classList
+            .add(
+                "d-none"
+            );
+
+
+        if (
+            extensionPreviewBody
+        ) {
+            extensionPreviewBody.innerHTML =
+                "";
+        }
+
+
+        if (
+            extensionPreviewCount
+        ) {
+            extensionPreviewCount.textContent =
+                "";
+        }
+
+
+        if (
+            extensionConflictCount
+        ) {
+            extensionConflictCount.textContent =
+                "";
+        }
+
+
+        if (
+            extendProgramButton
+        ) {
+            extendProgramButton.disabled =
+                true;
+        }
+
+
+        extensionOverrideWrapper
+            ?.classList
+            .add(
+                "d-none"
+            );
+
+
+        if (
+            extensionAllowOverride
+        ) {
+            extensionAllowOverride.checked =
+                false;
+        }
+
+
+        if (
+            extensionOverrideReason
+        ) {
+            extensionOverrideReason.value =
+                "";
+        }
+    }
+
+
+    async function loadExtensionPreview() {
+        resetExtensionPreview();
+
+
+        const additionalCount =
+            Number(
+                extensionCount?.value
+            );
+
+
+        if (
+            !additionalCount
+            || additionalCount < 1
+        ) {
+            showError(
+                extensionError,
+                "تعداد جلسات معتبر نیست."
+            );
+
+            return null;
+        }
+
+
+        try {
+            const data =
+                await request(
+                    `${apiUrl}${extensionProgramId.value}/preview-extension/`,
+                    {
+                        method:
+                            "POST",
+
+                        headers: {
+                            "X-CSRFToken":
+                                csrfToken(),
+                        },
+
+                        body:
+                            JSON.stringify({
+                                additional_count:
+                                    additionalCount,
+                            }),
+                    }
+                );
+
+
+            extensionPreviewCount.textContent =
+                data.session_count;
+
+            extensionConflictCount.textContent =
+                data.conflict_count;
+
+            extensionPreviewBody.innerHTML =
+                "";
+
+
+            data.sessions.forEach(
+                session => {
+                    const conflicts =
+                        session.conflicts
+                            .map(
+                                conflict =>
+                                    escapeHtml(
+                                        conflict
+                                            .resource_name
+                                        || conflict.note
+                                        || conflict.source
+                                    )
+                            )
+                            .join("، ");
+
+
+                    const row =
+                        document.createElement(
+                            "tr"
+                        );
+
+
+                    row.innerHTML = `
+                        <td>
+                            ${new Date(
+                                session.starts_at
+                            ).toLocaleString(
+                                "fa-IR"
+                            )}
+                        </td>
+
+                        <td>
+                            ${new Date(
+                                session.ends_at
+                            ).toLocaleString(
+                                "fa-IR"
+                            )}
+                        </td>
+
+                        <td>
+                            ${
+                                session.has_conflict
+                                    ? '<span class="badge text-bg-danger">تداخل</span>'
+                                    : '<span class="badge text-bg-success">آزاد</span>'
+                            }
+                        </td>
+
+                        <td>
+                            ${conflicts || "—"}
+                        </td>
+                    `;
+
+
+                    extensionPreviewBody
+                        .appendChild(
+                            row
+                        );
+                }
+            );
+
+
+            extensionPreview
+                ?.classList
+                .remove(
+                    "d-none"
+                );
+
+
+            if (
+                data.has_conflicts
+            ) {
+                extensionOverrideWrapper
+                    ?.classList
+                    .remove(
+                        "d-none"
+                    );
+
+
+                if (
+                    extendProgramButton
+                ) {
+                    extendProgramButton.disabled =
+                        true;
+                }
+
+            } else {
+                extensionOverrideWrapper
+                    ?.classList
+                    .add(
+                        "d-none"
+                    );
+
+
+                if (
+                    extendProgramButton
+                ) {
+                    extendProgramButton.disabled =
+                        false;
+                }
+            }
+
+
+            return data;
+
+        } catch (error) {
+            showError(
+                extensionError,
+                error.message
+            );
+
+            return null;
+        }
+    }
+
+
+    previewExtensionButton
+        ?.addEventListener(
+            "click",
+            loadExtensionPreview
+        );
+
+
+    extensionCount
+        ?.addEventListener(
+            "input",
+            resetExtensionPreview
+        );
+
+
+    extensionAllowOverride
+        ?.addEventListener(
+            "change",
+            () => {
+                if (
+                    !extendProgramButton
+                ) {
+                    return;
+                }
+
+
+                if (
+                    extensionAllowOverride
+                        .checked
+                ) {
+                    extendProgramButton.disabled =
+                        false;
+
+                } else {
+                    extendProgramButton.disabled =
+                        true;
+                }
+            }
+        );
+
+
+    extendProgramButton
+        ?.addEventListener(
+            "click",
+            async () => {
+                hideError(
+                    extensionError
+                );
+
+
+                const payload = {
+                    additional_count:
+                        Number(
+                            extensionCount
+                                .value
+                        ),
+
+                    allow_override:
+                        extensionAllowOverride
+                            ?.checked
+                        || false,
+
+                    override_reason:
+                        extensionOverrideReason
+                            ?.value
+                            .trim()
+                        || "",
+                };
+
+
+                if (
+                    payload.allow_override
+                    && !payload
+                        .override_reason
+                ) {
+                    showError(
+                        extensionError,
+                        "برای Override ثبت دلیل الزامی است."
+                    );
+
+                    return;
+                }
+
+
+                try {
+                    await request(
+                        `${apiUrl}${extensionProgramId.value}/extend/`,
+                        {
+                            method:
+                                "POST",
+
+                            headers: {
+                                "X-CSRFToken":
+                                    csrfToken(),
+                            },
+
+                            body:
+                                JSON.stringify(
+                                    payload
+                                ),
+                        }
+                    );
+
+
+                    extensionModal?.hide();
+
+                    window.location.reload();
+
+                } catch (error) {
+                    if (
+                        error.status
+                        === 409
+                    ) {
+                        showError(
+                            extensionError,
+                            "جلسات جدید دارای تداخل هستند. ابتدا Preview را بررسی و در صورت مجاز بودن Override کنید."
+                        );
+
+                        return;
+                    }
+
+
+                    showError(
+                        extensionError,
+                        error.message
+                    );
+                }
+            }
+        );
+
+
+    /*
+     * Programs table actions
+     */
+
+    const programsTableBody =
+        document.getElementById(
+            "programs-table-body"
+        );
+
+
+    programsTableBody
+        ?.addEventListener(
+            "click",
+            async event => {
+                const instructorButton =
+                    event.target.closest(
+                        ".program-instructors"
+                    );
+
+                const previewButton =
+                    event.target.closest(
+                        ".preview-program"
+                    );
+
+                const extendButton =
+                    event.target.closest(
+                        ".extend-program"
+                    );
+
+
+                if (extendButton) {
+                    if (
+                        !extensionModal
+                    ) {
+                        return;
+                    }
+
+
+                    extensionProgramId.value =
+                        extendButton
+                            .dataset
+                            .id;
+
+
+                    extensionProgramTitle
+                        .textContent =
+                        extendButton
+                            .dataset
+                            .title
+                        || "تمدید برنامه";
+
+
+                    extensionCurrentCount.value =
+                        extendButton
+                            .dataset
+                            .sessionCount
+                        || "0";
+
+
+                    extensionCount.value =
+                        "1";
+
+
+                    resetExtensionPreview();
+
+                    extensionModal.show();
+
+                    return;
+                }
+
+
+                if (
+                    instructorButton
+                ) {
+                    hideError(
+                        instructorsError
+                    );
+
+
+                    programIdInput.value =
+                        instructorButton
+                            .dataset
+                            .id;
+
+
+                    organizationIdInput.value =
+                        instructorButton
+                            .dataset
+                            .organization;
+
+
+                    try {
+                        await Promise.all([
+                            loadAvailableInstructors(),
+                            loadAssignments(),
+                        ]);
+
+
+                        instructorsModal?.show();
+
+                    } catch (error) {
+                        showError(
+                            instructorsError,
+                            error.message
+                        );
+
+
+                        instructorsModal?.show();
+                    }
+
+
+                    return;
+                }
+
+
+                if (previewButton) {
+                    try {
+                        await loadPreview(
+                            previewButton
+                                .dataset
+                                .id
+                        );
+
+                    } catch (error) {
+                        showError(
+                            document.getElementById(
+                                "programs-error"
+                            ),
+                            error.message
+                        );
+                    }
+                }
+            }
+        );
 });

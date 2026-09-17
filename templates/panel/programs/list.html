@@ -958,6 +958,227 @@
 
 </div>
 
+<div
+    class="modal fade"
+    id="program-extension-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    تمدید برنامه
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="extension-program-id"
+                >
+
+
+                <div class="mb-3">
+
+                    <strong id="extension-program-title"></strong>
+
+                </div>
+
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            تعداد جلسات جدید
+                        </label>
+
+                        <input
+                            type="number"
+                            min="1"
+                            max="60"
+                            value="1"
+                            class="form-control"
+                            id="extension-count"
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            تعداد جلسات فعلی
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="extension-current-count"
+                            disabled
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="extension-error"
+                ></div>
+
+
+                <div
+                    class="d-none"
+                    id="extension-preview"
+                >
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+
+                            <div class="border rounded p-3">
+
+                                جلسات جدید:
+
+                                <strong
+                                    id="extension-preview-count"
+                                ></strong>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <div class="border rounded p-3">
+
+                                تداخل‌ها:
+
+                                <strong
+                                    id="extension-conflict-count"
+                                ></strong>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="table-responsive mb-4">
+
+                        <table class="table table-sm align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>شروع</th>
+                                    <th>پایان</th>
+                                    <th>وضعیت</th>
+                                    <th>تداخل</th>
+                                </tr>
+                            </thead>
+
+                            <tbody
+                                id="extension-preview-body"
+                            ></tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    {% if perms.scheduling.override_session_conflict %}
+
+                        <div
+                            class="border rounded p-3 d-none"
+                            id="extension-override-wrapper"
+                        >
+
+                            <div class="form-check mb-3">
+
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="extension-allow-override"
+                                >
+
+                                <label
+                                    class="form-check-label"
+                                    for="extension-allow-override"
+                                >
+                                    تمدید با وجود تداخل
+                                </label>
+
+                            </div>
+
+
+                            <textarea
+                                class="form-control"
+                                id="extension-override-reason"
+                                rows="3"
+                                placeholder="دلیل Override"
+                            ></textarea>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    بستن
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    id="preview-extension-button"
+                >
+                    بررسی جلسات
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-success"
+                    id="extend-program-button"
+                    disabled
+                >
+                    تمدید برنامه
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
 {% endblock %}
 
 
