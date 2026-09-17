@@ -2,13 +2,12 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from accounts.views import (
-    AccessRequestDetailAPIView,
-    AccessRequestListCreateAPIView,
-    ApproveAccessRequestAPIView,
-    RejectAccessRequestAPIView,
-    ResendAccessRequestCodeAPIView,
-    UserViewSet,
-    VerifyAccessRequestEmailAPIView,
+    AccessRequestDetailAPIView,AccessRequestListCreateAPIView,
+    ApproveAccessRequestAPIView,RejectAccessRequestAPIView,
+    ResendAccessRequestCodeAPIView,UserViewSet,
+    VerifyAccessRequestEmailAPIView,PasswordResetRequestAPIView,
+    PasswordResetResendAPIView,PasswordResetSetPasswordAPIView,
+    PasswordResetVerifyAPIView,
 )
 
 
@@ -59,6 +58,30 @@ urlpatterns = [
         "accounts/access-requests/<int:pk>/reject/",
         RejectAccessRequestAPIView.as_view(),
         name="access-request-reject",
+    ),
+    
+    path(
+        "accounts/password-reset/",
+        PasswordResetRequestAPIView.as_view(),
+        name="password-reset",
+    ),
+
+    path(
+        "accounts/password-reset/<uuid:public_id>/verify/",
+        PasswordResetVerifyAPIView.as_view(),
+        name="password-reset-verify",
+    ),
+
+    path(
+        "accounts/password-reset/<uuid:public_id>/resend/",
+        PasswordResetResendAPIView.as_view(),
+        name="password-reset-resend",
+    ),
+
+    path(
+        "accounts/password-reset/<uuid:public_id>/set-password/",
+        PasswordResetSetPasswordAPIView.as_view(),
+        name="password-reset-set-password",
     ),
 ]
 

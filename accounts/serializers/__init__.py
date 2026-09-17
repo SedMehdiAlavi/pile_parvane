@@ -10,3 +10,8 @@ from .access_request import (
     RejectAccessRequestSerializer,
     VerifyAccessRequestEmailSerializer,
 )
+from .password_reset import (
+    PasswordResetRequestSerializer,
+    PasswordResetSetPasswordSerializer,
+    PasswordResetVerifySerializer,
+)

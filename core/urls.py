@@ -9,6 +9,8 @@ from core.views import (
     MessagesPageView, InstructorUnavailabilityPageView,
     CalendarOverridesPageView, DisruptionsPageView,
     PublicSignupView, PublicSignupVerifyView, AccessRequestsPageView,
+    PasswordResetNewPasswordPageView, PasswordResetPageView,
+    PasswordResetVerifyPageView,
 )
 
 from core.public_registration_views import (
@@ -172,6 +174,24 @@ urlpatterns = [
         "panel/access-requests/",
         AccessRequestsPageView.as_view(),
         name="access-requests",
+    ),
+    
+    path(
+        "password-reset/",
+        PasswordResetPageView.as_view(),
+        name="password-reset",
+    ),
+
+    path(
+        "password-reset/<uuid:public_id>/verify/",
+        PasswordResetVerifyPageView.as_view(),
+        name="password-reset-verify",
+    ),
+
+    path(
+        "password-reset/<uuid:public_id>/new-password/",
+        PasswordResetNewPasswordPageView.as_view(),
+        name="password-reset-new",
     ),
     
     path(

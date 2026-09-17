@@ -367,3 +367,54 @@ class AccessRequestsPageView(
     )
 
     raise_exception = True
+    
+class PasswordResetPageView(
+    TemplateView,
+):
+    template_name = (
+        "accounts/password_reset.html"
+    )
+
+
+class PasswordResetVerifyPageView(
+    TemplateView,
+):
+    template_name = (
+        "accounts/password_reset_verify.html"
+    )
+
+    def get_context_data(
+        self,
+        **kwargs,
+    ):
+        context = super().get_context_data(
+            **kwargs
+        )
+
+        context["public_id"] = (
+            self.kwargs["public_id"]
+        )
+
+        return context
+
+
+class PasswordResetNewPasswordPageView(
+    TemplateView,
+):
+    template_name = (
+        "accounts/password_reset_new.html"
+    )
+
+    def get_context_data(
+        self,
+        **kwargs,
+    ):
+        context = super().get_context_data(
+            **kwargs
+        )
+
+        context["public_id"] = (
+            self.kwargs["public_id"]
+        )
+
+        return context

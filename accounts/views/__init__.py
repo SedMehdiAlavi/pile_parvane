@@ -9,3 +9,9 @@ from .access_request import (
     ResendAccessRequestCodeAPIView,
     VerifyAccessRequestEmailAPIView,
 )
+from .password_reset import (
+    PasswordResetRequestAPIView,
+    PasswordResetResendAPIView,
+    PasswordResetSetPasswordAPIView,
+    PasswordResetVerifyAPIView,
+)
