@@ -151,6 +151,17 @@ class PasswordResetRequest(BaseModel):
         blank=True,
         verbose_name="IP درخواست‌کننده",
     )
+    
+    send_window_started_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="شروع بازه ارسال",
+    )
+
+    send_count = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name="تعداد ارسال در بازه",
+    )
 
 
     class Meta:
