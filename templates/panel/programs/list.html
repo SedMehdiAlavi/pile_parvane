@@ -12,13 +12,16 @@
     data-api-url="{% url 'scheduling:program-list' %}"
     data-services-url="{% url 'operations:service-list' %}"
     data-rooms-url="{% url 'operations:room-list' %}"
+    data-program-types-url="{% url 'operations:program-type-list' %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+    data-program-instructors-template="{% url 'scheduling:program-instructor-list' 0 %}"
+
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
     {% endif %}
+
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
     data-can-change="{% if perms.scheduling.change_program %}1{% else %}0{% endif %}"
-    data-instructors-url="{% url 'operations:instructor-list' %}"
-    data-program-instructors-template="{% url 'scheduling:program-instructor-list' 0 %}"
 
     data-can-view-instructors="{% if perms.scheduling.view_programinstructor %}1{% else %}0{% endif %}"
     data-can-add-instructor="{% if perms.scheduling.add_programinstructor %}1{% else %}0{% endif %}"
@@ -34,6 +37,7 @@
         </h1>
 
         {% if perms.scheduling.add_program %}
+
             <button
                 type="button"
                 class="btn btn-primary"
@@ -41,26 +45,32 @@
             >
                 افزودن برنامه
             </button>
+
         {% endif %}
 
     </div>
 
 
     <div class="card mb-3">
+
         <div class="card-body">
 
             <div class="row g-3">
 
                 <div class="col-lg-6">
+
                     <input
                         type="search"
                         class="form-control"
                         id="program-search"
                         placeholder="جستجوی عنوان..."
                     >
+
                 </div>
 
+
                 <div class="col-lg-3">
+
                     <select
                         class="form-select"
                         id="program-type-filter"
@@ -68,18 +78,13 @@
                         <option value="">
                             همه انواع
                         </option>
-
-                        <option value="recurring">
-                            تکرارشونده
-                        </option>
-
-                        <option value="one_time">
-                            تک‌جلسه‌ای
-                        </option>
                     </select>
+
                 </div>
 
+
                 <div class="col-lg-3">
+
                     <select
                         class="form-select"
                         id="program-status-filter"
@@ -108,11 +113,13 @@
                             لغوشده
                         </option>
                     </select>
+
                 </div>
 
             </div>
 
         </div>
+
     </div>
 
 
@@ -123,31 +130,62 @@
 
 
     <div class="card">
+
         <div class="table-responsive">
 
             <table class="table table-hover align-middle mb-0">
 
                 <thead>
+
                     <tr>
+
                         {% if request.user.is_superuser %}
-                            <th>مجموعه</th>
+                            <th>
+                                مجموعه
+                            </th>
                         {% endif %}
 
-                        <th>عنوان</th>
-                        <th>خدمت</th>
-                        <th>اتاق</th>
-                        <th>نوع</th>
-                        <th>شروع</th>
-                        <th>وضعیت</th>
-                        <th class="text-end">عملیات</th>
+                        <th>
+                            عنوان
+                        </th>
+
+                        <th>
+                            خدمت
+                        </th>
+
+                        <th>
+                            اتاق
+                        </th>
+
+                        <th>
+                            نوع
+                        </th>
+
+                        <th>
+                            شروع
+                        </th>
+
+                        <th>
+                            وضعیت
+                        </th>
+
+                        <th class="text-end">
+                            عملیات
+                        </th>
+
                     </tr>
+
                 </thead>
 
-                <tbody id="programs-table-body"></tbody>
+
+                <tbody
+                    id="programs-table-body"
+                ></tbody>
 
             </table>
 
         </div>
+
     </div>
 
 </div>
@@ -168,6 +206,7 @@
 
                 {% csrf_token %}
 
+
                 <div class="modal-header">
 
                     <h5
@@ -177,6 +216,7 @@
                         برنامه
                     </h5>
 
+
                     <button
                         type="button"
                         class="btn-close"
@@ -185,6 +225,7 @@
 
                 </div>
 
+
                 <div class="modal-body">
 
                     <input
@@ -192,7 +233,9 @@
                         id="program-id"
                     >
 
+
                     {% if request.user.is_superuser %}
+
                         <div class="mb-3">
 
                             <label class="form-label">
@@ -206,6 +249,7 @@
                             ></select>
 
                         </div>
+
                     {% endif %}
 
 
@@ -241,6 +285,7 @@
 
                         </div>
 
+
                         <div class="col-md-6">
 
                             <label class="form-label">
@@ -269,18 +314,100 @@
                             <select
                                 class="form-select"
                                 id="program-type"
-                                required
                             >
-                                <option value="recurring">
-                                    تکرارشونده
-                                </option>
-
-                                <option value="one_time">
-                                    تک‌جلسه‌ای
+                                <option value="">
+                                    انتخاب کنید
                                 </option>
                             </select>
 
                         </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                روش ساخت جلسات
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program-repeat-mode"
+                                required
+                            >
+                                <option value="count">
+                                    تعداد مشخص
+                                </option>
+
+                                <option value="month">
+                                    تا پایان ماه
+                                </option>
+
+                                <option value="open">
+                                    پرونده باز / قابل تمدید
+                                </option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                نام سانس
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="program-session-name"
+                                placeholder="مثلاً سانس اول"
+                            >
+
+                        </div>
+
+
+                        <div
+                            class="col-md-6"
+                            id="program-session-count-wrapper"
+                        >
+
+                            <label class="form-label">
+                                تعداد جلسات
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control"
+                                id="program-session-count"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                تاریخ شروع
+                            </label>
+
+                            <input
+                                type="date"
+                                class="form-control"
+                                id="program-start-date"
+                                required
+                            >
+
+                        </div>
+
 
                         <div class="col-md-6">
 
@@ -306,43 +433,6 @@
                         <div class="col-md-6">
 
                             <label class="form-label">
-                                تاریخ شروع
-                            </label>
-
-                            <input
-                                type="date"
-                                class="form-control"
-                                id="program-start-date"
-                                required
-                            >
-
-                        </div>
-
-                        <div
-                            class="col-md-6"
-                            id="program-end-date-wrapper"
-                        >
-
-                            <label class="form-label">
-                                تاریخ پایان
-                            </label>
-
-                            <input
-                                type="date"
-                                class="form-control"
-                                id="program-end-date"
-                            >
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="row g-3 mb-3">
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
                                 ساعت شروع
                             </label>
 
@@ -354,6 +444,7 @@
                             >
 
                         </div>
+
 
                         <div class="col-md-6">
 
@@ -383,69 +474,97 @@
                             روزهای هفته
                         </label>
 
+
                         <div class="d-flex flex-wrap gap-3">
 
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="5"
                                 >
+
                                 شنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="6"
                                 >
+
                                 یکشنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="0"
                                 >
+
                                 دوشنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="1"
                                 >
+
                                 سه‌شنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="2"
                                 >
+
                                 چهارشنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="3"
                                 >
+
                                 پنجشنبه
+
                             </label>
 
+
                             <label>
+
                                 <input
                                     type="checkbox"
                                     class="program-weekday"
                                     value="4"
                                 >
+
                                 جمعه
+
                             </label>
 
                         </div>
@@ -471,6 +590,7 @@
                         انصراف
                     </button>
 
+
                     <button
                         type="submit"
                         class="btn btn-primary"
@@ -483,10 +603,14 @@
             </form>
 
         </div>
+
     </div>
+
 </div>
 
 {% endif %}
+
+
 
 <div
     class="modal fade"
@@ -494,19 +618,24 @@
     tabindex="-1"
 >
     <div class="modal-dialog modal-lg">
+
         <div class="modal-content">
 
             <div class="modal-header">
+
                 <h5 class="modal-title">
                     مربیان برنامه
                 </h5>
+
 
                 <button
                     type="button"
                     class="btn-close"
                     data-bs-dismiss="modal"
                 ></button>
+
             </div>
+
 
             <div class="modal-body">
 
@@ -515,15 +644,18 @@
                     id="instructors-program-id"
                 >
 
+
                 <input
                     type="hidden"
                     id="instructors-organization-id"
                 >
 
+
                 <div
                     class="alert alert-danger d-none"
                     id="program-instructors-error"
                 ></div>
+
 
                 {% if perms.scheduling.add_programinstructor %}
 
@@ -533,18 +665,23 @@
                     >
 
                         <div class="col-md-4">
+
                             <select
                                 class="form-select"
                                 id="assignment-instructor"
                                 required
                             ></select>
+
                         </div>
 
+
                         <div class="col-md-3">
+
                             <select
                                 class="form-select"
                                 id="assignment-role"
                             >
+
                                 <option value="primary">
                                     مربی اصلی
                                 </option>
@@ -560,53 +697,83 @@
                                 <option value="guest">
                                     مهمان
                                 </option>
+
                             </select>
+
                         </div>
 
+
                         <div class="col-md-3">
+
                             <input
                                 type="text"
                                 class="form-control"
                                 id="assignment-notes"
                                 placeholder="یادداشت"
                             >
+
                         </div>
 
+
                         <div class="col-md-2">
+
                             <button
                                 class="btn btn-primary w-100"
                                 type="submit"
                             >
                                 افزودن
                             </button>
+
                         </div>
 
                     </form>
 
                 {% endif %}
 
+
                 <div class="table-responsive">
+
                     <table class="table align-middle">
 
                         <thead>
+
                             <tr>
-                                <th>مربی</th>
-                                <th>نقش</th>
-                                <th>یادداشت</th>
+
+                                <th>
+                                    مربی
+                                </th>
+
+                                <th>
+                                    نقش
+                                </th>
+
+                                <th>
+                                    یادداشت
+                                </th>
+
                                 <th></th>
+
                             </tr>
+
                         </thead>
 
-                        <tbody id="program-instructors-body"></tbody>
+
+                        <tbody
+                            id="program-instructors-body"
+                        ></tbody>
 
                     </table>
+
                 </div>
 
             </div>
 
         </div>
+
     </div>
+
 </div>
+
 
 
 <div
@@ -615,6 +782,7 @@
     tabindex="-1"
 >
     <div class="modal-dialog modal-xl">
+
         <div class="modal-content">
 
             <div class="modal-header">
@@ -622,6 +790,7 @@
                 <h5 class="modal-title">
                     پیش‌نمایش جلسات
                 </h5>
+
 
                 <button
                     type="button"
@@ -631,6 +800,7 @@
 
             </div>
 
+
             <div class="modal-body">
 
                 <input
@@ -638,47 +808,84 @@
                     id="preview-program-id"
                 >
 
+
                 <div
                     class="alert alert-danger d-none"
                     id="program-preview-error"
                 ></div>
 
+
                 <div class="row g-3 mb-4">
 
                     <div class="col-md-6">
+
                         <div class="border rounded p-3">
+
                             تعداد جلسات:
-                            <strong id="preview-session-count"></strong>
+
+                            <strong
+                                id="preview-session-count"
+                            ></strong>
+
                         </div>
+
                     </div>
 
+
                     <div class="col-md-6">
+
                         <div class="border rounded p-3">
+
                             تعداد تداخل‌ها:
-                            <strong id="preview-conflict-count"></strong>
+
+                            <strong
+                                id="preview-conflict-count"
+                            ></strong>
+
                         </div>
+
                     </div>
 
                 </div>
+
 
                 <div class="table-responsive mb-4">
 
                     <table class="table table-sm align-middle">
 
                         <thead>
+
                             <tr>
-                                <th>شروع</th>
-                                <th>پایان</th>
-                                <th>وضعیت</th>
-                                <th>تداخل</th>
+
+                                <th>
+                                    شروع
+                                </th>
+
+                                <th>
+                                    پایان
+                                </th>
+
+                                <th>
+                                    وضعیت
+                                </th>
+
+                                <th>
+                                    تداخل
+                                </th>
+
                             </tr>
+
                         </thead>
 
-                        <tbody id="preview-sessions-body"></tbody>
+
+                        <tbody
+                            id="preview-sessions-body"
+                        ></tbody>
 
                     </table>
 
                 </div>
+
 
                 {% if perms.scheduling.override_session_conflict %}
 
@@ -695,6 +902,7 @@
                                 id="allow-override"
                             >
 
+
                             <label
                                 class="form-check-label"
                                 for="allow-override"
@@ -703,6 +911,7 @@
                             </label>
 
                         </div>
+
 
                         <textarea
                             class="form-control"
@@ -717,6 +926,7 @@
 
             </div>
 
+
             <div class="modal-footer">
 
                 <button
@@ -726,6 +936,7 @@
                 >
                     بستن
                 </button>
+
 
                 {% if perms.scheduling.change_program %}
 
@@ -742,13 +953,18 @@
             </div>
 
         </div>
+
     </div>
+
 </div>
 
 {% endblock %}
 
 
 {% block panel_extra_js %}
+
     <script src="{% static 'js/pages/programs.js' %}"></script>
+
     <script src="{% static 'js/pages/program_actions.js' %}"></script>
+
 {% endblock %}

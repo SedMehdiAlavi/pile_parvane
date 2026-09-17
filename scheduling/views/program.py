@@ -78,6 +78,9 @@ class ProgramViewSet(
 
         status_value = params.get("status")
         program_type = params.get("program_type")
+        type_id = self._get_integer_param(
+            "type"
+        )
 
         service_id = self._get_integer_param("service")
         room_id = self._get_integer_param("room")
@@ -130,6 +133,11 @@ class ProgramViewSet(
                 instructor_assignments__instructor_id=(
                     instructor_id
                 )
+            )
+            
+        if type_id is not None:
+            queryset = queryset.filter(
+                type_id=type_id
             )
 
         return queryset.distinct()
