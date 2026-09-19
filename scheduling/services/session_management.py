@@ -16,6 +16,8 @@ from scheduling.services.conflicts import (
 from scheduling.services.session_generation import (
     SessionConflictError,
 )
+from core.models import AuditLog
+from core.services import audit_log
 
 
 def preview_session_reschedule(
@@ -180,6 +182,18 @@ def reschedule_session(
                 )
             })
 
+    old_room_id = (
+        session.room_id
+    )
+
+    old_starts_at = (
+        session.starts_at
+    )
+
+    old_ends_at = (
+        session.ends_at
+    )
+    
     session.room = room
     session.starts_at = starts_at
     session.ends_at = ends_at
@@ -199,6 +213,55 @@ def reschedule_session(
 
     session.full_clean()
     session.save()
+    
+    if preview["has_conflicts"]:
+        audit_log(
+            action=(
+                AuditLog.Action.OVERRIDE
+            ),
+            actor=actor,
+            organization=(
+                session
+                .program
+                .organization
+            ),
+            obj=session,
+            message=(
+                "جابجایی جلسه با Override تداخل"
+            ),
+            changes={
+                "room_id": {
+                    "from":
+                        old_room_id,
+
+                    "to":
+                        session.room_id,
+                },
+
+                "starts_at": {
+                    "from":
+                        old_starts_at.isoformat(),
+
+                    "to":
+                        session.starts_at.isoformat(),
+                },
+
+                "ends_at": {
+                    "from":
+                        old_ends_at.isoformat(),
+
+                    "to":
+                        session.ends_at.isoformat(),
+                },
+            },
+            metadata={
+                "override_reason":
+                    session.override_reason,
+
+                "conflicts":
+                    preview["conflicts"],
+            },
+        )
 
     return session
 

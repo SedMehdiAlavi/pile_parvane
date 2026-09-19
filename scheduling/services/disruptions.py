@@ -22,6 +22,8 @@ from scheduling.services.conflicts import (
 from scheduling.services.session_generation import (
     SessionConflictError,
 )
+from core.models import AuditLog
+from core.services import audit_log
 
 
 def find_affected_sessions(
@@ -613,6 +615,31 @@ def create_makeup_session(
 
     makeup.full_clean()
     makeup.save()
+
+    if preview["has_conflicts"]:
+        audit_log(
+            action=AuditLog.Action.OVERRIDE,
+            actor=actor,
+            organization=(
+                original
+                .program
+                .organization
+            ),
+            obj=makeup,
+            message=(
+                "ساخت جلسه جبرانی با Override تداخل"
+            ),
+            metadata={
+                "original_session_id":
+                    original.id,
+
+                "override_reason":
+                    override_reason.strip(),
+
+                "conflicts":
+                    preview["conflicts"],
+            },
+        )
 
 
     new_assignments = []

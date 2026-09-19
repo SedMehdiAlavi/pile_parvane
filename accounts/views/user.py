@@ -22,6 +22,14 @@ from accounts.serializers import (
     ROLE_NAMES,
 )
 
+from core.models import (
+    AuditLog,
+    SecurityEvent,
+)
+from core.services import (
+    audit_log,
+    security_event,
+)
 
 class UserViewSet(
     mixins.CreateModelMixin,
@@ -71,6 +79,36 @@ class UserViewSet(
                 update_fields=["is_active", "updated_at"],
             )
 
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .ACCOUNT_ACTIVATED
+            ),
+            actor=request.user,
+            target_user=user,
+            organization=user.organization,
+            identifier=user.username,
+            message="حساب کاربری فعال شد",
+            request=request,
+        )
+
+        audit_log(
+            action=AuditLog.Action.ACTIVATE,
+            actor=request.user,
+            organization=user.organization,
+            obj=user,
+            message="فعال‌سازی حساب کاربری",
+            changes={
+                "is_active": {
+                    "from": False,
+                    "to": True,
+                }
+            },
+            request=request,
+        )
+
+
         return Response(
             UserSerializer(user).data,
             status=status.HTTP_200_OK,
@@ -96,6 +134,38 @@ class UserViewSet(
                 update_fields=["is_active", "updated_at"],
             )
 
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .ACCOUNT_DEACTIVATED
+            ),
+            severity=(
+                SecurityEvent.Severity.WARNING
+            ),
+            actor=request.user,
+            target_user=user,
+            organization=user.organization,
+            identifier=user.username,
+            message="حساب کاربری غیرفعال شد",
+            request=request,
+        )
+
+        audit_log(
+            action=AuditLog.Action.DEACTIVATE,
+            actor=request.user,
+            organization=user.organization,
+            obj=user,
+            message="غیرفعال‌سازی حساب کاربری",
+            changes={
+                "is_active": {
+                    "from": True,
+                    "to": False,
+                }
+            },
+            request=request,
+        )
+
         return Response(
             UserSerializer(user).data,
             status=status.HTTP_200_OK,
@@ -120,6 +190,45 @@ class UserViewSet(
         )
         user.save(
             update_fields=["password", "updated_at"],
+        )
+        
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .PASSWORD_CHANGED
+            ),
+            severity=(
+                SecurityEvent.Severity.WARNING
+            ),
+            actor=request.user,
+            target_user=user,
+            organization=user.organization,
+            identifier=user.username,
+            message=(
+                "رمز عبور توسط مدیر تغییر کرد"
+            ),
+            metadata={
+                "source":
+                    "admin",
+            },
+            request=request,
+        )
+
+        audit_log(
+            action=AuditLog.Action.UPDATE,
+            actor=request.user,
+            organization=user.organization,
+            obj=user,
+            message=(
+                "تغییر رمز عبور توسط مدیر"
+            ),
+            changes={
+                "password": {
+                    "changed": True,
+                }
+            },
+            request=request,
         )
 
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -381,6 +490,30 @@ class UserViewSet(
             for name in denied_names
         ]
 
+        before_roles = sorted(
+            target.groups.values_list(
+                "name",
+                flat=True,
+            )
+        )
+
+        before_allowed = sorted(
+            f"{app_label}.{codename}"
+            for app_label, codename
+            in target.user_permissions.values_list(
+                "content_type__app_label",
+                "codename",
+            )
+        )
+
+        before_denied = sorted(
+            f"{app_label}.{codename}"
+            for app_label, codename
+            in target.denied_permissions.values_list(
+                "content_type__app_label",
+                "codename",
+            )
+        )
 
         target.groups.set(
             groups
@@ -412,6 +545,78 @@ class UserViewSet(
 
 
         target.refresh_from_db()
+        
+        after_roles = sorted(
+            target.groups.values_list(
+                "name",
+                flat=True,
+            )
+        )
+
+        after_allowed = sorted(
+            allowed_names
+        )
+
+        after_denied = sorted(
+            denied_names
+        )
+
+
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .PERMISSION_CHANGED
+            ),
+            severity=(
+                SecurityEvent.Severity.WARNING
+            ),
+            actor=request.user,
+            target_user=target,
+            organization=target.organization,
+            identifier=target.username,
+            message=(
+                "Role یا Permission کاربر تغییر کرد"
+            ),
+            request=request,
+        )
+
+
+        audit_log(
+            action=AuditLog.Action.UPDATE,
+            actor=request.user,
+            organization=target.organization,
+            obj=target,
+            message=(
+                "تغییر Role و Permission کاربر"
+            ),
+            changes={
+                "roles": {
+                    "from":
+                        before_roles,
+
+                    "to":
+                        after_roles,
+                },
+
+                "allowed_permissions": {
+                    "from":
+                        before_allowed,
+
+                    "to":
+                        after_allowed,
+                },
+
+                "denied_permissions": {
+                    "from":
+                        before_denied,
+
+                    "to":
+                        after_denied,
+                },
+            },
+            request=request,
+        )
 
 
         return Response(

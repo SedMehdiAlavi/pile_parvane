@@ -15,3 +15,6 @@ from .password_reset import (
     PasswordResetSetPasswordAPIView,
     PasswordResetVerifyAPIView,
 )
+from .token import (
+    LoggedTokenObtainPairView,
+)

@@ -24,6 +24,8 @@ from accounts.services import (
     set_new_password,
     verify_password_reset_otp,
 )
+from core.models import SecurityEvent
+from core.services import security_event
 
 
 def _detail(exc):
@@ -90,6 +92,29 @@ class PasswordResetRequestAPIView(
                     _client_ip(request)
                 ),
             )
+        )
+        
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .PASSWORD_RESET_REQUESTED
+            ),
+            target_user=(
+                reset_request.user
+            ),
+            organization=(
+                reset_request.user.organization
+                if reset_request.user_id
+                else None
+            ),
+            identifier=(
+                reset_request.requested_email
+            ),
+            message=(
+                "درخواست بازیابی رمز عبور"
+            ),
+            request=request,
         )
 
 
@@ -215,6 +240,39 @@ class PasswordResetVerifyAPIView(
                 _detail(exc)
             ) from exc
 
+        reset_request = (
+            PasswordResetRequest.objects
+            .select_related(
+                "user",
+                "user__organization",
+            )
+            .get(
+                public_id=public_id
+            )
+        )
+
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .PASSWORD_RESET_VERIFIED
+            ),
+            target_user=(
+                reset_request.user
+            ),
+            organization=(
+                reset_request.user.organization
+                if reset_request.user_id
+                else None
+            ),
+            identifier=(
+                reset_request.requested_email
+            ),
+            message=(
+                "کد بازیابی رمز تأیید شد"
+            ),
+            request=request,
+        )
 
         return Response({
             "verified":
@@ -272,6 +330,25 @@ class PasswordResetSetPasswordAPIView(
             raise ValidationError(
                 _detail(exc)
             ) from exc
+            
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .PASSWORD_CHANGED
+            ),
+            target_user=user,
+            organization=user.organization,
+            identifier=user.username,
+            message=(
+                "رمز عبور توسط فرآیند بازیابی تغییر کرد"
+            ),
+            metadata={
+                "source":
+                    "password_reset",
+            },
+            request=request,
+        )
 
 
         return Response({

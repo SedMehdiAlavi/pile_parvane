@@ -36,6 +36,14 @@ from accounts.services import (
     send_access_request_otp,
     verify_access_request_email,
 )
+from core.models import (
+    AuditLog,
+    SecurityEvent,
+)
+from core.services import (
+    audit_log,
+    security_event,
+)
 
 
 def _validation_detail(exc):
@@ -277,6 +285,28 @@ class VerifyAccessRequestEmailAPIView(
             raise ValidationError(
                 _validation_detail(exc)
             ) from exc
+            
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .EMAIL_VERIFIED
+            ),
+            organization=(
+                access_request.organization
+            ),
+            identifier=(
+                access_request.email
+            ),
+            message=(
+                "ایمیل درخواست دسترسی تأیید شد"
+            ),
+            metadata={
+                "access_request_id":
+                    access_request.id,
+            },
+            request=request,
+        )
 
         return Response(
             AccessRequestPublicSerializer(
@@ -397,7 +427,7 @@ class ApproveAccessRequestAPIView(
         )
 
         try:
-            approve_access_request(
+            user = approve_access_request(
                 access_request_id=pk,
                 actor=request.user,
                 role_name=(
@@ -427,6 +457,66 @@ class ApproveAccessRequestAPIView(
                 "approved_user",
             )
             .get(pk=pk)
+        )
+        
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .ACCESS_REQUEST_APPROVED
+            ),
+            actor=request.user,
+            target_user=user,
+            organization=(
+                access_request.organization
+            ),
+            identifier=user.username,
+            message=(
+                "درخواست دسترسی تأیید شد"
+            ),
+            metadata={
+                "access_request_id":
+                    access_request.id,
+
+                "role":
+                    serializer.validated_data[
+                        "role"
+                    ],
+            },
+            request=request,
+        )
+
+
+        audit_log(
+            action=AuditLog.Action.APPROVE,
+            actor=request.user,
+            organization=(
+                access_request.organization
+            ),
+            obj=access_request,
+            message=(
+                "تأیید درخواست دسترسی و ایجاد کاربر"
+            ),
+            changes={
+                "status": {
+                    "to":
+                        AccessRequest
+                        .Status
+                        .APPROVED,
+                },
+                "role": {
+                    "to":
+                        serializer
+                        .validated_data[
+                            "role"
+                        ],
+                },
+                "approved_user_id": {
+                    "to":
+                        user.id,
+                },
+            },
+            request=request,
         )
 
         return Response(
@@ -481,6 +571,53 @@ class RejectAccessRequestAPIView(
             raise ValidationError(
                 _validation_detail(exc)
             ) from exc
+            
+        security_event(
+            event_type=(
+                SecurityEvent
+                .EventType
+                .ACCESS_REQUEST_REJECTED
+            ),
+            actor=request.user,
+            organization=(
+                access_request.organization
+            ),
+            identifier=(
+                access_request.email
+            ),
+            message=(
+                "درخواست دسترسی رد شد"
+            ),
+            metadata={
+                "access_request_id":
+                    access_request.id,
+            },
+            request=request,
+        )
+
+
+        audit_log(
+            action=AuditLog.Action.REJECT,
+            actor=request.user,
+            organization=(
+                access_request.organization
+            ),
+            obj=access_request,
+            message="رد درخواست دسترسی",
+            changes={
+                "status": {
+                    "to":
+                        AccessRequest
+                        .Status
+                        .REJECTED,
+                },
+                "review_note": {
+                    "to":
+                        access_request.review_note,
+                },
+            },
+            request=request,
+        )
 
         return Response(
             AccessRequestAdminSerializer(
