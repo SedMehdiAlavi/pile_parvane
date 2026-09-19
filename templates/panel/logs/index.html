@@ -1,0 +1,334 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    گزارش فعالیت‌ها
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="logs-page"
+
+    data-audit-url="{% url 'core-api:audit-log-list' %}"
+
+    {% if perms.core.view_security_logs %}
+        data-security-url="{% url 'core-api:security-event-list' %}"
+    {% endif %}
+
+    data-users-url="{% url 'accounts:user-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+>
+
+    <div class="mb-4">
+
+        <h1 class="h4 mb-1">
+            گزارش فعالیت‌ها
+        </h1>
+
+        <div class="text-secondary small">
+            Audit و رویدادهای امنیتی سیستم
+        </div>
+
+    </div>
+
+
+    {% if perms.core.view_security_logs %}
+
+        <ul class="nav nav-tabs mb-3">
+
+            <li class="nav-item">
+
+                <button
+                    type="button"
+                    class="nav-link active"
+                    id="audit-tab"
+                >
+                    Audit Log
+                </button>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <button
+                    type="button"
+                    class="nav-link"
+                    id="security-tab"
+                >
+                    Security Events
+                </button>
+
+            </li>
+
+        </ul>
+
+    {% endif %}
+
+
+    <div class="card mb-3">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+
+                {% if request.user.is_superuser %}
+
+                    <div class="col-lg-3">
+
+                        <select
+                            class="form-select"
+                            id="logs-organization"
+                        >
+                            <option value="">
+                                همه مجموعه‌ها
+                            </option>
+                        </select>
+
+                    </div>
+
+                {% endif %}
+
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="logs-user"
+                    >
+                        <option value="">
+                            همه کاربران
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <select
+                        class="form-select"
+                        id="logs-type"
+                    >
+                        <option value="">
+                            همه عملیات
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div
+                    class="col-lg-3 d-none"
+                    id="logs-severity-wrapper"
+                >
+
+                    <select
+                        class="form-select"
+                        id="logs-severity"
+                    >
+                        <option value="">
+                            همه شدت‌ها
+                        </option>
+
+                        <option value="info">
+                            اطلاعاتی
+                        </option>
+
+                        <option value="warning">
+                            هشدار
+                        </option>
+
+                        <option value="critical">
+                            بحرانی
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="logs-date-from"
+                    >
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="logs-date-to"
+                    >
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="logs-ip"
+                        placeholder="IP"
+                    >
+
+                </div>
+
+
+                <div class="col-lg-3">
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="logs-search"
+                        placeholder="جستجو..."
+                    >
+
+                </div>
+
+            </div>
+
+
+            <div class="mt-3">
+
+                <button
+                    class="btn btn-primary"
+                    id="logs-filter-button"
+                >
+                    اعمال فیلتر
+                </button>
+
+                <button
+                    class="btn btn-outline-secondary"
+                    id="logs-reset-button"
+                >
+                    پاک کردن
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="logs-error"
+    ></div>
+
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead
+                    id="logs-head"
+                ></thead>
+
+                <tbody
+                    id="logs-body"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="card-footer d-flex justify-content-between align-items-center">
+
+            <button
+                class="btn btn-sm btn-outline-secondary"
+                id="logs-prev"
+                disabled
+            >
+                قبلی
+            </button>
+
+
+            <span
+                class="small text-secondary"
+                id="logs-count"
+            ></span>
+
+
+            <button
+                class="btn btn-sm btn-outline-secondary"
+                id="logs-next"
+                disabled
+            >
+                بعدی
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
+    class="modal fade"
+    id="log-detail-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    جزئیات لاگ
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <pre
+                    class="bg-light border rounded p-3 mb-0"
+                    style="white-space: pre-wrap;"
+                    id="log-detail-content"
+                ></pre>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+
+<script
+    src="{% static 'js/pages/logs.js' %}"
+></script>
+
+{% endblock %}

@@ -107,6 +107,11 @@ urlpatterns = [
     ),
     
     path(
+        "api/core/",
+        include("core.api_urls"),
+    ),
+    
+    path(
         "",
         include("core.urls"),
     ),

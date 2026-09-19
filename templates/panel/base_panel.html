@@ -235,6 +235,17 @@
 
             {% endif %}
 
+            {% if perms.core.view_auditlog %}
+
+                <a
+                    href="{% url 'core:logs' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'logs' %}active{% endif %}"
+                >
+                    گزارش فعالیت‌ها
+                </a>
+
+            {% endif %}
+
 
             {% if perms.organizations.view_organization %}
 

@@ -418,3 +418,18 @@ class PasswordResetNewPasswordPageView(
         )
 
         return context
+    
+class LogsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/logs/index.html"
+    )
+
+    permission_required = (
+        "core.view_auditlog"
+    )
+
+    raise_exception = True

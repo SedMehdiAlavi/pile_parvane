@@ -1,17 +1,5 @@
 from django.urls import path
-from core.views import (
-    DashboardView, HomeView, PanelLoginView,
-    PanelLogoutView, ServicesPageView, RoomsPageView,
-    InstructorsPageView, ProgramsPageView, SessionsPageView,
-    LeadsPageView, UsersPageView, OrganizationsPageView,
-    AttendancePageView, RegistrationsPageView, CustomersPageView,
-    CalendarPageView, AboutView, ContactView,
-    MessagesPageView, InstructorUnavailabilityPageView,
-    CalendarOverridesPageView, DisruptionsPageView,
-    PublicSignupView, PublicSignupVerifyView, AccessRequestsPageView,
-    PasswordResetNewPasswordPageView, PasswordResetPageView,
-    PasswordResetVerifyPageView,
-)
+from core.views import *
 
 from core.public_registration_views import (
     PublicReceiptUploadView,
@@ -192,6 +180,12 @@ urlpatterns = [
         "password-reset/<uuid:public_id>/new-password/",
         PasswordResetNewPasswordPageView.as_view(),
         name="password-reset-new",
+    ),
+    
+    path(
+        "panel/logs/",
+        LogsPageView.as_view(),
+        name="logs",
     ),
     
     path(
