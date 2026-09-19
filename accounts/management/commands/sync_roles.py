@@ -127,6 +127,11 @@ ROLE_PERMISSIONS = {
         # Access requests
         "accounts.view_accessrequest",
         "accounts.change_accessrequest",
+        
+        # Audit Log
+        "core.view_auditlog",
+        "core.view_securityevent",
+        "core.view_security_logs",
     ),
 
     "scheduler": (
