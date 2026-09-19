@@ -20,8 +20,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const canChange =
         page.dataset.canChange === "1";
 
+    const canManageAccess =
+        page.dataset.canManageAccess === "1";
 
     let users = [];
+
+    let accessOptions = null;
+    let accessTarget = null;
 
 
     const tableBody = document.getElementById(
@@ -112,6 +117,58 @@ document.addEventListener("DOMContentLoaded", () => {
             passwordModalElement
         )
         : null;
+
+    const accessModalElement =
+        document.getElementById(
+            "user-access-modal"
+        );
+
+    const accessModal =
+        accessModalElement
+            ? new bootstrap.Modal(
+                accessModalElement
+            )
+            : null;
+
+    const accessUserId =
+        document.getElementById(
+            "access-user-id"
+        );
+
+    const accessUserName =
+        document.getElementById(
+            "access-user-name"
+        );
+
+    const accessRoleList =
+        document.getElementById(
+            "access-role-list"
+        );
+
+    const permissionTableBody =
+        document.getElementById(
+            "permission-table-body"
+        );
+
+    const permissionSearch =
+        document.getElementById(
+            "permission-search"
+        );
+
+    const effectivePermissions =
+        document.getElementById(
+            "effective-permissions"
+        );
+
+    const accessError =
+        document.getElementById(
+            "access-error"
+        );
+
+    const saveUserAccessButton =
+        document.getElementById(
+            "save-user-access"
+        );
 
     const passwordForm = document.getElementById(
         "password-form"
@@ -442,6 +499,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
+            if (
+                canManageAccess
+                && !user.is_superuser
+                && user.id !== currentUserId
+            ) {
+                actions += `
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline-dark manage-access"
+                        data-id="${user.id}"
+                    >
+                        دسترسی‌ها
+                    </button>
+                `;
+            }
+
 
             row.innerHTML = `
                 ${organizationColumn}
@@ -531,6 +604,436 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
+    async function loadAccessOptions() {
+        if (accessOptions) {
+            return accessOptions;
+        }
+
+        accessOptions = await request(
+            `${apiUrl}access-options/`
+        );
+
+        return accessOptions;
+    }
+
+
+    function selectedRoles() {
+        return Array.from(
+            accessRoleList.querySelectorAll(
+                ".access-role:checked"
+            )
+        ).map(
+            input => input.value
+        );
+    }
+
+
+    function permissionOverrides() {
+        const allowed = [];
+        const denied = [];
+
+
+        permissionTableBody
+            .querySelectorAll(
+                "tr[data-permission]"
+            )
+            .forEach(row => {
+                const permission =
+                    row.dataset.permission;
+
+                const selected =
+                    row.querySelector(
+                        `input[name="permission-${CSS.escape(permission)}"]:checked`
+                    );
+
+
+                if (!selected) {
+                    return;
+                }
+
+
+                if (
+                    selected.value === "allow"
+                ) {
+                    allowed.push(
+                        permission
+                    );
+                }
+
+
+                if (
+                    selected.value === "deny"
+                ) {
+                    denied.push(
+                        permission
+                    );
+                }
+            });
+
+
+        return {
+            allowed,
+            denied,
+        };
+    }
+
+
+    function updateEffectivePermissions() {
+        if (
+            !accessOptions
+            || !accessTarget
+        ) {
+            return;
+        }
+
+
+        const roles =
+            new Set(
+                selectedRoles()
+            );
+
+
+        const effective =
+            new Set();
+
+
+        accessOptions.roles
+            .filter(
+                role =>
+                    roles.has(
+                        role.name
+                    )
+            )
+            .forEach(
+                role => {
+                    role.permissions.forEach(
+                        permission =>
+                            effective.add(
+                                permission
+                            )
+                    );
+                }
+            );
+
+
+        const overrides =
+            permissionOverrides();
+
+
+        overrides.allowed.forEach(
+            permission =>
+                effective.add(
+                    permission
+                )
+        );
+
+
+        overrides.denied.forEach(
+            permission =>
+                effective.delete(
+                    permission
+                )
+        );
+
+
+        effectivePermissions.innerHTML =
+            "";
+
+
+        const values =
+            Array.from(
+                effective
+            ).sort();
+
+
+        if (!values.length) {
+            effectivePermissions.innerHTML = `
+                <span class="text-secondary">
+                    بدون دسترسی
+                </span>
+            `;
+
+            return;
+        }
+
+
+        values.forEach(permission => {
+            const badge =
+                document.createElement(
+                    "span"
+                );
+
+            badge.className =
+                "badge text-bg-light border";
+
+            badge.textContent =
+                permission;
+
+            effectivePermissions.appendChild(
+                badge
+            );
+        });
+    }
+
+
+    function renderAccessRoles() {
+        accessRoleList.innerHTML =
+            "";
+
+
+        const selected =
+            new Set(
+                accessTarget.groups || []
+            );
+
+
+        accessOptions.roles.forEach(
+            role => {
+                const wrapper =
+                    document.createElement(
+                        "div"
+                    );
+
+                wrapper.className =
+                    "col-md-6 col-lg-3";
+
+
+                wrapper.innerHTML = `
+                    <label
+                        class="border rounded p-3 w-100 h-100"
+                    >
+                        <input
+                            type="checkbox"
+                            class="form-check-input me-2 access-role"
+                            value="${escapeHtml(role.name)}"
+                            ${
+                                selected.has(
+                                    role.name
+                                )
+                                    ? "checked"
+                                    : ""
+                            }
+                        >
+
+                        ${escapeHtml(
+                            role.label
+                        )}
+
+                        <div class="small text-secondary mt-1">
+                            ${
+                                role.permissions.length
+                            }
+                            دسترسی
+                        </div>
+                    </label>
+                `;
+
+
+                accessRoleList.appendChild(
+                    wrapper
+                );
+            }
+        );
+    }
+
+
+    function renderPermissionTable() {
+        permissionTableBody.innerHTML =
+            "";
+
+
+        const direct =
+            new Set(
+                accessTarget.direct_permissions
+                || []
+            );
+
+        const denied =
+            new Set(
+                accessTarget.denied_permissions
+                || []
+            );
+
+
+        accessOptions.permissions.forEach(
+            permission => {
+                const name =
+                    permission.name;
+
+
+                let state = "default";
+
+                if (direct.has(name)) {
+                    state = "allow";
+                }
+
+                if (denied.has(name)) {
+                    state = "deny";
+                }
+
+
+                const row =
+                    document.createElement(
+                        "tr"
+                    );
+
+                row.dataset.permission =
+                    name;
+
+                row.dataset.search = [
+                    permission.name,
+                    permission.label,
+                    permission.app_label,
+                    permission.model,
+                ]
+                    .join(" ")
+                    .toLowerCase();
+
+
+                const radioName =
+                    `permission-${name}`;
+
+
+                row.innerHTML = `
+                    <td>
+                        <div>
+                            ${escapeHtml(
+                                permission.label
+                            )}
+                        </div>
+
+                        <div class="small text-secondary">
+                            ${escapeHtml(name)}
+                        </div>
+                    </td>
+
+                    <td>
+                        ${escapeHtml(
+                            permission.app_label
+                        )}
+                    </td>
+
+                    <td class="text-center">
+
+                        <input
+                            type="radio"
+                            class="form-check-input permission-state"
+                            name="${escapeHtml(radioName)}"
+                            value="default"
+                            ${
+                                state === "default"
+                                    ? "checked"
+                                    : ""
+                            }
+                        >
+
+                    </td>
+
+                    <td class="text-center">
+
+                        <input
+                            type="radio"
+                            class="form-check-input permission-state"
+                            name="${escapeHtml(radioName)}"
+                            value="allow"
+                            ${
+                                state === "allow"
+                                    ? "checked"
+                                    : ""
+                            }
+                            ${
+                                permission.can_grant
+                                    ? ""
+                                    : "disabled"
+                            }
+                        >
+
+                    </td>
+
+                    <td class="text-center">
+
+                        <input
+                            type="radio"
+                            class="form-check-input permission-state"
+                            name="${escapeHtml(radioName)}"
+                            value="deny"
+                            ${
+                                state === "deny"
+                                    ? "checked"
+                                    : ""
+                            }
+                        >
+
+                    </td>
+                `;
+
+
+                permissionTableBody.appendChild(
+                    row
+                );
+            }
+        );
+    }
+
+
+    async function openAccessModal(
+        userId
+    ) {
+        hideError(
+            accessError
+        );
+
+
+        const [
+            options,
+            user,
+        ] = await Promise.all([
+            loadAccessOptions(),
+
+            request(
+                `${apiUrl}${userId}/`
+            ),
+        ]);
+
+
+        accessOptions =
+            options;
+
+        accessTarget =
+            user;
+
+
+        accessUserId.value =
+            user.id;
+
+
+        accessUserName.textContent =
+            `— ${
+                [
+                    user.first_name,
+                    user.last_name,
+                ]
+                    .filter(Boolean)
+                    .join(" ")
+                || user.username
+            }`;
+
+
+        if (permissionSearch) {
+            permissionSearch.value =
+                "";
+        }
+
+
+        renderAccessRoles();
+        renderPermissionTable();
+        updateEffectivePermissions();
+
+
+        accessModal.show();
+    }
+
+
     tableBody.addEventListener(
         "click",
         async (event) => {
@@ -549,6 +1052,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 event.target.closest(
                     ".change-password"
                 );
+
+            const accessButton =
+                event.target.closest(
+                    ".manage-access"
+                );
+
+            if (accessButton) {
+                try {
+                    await openAccessModal(
+                        accessButton.dataset.id
+                    );
+
+                } catch (error) {
+                    showError(
+                        pageError,
+                        error.message
+                    );
+                }
+
+                return;
+            }
 
 
             if (editButton) {
@@ -805,6 +1329,113 @@ document.addEventListener("DOMContentLoaded", () => {
         "change",
         renderFilteredUsers
     );
+
+    accessRoleList?.addEventListener(
+        "change",
+        updateEffectivePermissions
+    );
+
+
+    permissionTableBody?.addEventListener(
+        "change",
+        event => {
+            if (
+                event.target.classList
+                .contains(
+                    "permission-state"
+                )
+            ) {
+                updateEffectivePermissions();
+            }
+        }
+    );
+
+
+    permissionSearch?.addEventListener(
+        "input",
+        () => {
+            const search =
+                permissionSearch.value
+                .trim()
+                .toLowerCase();
+
+
+            permissionTableBody
+                .querySelectorAll(
+                    "tr[data-permission]"
+                )
+                .forEach(
+                    row => {
+                        row.classList.toggle(
+                            "d-none",
+                            search
+                            && !row.dataset.search
+                                .includes(
+                                    search
+                                )
+                        );
+                    }
+                );
+        }
+    );
+
+
+    saveUserAccessButton
+        ?.addEventListener(
+            "click",
+            async () => {
+                hideError(
+                    accessError
+                );
+
+
+                const overrides =
+                    permissionOverrides();
+
+
+                const payload = {
+                    roles:
+                        selectedRoles(),
+
+                    allowed_permissions:
+                        overrides.allowed,
+
+                    denied_permissions:
+                        overrides.denied,
+                };
+
+
+                try {
+                    await request(
+                        `${apiUrl}${accessUserId.value}/set-access/`,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "X-CSRFToken":
+                                    csrfToken(),
+                            },
+
+                            body:
+                                JSON.stringify(
+                                    payload
+                                ),
+                        }
+                    );
+
+
+                    accessModal.hide();
+
+                    await loadUsers();
+
+                } catch (error) {
+                    showError(
+                        accessError,
+                        error.message
+                    );
+                }
+            }
+        );
 
 
     async function init() {

@@ -28,6 +28,7 @@ class UserAccessSerializer(
     roles = serializers.ListField(
         child=serializers.CharField(),
         required=True,
+        allow_empty=False,
     )
 
     allowed_permissions = serializers.ListField(

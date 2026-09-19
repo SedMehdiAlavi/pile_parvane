@@ -16,6 +16,7 @@
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
     data-current-user-id="{{ request.user.id }}"
     data-can-change="{% if perms.accounts.change_user %}1{% else %}0{% endif %}"
+    data-can-manage-access="{% if perms.accounts.manage_user_access %}1{% else %}0{% endif %}"
 >
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -391,6 +392,148 @@
                 </div>
 
             </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+{% if perms.accounts.manage_user_access %}
+
+<div
+    class="modal fade"
+    id="user-access-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    مدیریت دسترسی
+                    <span
+                        class="text-secondary"
+                        id="access-user-name"
+                    ></span>
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <input
+                    type="hidden"
+                    id="access-user-id"
+                >
+
+
+                <div
+                    class="alert alert-danger d-none"
+                    id="access-error"
+                ></div>
+
+
+                <h6 class="mb-3">
+                    نقش‌ها
+                </h6>
+
+                <div
+                    class="row g-2 mb-4"
+                    id="access-role-list"
+                ></div>
+
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <h6 class="mb-0">
+                        Permissionها
+                    </h6>
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        style="max-width: 320px"
+                        id="permission-search"
+                        placeholder="جستجوی دسترسی..."
+                    >
+
+                </div>
+
+
+                <div class="table-responsive">
+
+                    <table class="table table-sm align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Permission</th>
+                                <th>App</th>
+                                <th class="text-center">
+                                    پیش‌فرض
+                                </th>
+                                <th class="text-center">
+                                    Allow
+                                </th>
+                                <th class="text-center">
+                                    Deny
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody
+                            id="permission-table-body"
+                        ></tbody>
+
+                    </table>
+
+                </div>
+
+
+                <hr>
+
+
+                <h6>
+                    Effective Permissions
+                </h6>
+
+                <div
+                    class="d-flex flex-wrap gap-1"
+                    id="effective-permissions"
+                ></div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    انصراف
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="save-user-access"
+                >
+                    ذخیره دسترسی‌ها
+                </button>
+
+            </div>
 
         </div>
 
