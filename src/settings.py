@@ -39,6 +39,7 @@ LOCAL_APPS = [
     'scheduling.apps.SchedulingConfig',
     'crm.apps.CrmConfig',
     'messaging.apps.MessagingConfig',
+    'reports.apps.ReportsConfig'
 ]
 
 THIRD_PARTY_APPS = [

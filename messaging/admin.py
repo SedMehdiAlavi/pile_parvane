@@ -7,6 +7,10 @@ from messaging.models import (
     MessageDelivery,
 )
 
+from messaging.models import (
+    BaleTarget,
+)
 
 admin.site.register(Message)
 admin.site.register(MessageDelivery)
+admin.site.register(BaleTarget)

@@ -132,6 +132,17 @@ ROLE_PERMISSIONS = {
         "core.view_auditlog",
         "core.view_securityevent",
         "core.view_security_logs",
+        
+        # Bale
+        "messaging.view_baletarget",
+        "messaging.add_baletarget",
+        "messaging.change_baletarget",
+        "messaging.delete_baletarget",
+
+        # Reports
+        "messaging.view_reports",
+        "messaging.send_reports",
+        "messaging.manage_sending_center",
     ),
 
     "scheduler": (
@@ -197,6 +208,11 @@ ROLE_PERMISSIONS = {
         "operations.view_programtype",
         "operations.add_programtype",
         "operations.change_programtype",
+        
+        # Reports
+        "messaging.view_baletarget",
+        "messaging.view_reports",
+        "messaging.send_reports",
     ),
 
     "crm_operator": (
@@ -284,6 +300,9 @@ ROLE_PERMISSIONS = {
         
         #Program type
         "operations.view_programtype",
+        
+        # Reports
+        "messaging.view_reports",
     ),
 }
 
