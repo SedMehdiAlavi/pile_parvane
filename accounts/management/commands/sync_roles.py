@@ -143,6 +143,13 @@ ROLE_PERMISSIONS = {
         "messaging.view_reports",
         "messaging.send_reports",
         "messaging.manage_sending_center",
+        
+        # Scheduled reports
+        "messaging.view_reportschedule",
+        "messaging.add_reportschedule",
+        "messaging.change_reportschedule",
+        "messaging.delete_reportschedule",
+        "messaging.view_reportdelivery",
     ),
 
     "scheduler": (
