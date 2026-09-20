@@ -15,6 +15,8 @@
     data-history-url="
         {% url 'messaging:report-delivery-list' %}
     "
+
+    data-targets-url="{% url 'messaging:bale-target-list' %}"
 >
 
 
@@ -102,6 +104,355 @@ class="mt-4"
 
 </div>
 
+{% csrf_token %}
+
+
+<div
+class="modal fade"
+id="schedule-modal"
+tabindex="-1"
+>
+
+<div class="modal-dialog">
+
+<div class="modal-content">
+
+
+<form id="schedule-form">
+
+
+<div class="modal-header">
+
+<h5 class="modal-title">
+زمان‌بندی گزارش
+</h5>
+
+
+<button
+type="button"
+class="btn-close"
+data-bs-dismiss="modal"
+></button>
+
+</div>
+
+
+
+<div class="modal-body">
+
+
+<input
+type="hidden"
+id="schedule-id"
+>
+
+
+
+<div class="mb-3">
+
+<label class="form-label">
+عنوان
+</label>
+
+<input
+type="text"
+class="form-control"
+id="schedule-title"
+required
+>
+
+</div>
+
+
+
+
+<div class="mb-3">
+
+<label class="form-label">
+نوع گزارش
+</label>
+
+<select
+class="form-select"
+id="schedule-report-type"
+>
+
+
+<option value="daily">
+برنامه روز
+</option>
+
+
+<option value="followups">
+پیگیری‌ها
+</option>
+
+
+<option value="leads">
+وضعیت لیدها
+</option>
+
+
+<option value="registrations">
+ثبت‌نام‌ها
+</option>
+
+
+<option value="free_day">
+تایم خالی روز
+</option>
+
+
+<option value="free_person">
+تایم خالی مربی
+</option>
+
+
+</select>
+
+</div>
+
+
+
+
+<div class="mb-3">
+
+<label class="form-label">
+مقصد بله
+</label>
+
+
+<select
+class="form-select"
+id="schedule-target"
+required
+>
+
+<option value="">
+انتخاب مقصد
+</option>
+
+
+</select>
+
+</div>
+
+
+
+
+<div class="row">
+
+
+<div class="col-md-6">
+
+
+<label class="form-label">
+نوع ارسال
+</label>
+
+
+<select
+class="form-select"
+id="schedule-frequency"
+>
+
+
+<option value="daily">
+روزانه
+</option>
+
+
+<option value="weekly">
+هفتگی
+</option>
+
+
+</select>
+
+
+</div>
+
+
+
+<div class="col-md-6">
+
+
+<label class="form-label">
+ساعت
+</label>
+
+
+<input
+type="time"
+class="form-control"
+id="schedule-time"
+required
+>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+<div
+class="mt-3"
+id="weekday-wrapper"
+>
+
+
+<label class="form-label">
+روز هفته
+</label>
+
+
+<select
+class="form-select"
+id="schedule-weekday"
+>
+
+
+<option value="0">
+شنبه
+</option>
+
+
+<option value="1">
+یکشنبه
+</option>
+
+
+<option value="2">
+دوشنبه
+</option>
+
+
+<option value="3">
+سه‌شنبه
+</option>
+
+
+<option value="4">
+چهارشنبه
+</option>
+
+
+<option value="5">
+پنجشنبه
+</option>
+
+
+<option value="6">
+جمعه
+</option>
+
+
+</select>
+
+
+</div>
+
+
+
+
+
+<div class="mt-3">
+
+
+<label class="form-label">
+شیفت
+</label>
+
+
+<select
+class="form-select"
+id="schedule-shift"
+>
+
+
+<option value="all">
+همه
+</option>
+
+
+<option value="morning">
+صبح
+</option>
+
+
+<option value="evening">
+عصر
+</option>
+
+
+</select>
+
+
+</div>
+
+
+
+
+
+<div class="form-check mt-3">
+
+
+<input
+type="checkbox"
+class="form-check-input"
+id="schedule-active"
+checked
+>
+
+
+<label class="form-check-label">
+فعال
+</label>
+
+
+</div>
+
+
+
+
+<div
+class="alert alert-danger d-none mt-3"
+id="schedule-error"
+></div>
+
+
+
+</div>
+
+
+
+
+<div class="modal-footer">
+
+
+<button
+type="submit"
+class="btn btn-primary"
+>
+ذخیره
+</button>
+
+
+</div>
+
+
+</form>
+
+
+</div>
+
+</div>
+
+</div>
 
 </div>
 

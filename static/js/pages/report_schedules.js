@@ -21,6 +21,10 @@ document.addEventListener(
             page.dataset.historyUrl;
 
 
+        const targetsUrl =
+            page.dataset.targetsUrl;
+
+
 
         const csrf =
             document.querySelector(
@@ -30,6 +34,8 @@ document.addEventListener(
 
 
         let schedules = [];
+
+        let targets = [];
 
 
 
@@ -65,19 +71,25 @@ document.addEventListener(
                             "same-origin",
 
 
-                        headers:{
+                        headers: {
+
                             "Content-Type":
                                 "application/json",
 
+
                             ...(csrf
-                                ? {
+                                ?
+                                {
                                     "X-CSRFToken":
                                         csrf
                                 }
-                                : {}
+                                :
+                                {}
                             ),
 
+
                             ...(options.headers || {})
+
                         },
 
 
@@ -88,15 +100,17 @@ document.addEventListener(
 
 
 
-            let data={};
+            let data = {};
 
 
-            try{
+            try {
 
                 data =
                     await response.json();
 
-            }catch(e){}
+            }
+
+            catch(error){}
 
 
 
@@ -105,11 +119,15 @@ document.addEventListener(
             ){
 
                 throw new Error(
-                    Object.values(data)
+
+                    Object.values(
+                        data
+                    )
                     .flat()
                     .join(" ")
                     ||
-                    "خطا در عملیات"
+                    "خطایی رخ داد."
+
                 );
 
             }
@@ -118,6 +136,81 @@ document.addEventListener(
             return data;
 
         }
+
+
+
+
+
+        async function loadTargets(){
+
+            if(
+                !targetsUrl
+            ){
+
+                return;
+
+            }
+
+
+
+            const data =
+                await api(
+                    targetsUrl
+                );
+
+
+            targets =
+                data.results
+                ||
+                data;
+
+
+
+            const select =
+                document.getElementById(
+                    "schedule-target"
+                );
+
+
+            if(!select){
+
+                return;
+
+            }
+
+
+
+            select.innerHTML =
+                `
+                <option value="">
+                    انتخاب مقصد
+                </option>
+                `;
+
+
+
+            targets.forEach(
+                target => {
+
+                    select.innerHTML += `
+
+                        <option
+                            value="${target.id}"
+                        >
+
+                            ${escapeHtml(
+                                target.title
+                            )}
+
+                        </option>
+
+                    `;
+
+                }
+            );
+
+        }
+
 
 
 
@@ -132,7 +225,9 @@ document.addEventListener(
 
 
             schedules =
-                data.results || data;
+                data.results
+                ||
+                data;
 
 
 
@@ -143,9 +238,10 @@ document.addEventListener(
 
 
 
+
         function renderSchedules(){
 
-            let container =
+            const container =
                 document.getElementById(
                     "schedule-list"
                 );
@@ -153,23 +249,10 @@ document.addEventListener(
 
             if(!container){
 
-                container =
-                    document.createElement(
-                        "div"
-                    );
+                return;
 
-                container.id =
-                    "schedule-list";
-
-
-                document
-                .querySelector(
-                    ".card-body"
-                )
-                ?.appendChild(
-                    container
-                );
             }
+
 
 
             container.innerHTML =
@@ -180,13 +263,16 @@ document.addEventListener(
             schedules.forEach(
                 schedule => {
 
+
                     container.innerHTML += `
 
                     <div
-                        class="border rounded p-3 mb-2"
+                        class="border rounded p-3 mb-3"
                     >
 
-                        <div class="d-flex justify-content-between">
+                        <div
+                            class="d-flex justify-content-between"
+                        >
 
                             <strong>
                                 ${escapeHtml(
@@ -196,37 +282,45 @@ document.addEventListener(
 
 
                             <span>
+
                                 ${
                                     schedule.is_active
+
                                     ?
-                                    "فعال"
+
+                                    '<span class="badge text-bg-success">فعال</span>'
+
                                     :
-                                    "غیرفعال"
+
+                                    '<span class="badge text-bg-secondary">غیرفعال</span>'
+
                                 }
+
                             </span>
 
 
                         </div>
 
 
-                        <div class="small text-secondary mt-2">
 
-                            گزارش:
+                        <div
+                            class="small text-secondary mt-2"
+                        >
+
+                            نوع گزارش:
                             ${escapeHtml(
                                 schedule.report_type
                             )}
 
-                            |
+                            <br>
 
-                            ساعت:
+
+                            زمان:
                             ${schedule.send_time}
 
 
-                        </div>
+                            <br>
 
-
-
-                        <div class="small">
 
                             مقصد:
                             ${escapeHtml(
@@ -236,22 +330,41 @@ document.addEventListener(
                         </div>
 
 
-                        <button
-                            class="btn btn-sm btn-outline-danger mt-2 delete-schedule"
-                            data-id="${schedule.id}"
-                        >
-                            حذف
-                        </button>
+
+
+                        <div class="mt-3">
+
+
+                            <button
+                                class="btn btn-sm btn-outline-primary edit-schedule"
+                                data-id="${schedule.id}"
+                            >
+                                ویرایش
+                            </button>
+
+
+
+                            <button
+                                class="btn btn-sm btn-outline-danger delete-schedule"
+                                data-id="${schedule.id}"
+                            >
+                                حذف
+                            </button>
+
+
+                        </div>
 
 
                     </div>
 
                     `;
 
+
                 }
             );
 
         }
+
 
 
 
@@ -266,7 +379,10 @@ document.addEventListener(
 
 
             const rows =
-                data.results || data;
+                data.results
+                ||
+                data;
+
 
 
             const body =
@@ -275,42 +391,63 @@ document.addEventListener(
                 );
 
 
+            if(!body){
+
+                return;
+
+            }
+
+
+
             body.innerHTML =
                 "";
+
 
 
             rows.forEach(
                 item => {
 
+
                     body.innerHTML += `
 
                     <tr>
 
+
                         <td>
+
                             ${new Date(
                                 item.created_at
                             )
                             .toLocaleString(
                                 "fa-IR"
                             )}
+
                         </td>
 
 
+
                         <td>
+
                             ${escapeHtml(
                                 item.report_type
                             )}
+
                         </td>
 
 
+
                         <td>
+
                             ${escapeHtml(
                                 item.target_title
                             )}
+
                         </td>
 
 
+
                         <td>
+
 
                             ${
                                 item.status
@@ -318,29 +455,156 @@ document.addEventListener(
                                 "success"
 
                                 ?
-                                '<span class="badge text-bg-success">موفق</span>'
+
+                                `
+                                <span class="badge text-bg-success">
+                                    موفق
+                                </span>
+                                `
 
                                 :
 
-                                '<span class="badge text-bg-danger">ناموفق</span>'
+                                `
+                                <span class="badge text-bg-danger">
+                                    ناموفق
+                                </span>
+                                `
+
                             }
 
+
                         </td>
+
 
 
                         <td>
+
                             ${escapeHtml(
-                                item.error || ""
+                                item.error
+                                ||
+                                ""
                             )}
+
                         </td>
+
 
 
                     </tr>
 
                     `;
 
+
                 }
             );
+
+
+        }
+
+
+
+
+
+
+
+
+        function openScheduleModal(
+            schedule=null
+        ){
+
+
+            document.getElementById(
+                "schedule-id"
+            ).value =
+                schedule?.id
+                ||
+                "";
+
+
+
+            document.getElementById(
+                "schedule-title"
+            ).value =
+                schedule?.title
+                ||
+                "";
+
+
+
+            document.getElementById(
+                "schedule-report-type"
+            ).value =
+                schedule?.report_type
+                ||
+                "daily";
+
+
+
+            document.getElementById(
+                "schedule-target"
+            ).value =
+                schedule?.target
+                ||
+                "";
+
+
+
+            document.getElementById(
+                "schedule-frequency"
+            ).value =
+                schedule?.frequency
+                ||
+                "daily";
+
+
+
+            document.getElementById(
+                "schedule-time"
+            ).value =
+                schedule?.send_time
+                ||
+                "08:00";
+
+
+
+            document.getElementById(
+                "schedule-weekday"
+            ).value =
+                schedule?.weekday
+                ??
+                0;
+
+
+
+            document.getElementById(
+                "schedule-shift"
+            ).value =
+                schedule?.shift
+                ||
+                "all";
+
+
+
+            document.getElementById(
+                "schedule-active"
+            ).checked =
+                schedule
+                ?
+                schedule.is_active
+                :
+                true;
+
+
+
+            const modal =
+                document.getElementById(
+                    "schedule-modal"
+                );
+
+
+            new bootstrap.Modal(
+                modal
+            ).show();
+
 
         }
 
@@ -353,15 +617,17 @@ document.addEventListener(
             id
         ){
 
+
             if(
                 !confirm(
-                    "حذف شود؟"
+                    "این زمان‌بندی حذف شود؟"
                 )
             ){
 
                 return;
 
             }
+
 
 
             await api(
@@ -373,7 +639,9 @@ document.addEventListener(
             );
 
 
+
             await loadSchedules();
+
 
         }
 
@@ -381,14 +649,225 @@ document.addEventListener(
 
 
 
+
         document
         .getElementById(
-            "delivery-history"
+            "new-schedule"
         )
         ?.addEventListener(
             "click",
-            () => {}
+            () => {
+
+                openScheduleModal();
+
+            }
         );
+
+
+
+
+
+
+        document
+        .getElementById(
+            "schedule-frequency"
+        )
+        ?.addEventListener(
+            "change",
+            event => {
+
+
+                const wrapper =
+                    document.getElementById(
+                        "weekday-wrapper"
+                    );
+
+
+
+                if(
+                    event.target.value
+                    ===
+                    "weekly"
+                ){
+
+                    wrapper.classList.remove(
+                        "d-none"
+                    );
+
+                }
+
+                else {
+
+                    wrapper.classList.add(
+                        "d-none"
+                    );
+
+                }
+
+
+            }
+        );
+
+
+
+
+
+
+
+        document
+        .getElementById(
+            "schedule-form"
+        )
+        ?.addEventListener(
+            "submit",
+            async event => {
+
+
+                event.preventDefault();
+
+
+
+                const id =
+                    document.getElementById(
+                        "schedule-id"
+                    ).value;
+
+
+
+                const payload = {
+
+
+                    title:
+                        document.getElementById(
+                            "schedule-title"
+                        ).value,
+
+
+                    report_type:
+                        document.getElementById(
+                            "schedule-report-type"
+                        ).value,
+
+
+                    target:
+                        document.getElementById(
+                            "schedule-target"
+                        ).value,
+
+
+                    frequency:
+                        document.getElementById(
+                            "schedule-frequency"
+                        ).value,
+
+
+                    send_time:
+                        document.getElementById(
+                            "schedule-time"
+                        ).value,
+
+
+                    weekday:
+                        document.getElementById(
+                            "schedule-weekday"
+                        ).value,
+
+
+                    shift:
+                        document.getElementById(
+                            "schedule-shift"
+                        ).value,
+
+
+                    is_active:
+                        document.getElementById(
+                            "schedule-active"
+                        ).checked,
+
+                };
+
+
+
+
+                try {
+
+
+                    await api(
+
+                        id
+                        ?
+                        `${schedulesUrl}${id}/`
+                        :
+                        schedulesUrl,
+
+
+                        {
+
+                            method:
+                                id
+                                ?
+                                "PATCH"
+                                :
+                                "POST",
+
+
+                            body:
+                                JSON.stringify(
+                                    payload
+                                ),
+
+                        }
+
+                    );
+
+
+
+                    bootstrap.Modal
+                    .getInstance(
+                        document.getElementById(
+                            "schedule-modal"
+                        )
+                    )
+                    .hide();
+
+
+
+                    await loadSchedules();
+
+
+
+                }
+
+
+                catch(error){
+
+
+                    const box =
+                        document.getElementById(
+                            "schedule-error"
+                        );
+
+
+                    box.textContent =
+                        error.message;
+
+
+                    box.classList.remove(
+                        "d-none"
+                    );
+
+
+                }
+
+
+            }
+        );
+
+
+
+
+
+
 
 
 
@@ -397,24 +876,54 @@ document.addEventListener(
             "click",
             event => {
 
-                const button =
+
+                const edit =
                     event.target.closest(
-                        ".delete-schedule"
+                        ".edit-schedule"
                     );
 
 
-                if(
-                    !button
-                ){
+
+                if(edit){
+
+
+                    const schedule =
+                        schedules.find(
+                            item =>
+                                item.id
+                                ==
+                                edit.dataset.id
+                        );
+
+
+                    openScheduleModal(
+                        schedule
+                    );
+
 
                     return;
 
                 }
 
 
-                deleteSchedule(
-                    button.dataset.id
-                );
+
+
+
+                const remove =
+                    event.target.closest(
+                        ".delete-schedule"
+                    );
+
+
+
+                if(remove){
+
+                    deleteSchedule(
+                        remove.dataset.id
+                    );
+
+                }
+
 
             }
         );
@@ -424,29 +933,45 @@ document.addEventListener(
 
 
 
+
         async function init(){
+
 
             try{
 
+
                 await Promise.all([
+
+                    loadTargets(),
+
                     loadSchedules(),
+
                     loadHistory(),
+
                 ]);
 
 
-            }catch(error){
+            }
+
+
+            catch(error){
+
 
                 console.error(
                     error
                 );
 
+
             }
+
 
         }
 
 
 
+
         init();
+
 
     }
 );
