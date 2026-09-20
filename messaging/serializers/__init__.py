@@ -3,5 +3,7 @@ from .message import (
     MessageCreateSerializer,
     MessageDeliverySerializer,
 )
-
 from .group import GroupSerializer
+from .bale_target import (
+    BaleTargetSerializer,
+)

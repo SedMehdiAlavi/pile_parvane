@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 from messaging.views import (
     GroupListAPIView,
     MessageViewSet,
+    BaleTargetViewSet,
 )
 
 
@@ -16,6 +17,12 @@ router.register(
     "messages",
     MessageViewSet,
     basename="message",
+)
+
+router.register(
+    "bale-targets",
+    BaleTargetViewSet,
+    basename="bale-target",
 )
 
 

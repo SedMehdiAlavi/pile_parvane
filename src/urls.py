@@ -90,6 +90,11 @@ urlpatterns = [
     ),
     
     path(
+        "api/reports/",
+        include("reports.urls"),
+    ),
+    
+    path(
         "robots.txt",
         robots_txt,
         name="robots_txt",
