@@ -433,3 +433,18 @@ class LogsPageView(
     )
 
     raise_exception = True
+    
+class ReportsSendingCenterPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = (
+        "panel/reports/index.html"
+    )
+
+    permission_required = (
+        "messaging.view_reports"
+    )
+
+    raise_exception = True

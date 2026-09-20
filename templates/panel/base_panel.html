@@ -235,6 +235,17 @@
 
             {% endif %}
 
+            {% if perms.messaging.view_reports %}
+
+                <a
+                    href="{% url 'core:reports' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}"
+                >
+                    گزارش‌ها و مرکز ارسال
+                </a>
+
+            {% endif %}
+
             {% if perms.core.view_auditlog %}
 
                 <a

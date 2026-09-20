@@ -189,6 +189,12 @@ urlpatterns = [
     ),
     
     path(
+        "panel/reports/",
+        ReportsSendingCenterPageView.as_view(),
+        name="reports",
+    ),
+    
+    path(
         "about/",
         AboutView.as_view(),
         name="about",

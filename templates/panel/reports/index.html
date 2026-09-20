@@ -1,0 +1,667 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}
+    گزارش‌ها و مرکز ارسال
+{% endblock %}
+
+
+{% block panel_content %}
+
+<div
+    id="reports-page"
+
+    data-dashboard-url="{% url 'reports:dashboard' %}"
+    data-preview-url="{% url 'reports:preview' %}"
+    data-send-url="{% url 'reports:send' %}"
+
+    data-targets-url="{% url 'messaging:bale-target-list' %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+
+    {% if request.user.is_superuser %}
+        data-organizations-url="{% url 'organizations:organization-list' %}"
+    {% endif %}
+
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+
+    data-can-send="{% if perms.messaging.send_reports %}1{% else %}0{% endif %}"
+
+    data-can-manage-targets="{% if perms.messaging.manage_sending_center %}1{% else %}0{% endif %}"
+>
+
+    {% csrf_token %}
+
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h1 class="h4 mb-1">
+                گزارش‌ها و مرکز ارسال
+            </h1>
+
+            <div class="small text-secondary">
+                گزارش‌های مدیریتی و ارسال به بله
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {% if request.user.is_superuser %}
+
+        <div class="card mb-4">
+
+            <div class="card-body">
+
+                <label class="form-label">
+                    مجموعه
+                </label>
+
+                <select
+                    class="form-select"
+                    id="reports-organization"
+                >
+                    <option value="">
+                        انتخاب مجموعه
+                    </option>
+                </select>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <div
+        class="alert alert-danger d-none"
+        id="reports-error"
+    ></div>
+
+
+    <!-- Dashboard -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card h-100">
+
+                <div class="card-body">
+
+                    <div class="text-secondary small">
+                        درآمد تأییدشده
+                    </div>
+
+                    <div
+                        class="h4 mt-2 mb-0"
+                        id="report-revenue"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card h-100">
+
+                <div class="card-body">
+
+                    <div class="text-secondary small">
+                        نرخ تبدیل
+                    </div>
+
+                    <div
+                        class="h4 mt-2 mb-0"
+                        id="report-conversion"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card h-100">
+
+                <div class="card-body">
+
+                    <div class="text-secondary small">
+                        تعداد کودکان
+                    </div>
+
+                    <div
+                        class="h4 mt-2 mb-0"
+                        id="report-children"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card h-100">
+
+                <div class="card-body">
+
+                    <div class="text-secondary small">
+                        خدمات فعال
+                    </div>
+
+                    <div
+                        class="h4 mt-2 mb-0"
+                        id="report-services"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+
+            <div class="card h-100">
+
+                <div class="card-header">
+                    خدمات پرتقاضا
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>خدمت</th>
+                                <th>ثبت‌نام</th>
+                            </tr>
+                        </thead>
+
+                        <tbody
+                            id="popular-services-body"
+                        ></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="card h-100">
+
+                <div class="card-header">
+                    علت‌های از دست رفتن لید
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>علت</th>
+                                <th>تعداد</th>
+                            </tr>
+                        </thead>
+
+                        <tbody
+                            id="lost-reasons-body"
+                        ></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Report Studio -->
+
+    <div class="card mb-4">
+
+        <div class="card-header">
+            Report Studio
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        نوع گزارش
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="report-type"
+                    >
+                        <option value="daily">
+                            برنامه روز
+                        </option>
+
+                        <option value="followups">
+                            پیگیری‌ها
+                        </option>
+
+                        <option value="leads">
+                            وضعیت لیدها
+                        </option>
+
+                        <option value="registrations">
+                            وضعیت ثبت‌نام‌ها
+                        </option>
+
+                        <option value="free_day">
+                            تایم خالی روز
+                        </option>
+
+                        <option value="free_person">
+                            تایم خالی مربی
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        تاریخ
+                    </label>
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="report-date"
+                    >
+
+                </div>
+
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        شیفت
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="report-shift"
+                    >
+                        <option value="all">
+                            همه
+                        </option>
+
+                        <option value="morning">
+                            صبح
+                        </option>
+
+                        <option value="evening">
+                            عصر
+                        </option>
+                    </select>
+
+                </div>
+
+
+                <div
+                    class="col-md-4 d-none"
+                    id="report-instructor-wrapper"
+                >
+
+                    <label class="form-label">
+                        مربی
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="report-instructor"
+                    >
+                        <option value="">
+                            انتخاب مربی
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="mt-3">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="report-preview-button"
+                >
+                    ساخت پیش‌نمایش
+                </button>
+
+            </div>
+
+
+            <div class="mt-4">
+
+                <label class="form-label">
+                    خروجی گزارش
+                </label>
+
+                <textarea
+                    class="form-control"
+                    rows="14"
+                    id="report-preview-text"
+                    readonly
+                ></textarea>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {% if perms.messaging.send_reports %}
+
+        <!-- Sending Center -->
+
+        <div class="card mb-4">
+
+            <div class="card-header">
+                Sending Center
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-5">
+
+                        <label class="form-label">
+                            مقصد ذخیره‌شده
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="report-target"
+                        >
+                            <option value="">
+                                انتخاب مقصد
+                            </option>
+                        </select>
+
+                    </div>
+
+
+                    {% if perms.messaging.manage_sending_center %}
+
+                        <div class="col-md-5">
+
+                            <label class="form-label">
+                                یا Chat ID مستقیم
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="report-chat-id"
+                                placeholder="-100123456789"
+                            >
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="col-md-2 d-flex align-items-end">
+
+                        <button
+                            type="button"
+                            class="btn btn-success w-100"
+                            id="report-send-button"
+                        >
+                            ارسال
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="alert alert-success d-none mt-3"
+                    id="report-send-success"
+                ></div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    {% if perms.messaging.manage_sending_center %}
+
+        <div class="card">
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+
+                <span>
+                    مقصدهای بله
+                </span>
+
+                <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    id="create-bale-target"
+                >
+                    مقصد جدید
+                </button>
+
+            </div>
+
+
+            <div class="table-responsive">
+
+                <table class="table mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>عنوان</th>
+                            <th>Chat ID</th>
+                            <th>پیش‌فرض</th>
+                            <th>فعال</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody
+                        id="bale-targets-body"
+                    ></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+{% if perms.messaging.manage_sending_center %}
+
+<div
+    class="modal fade"
+    id="bale-target-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form id="bale-target-form">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        مقصد بله
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                    ></button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <input
+                        type="hidden"
+                        id="bale-target-id"
+                    >
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            عنوان
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="bale-target-title"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Chat ID
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="bale-target-chat-id"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="form-check mb-2">
+
+                        <input
+                            type="checkbox"
+                            class="form-check-input"
+                            id="bale-target-default"
+                        >
+
+                        <label class="form-check-label">
+                            مقصد پیش‌فرض
+                        </label>
+
+                    </div>
+
+
+                    <div class="form-check">
+
+                        <input
+                            type="checkbox"
+                            class="form-check-input"
+                            id="bale-target-active"
+                            checked
+                        >
+
+                        <label class="form-check-label">
+                            فعال
+                        </label>
+
+                    </div>
+
+
+                    <div
+                        class="alert alert-danger d-none mt-3"
+                        id="bale-target-error"
+                    ></div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        ذخیره
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+
+{% endblock %}
+
+
+{% block panel_extra_js %}
+
+<script
+    src="{% static 'js/pages/reports.js' %}"
+></script>
+
+{% endblock %}
