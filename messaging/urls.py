@@ -5,6 +5,8 @@ from messaging.views import (
     GroupListAPIView,
     MessageViewSet,
     BaleTargetViewSet,
+    ReportScheduleViewSet,
+    ReportDeliveryListAPIView
 )
 
 
@@ -25,12 +27,24 @@ router.register(
     basename="bale-target",
 )
 
+router.register(
+    "report-schedules",
+    ReportScheduleViewSet,
+    basename="report-schedule",
+)
+
 
 urlpatterns = [
     path(
         "message-groups/",
         GroupListAPIView.as_view(),
         name="group-list",
+    ),
+    
+    path(
+        "report-deliveries/",
+        ReportDeliveryListAPIView.as_view(),
+        name="report-delivery-list",
     ),
 ]
 

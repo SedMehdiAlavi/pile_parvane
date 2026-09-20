@@ -407,6 +407,16 @@
             <div class="card-header">
                 Sending Center
             </div>
+            {% if perms.messaging.manage_report_schedule %}
+
+                <a
+                    href="{% url 'core:report-schedules' %}"
+                    class="btn btn-outline-primary"
+                >
+                    زمان‌بندی ارسال‌ها
+                </a>
+
+            {% endif %}
 
             <div class="card-body">
 

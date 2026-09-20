@@ -195,6 +195,12 @@ urlpatterns = [
     ),
     
     path(
+        "panel/reports/schedules/",
+        SendingCenterSchedulePageView.as_view(),
+        name="report-schedules",
+    ),
+    
+    path(
         "about/",
         AboutView.as_view(),
         name="about",

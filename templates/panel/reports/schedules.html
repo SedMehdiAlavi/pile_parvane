@@ -1,0 +1,108 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+
+{% block panel_content %}
+
+
+<div
+    id="report-schedules-page"
+
+    data-schedules-url="
+        {% url 'messaging:report-schedule-list' %}
+    "
+
+    data-history-url="
+        {% url 'messaging:report-delivery-list' %}
+    "
+>
+
+
+<h1 class="h4 mb-4">
+    زمان‌بندی ارسال گزارش‌ها
+</h1>
+
+
+<div class="card mb-4">
+
+<div class="card-body">
+
+
+<button
+class="btn btn-primary"
+id="new-schedule"
+>
+زمان‌بندی جدید
+</button>
+
+
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+
+<div class="card-header">
+تاریخچه ارسال‌ها
+</div>
+
+
+<div class="table-responsive">
+
+<table class="table">
+
+<thead>
+
+<tr>
+
+<th>
+زمان
+</th>
+
+<th>
+نوع گزارش
+</th>
+
+<th>
+مقصد
+</th>
+
+<th>
+وضعیت
+</th>
+
+<th>
+خطا
+</th>
+
+</tr>
+
+</thead>
+
+
+<tbody id="delivery-history">
+
+</tbody>
+
+
+</table>
+
+
+</div>
+
+
+</div>
+
+
+</div>
+
+
+<script
+src="{% static 'js/pages/report_schedules.js' %}"
+></script>
+
+
+{% endblock %}

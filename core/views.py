@@ -448,3 +448,22 @@ class ReportsSendingCenterPageView(
     )
 
     raise_exception = True
+    
+    
+class SendingCenterSchedulePageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+
+    template_name = (
+        "panel/reports/schedules.html"
+    )
+
+
+    permission_required = (
+        "messaging.manage_report_schedule"
+    )
+
+
+    raise_exception = True
