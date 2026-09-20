@@ -123,3 +123,104 @@ class BaleTargetPermission(
             or obj.organization_id
             == request.user.organization_id
         )
+        
+class ReportSchedulePermission(
+    BasePermission
+):
+
+    permission_map = {
+
+        "list":
+            "messaging.view_reportschedule",
+
+        "retrieve":
+            "messaging.view_reportschedule",
+
+        "create":
+            "messaging.add_reportschedule",
+
+        "update":
+            "messaging.change_reportschedule",
+
+        "partial_update":
+            "messaging.change_reportschedule",
+
+        "destroy":
+            "messaging.delete_reportschedule",
+    }
+
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+
+        user = request.user
+
+
+        if not user.is_authenticated:
+            return False
+
+
+        if user.is_superuser:
+            return True
+
+
+        permission = (
+            self.permission_map
+            .get(view.action)
+        )
+
+
+        return bool(
+            permission
+            and user.has_perm(
+                permission
+            )
+        )
+        
+class ReportDeliveryPermission(
+    BasePermission
+):
+
+    def has_permission(
+        self,
+        request,
+        view,
+    ):
+
+        user = request.user
+
+
+        if not user.is_authenticated:
+            return False
+
+
+        if user.is_superuser:
+            return True
+
+
+        return user.has_perm(
+            "messaging.view_reportdelivery"
+        )
+
+
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        obj,
+    ):
+
+        user = request.user
+
+
+        return (
+            user.is_superuser
+            or
+            obj.organization_id
+            ==
+            user.organization_id
+        )

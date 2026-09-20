@@ -19,6 +19,11 @@ from messaging.serializers import (
     ReportDeliverySerializer,
 )
 
+from messaging.permissions import (
+    ReportSchedulePermission,
+    ReportDeliveryPermission
+)
+
 
 class ReportScheduleViewSet(
     OrganizationScopedQuerysetMixin,
@@ -45,6 +50,7 @@ class ReportScheduleViewSet(
 
     permission_classes = [
         IsAuthenticated,
+        ReportSchedulePermission,
     ]
 
 
@@ -96,6 +102,7 @@ class ReportDeliveryListAPIView(
 
     permission_classes = [
         IsAuthenticated,
+        ReportDeliveryPermission
     ]
 
 

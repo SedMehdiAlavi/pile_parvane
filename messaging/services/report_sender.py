@@ -1,18 +1,14 @@
-from datetime import date
-
-from django.utils import timezone
-
-from messaging.models import (
-    ReportDelivery,
-)
-
 from reports.services import (
     build_bale_report,
 )
 
+from messaging.models import (
+    ReportDelivery,)
+
 from messaging.services import (
     send_bale_text,
 )
+from django.utils import timezone
 
 
 def send_scheduled_report(
@@ -67,7 +63,7 @@ def send_scheduled_report(
         ),
 
         status=(
-            ReportDelivery.Status.SUCCESS
+            ReportDelivery.Status.FAILED
         ),
     )
 
@@ -85,13 +81,25 @@ def send_scheduled_report(
                 report["text"]
             ),
         )
+        delivery.status = (
+            ReportDelivery.Status.SUCCESS
+        )
 
 
-        delivery.parts = len(parts)
+        delivery.parts = (
+            len(parts)
+        )
+
+
+        delivery.error = ""
+
+
 
         delivery.save(
             update_fields=[
+                "status",
                 "parts",
+                "error",
                 "updated_at",
             ]
         )
@@ -103,7 +111,11 @@ def send_scheduled_report(
             ReportDelivery.Status.FAILED
         )
 
-        delivery.error = str(exc)
+
+        delivery.error = (
+            str(exc)
+        )
+
 
         delivery.save(
             update_fields=[

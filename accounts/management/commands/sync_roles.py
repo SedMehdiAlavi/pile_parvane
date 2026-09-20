@@ -310,6 +310,7 @@ ROLE_PERMISSIONS = {
         
         # Reports
         "messaging.view_reports",
+        "messaging.view_reportdelivery",
     ),
 }
 

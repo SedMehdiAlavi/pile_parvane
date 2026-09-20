@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from organizations.models import Organization
 
 from messaging.models import (
     BaleTarget,
@@ -16,6 +17,22 @@ class ReportScheduleSerializer(
         read_only=True,
     )
 
+    organization_name = serializers.CharField(
+        source="organization.name",
+        read_only=True,
+    )
+    organization_id = serializers.PrimaryKeyRelatedField(
+        source="organization",
+        queryset=(
+            Organization.objects
+            .filter(
+                is_active=True
+            )
+        ),
+        write_only=True,
+        required=False,
+    )
+
 
     class Meta:
 
@@ -24,6 +41,8 @@ class ReportScheduleSerializer(
         fields = (
             "id",
             "organization",
+            "organization_id",
+            "organization_name",
             "title",
             "report_type",
             "target",
@@ -74,7 +93,10 @@ class ReportScheduleSerializer(
 
 
 
-    def validate(self, attrs):
+    def validate(
+        self,
+        attrs,
+    ):
 
         request = self.context[
             "request"
@@ -83,18 +105,23 @@ class ReportScheduleSerializer(
         user = request.user
 
 
+
+        # جلوگیری از تغییر مجموعه بعد از ساخت
         if (
-            not user.is_superuser
-            and "organization"
+            self.instance
+            and
+            "organization"
             in attrs
         ):
 
             raise serializers.ValidationError({
-                "organization":
-                    "مجاز به تغییر مجموعه نیستید."
+                "organization_id":
+                    "مجموعه بعد از ساخت قابل تغییر نیست."
             })
 
 
+
+        # بررسی ارسال هفتگی
         if (
             attrs.get(
                 "frequency"
@@ -114,6 +141,22 @@ class ReportScheduleSerializer(
             })
 
 
+
+        # کاربر غیر سوپرادمین اجازه انتخاب مجموعه ندارد
+        if (
+            not user.is_superuser
+            and
+            "organization"
+            in attrs
+        ):
+
+            raise serializers.ValidationError({
+                "organization_id":
+                    "اجازه انتخاب مجموعه را ندارید."
+            })
+
+
+
         return attrs
 
 
@@ -127,15 +170,17 @@ class ReportScheduleSerializer(
             "request"
         ]
 
-
         user = request.user
 
-
-        if not user.is_superuser:
+        if (
+            not user.is_superuser
+        ):
 
             validated_data[
                 "organization"
-            ] = user.organization
+            ] = (
+                user.organization
+            )
 
 
         validated_data[
