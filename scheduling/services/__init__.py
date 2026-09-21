@@ -28,3 +28,4 @@ from .disruptions import (
     resolve_disruption,
     waive_makeup,
 )
+from .program_updates import update_active_program

@@ -120,6 +120,16 @@ document.addEventListener(
                 "program-room"
             );
 
+        const serviceScheduleInput =
+            document.getElementById(
+                "program-service-schedule"
+            );
+
+        const activeEditNotice =
+            document.getElementById(
+                "program-active-edit-notice"
+            );
+
         const typeInput =
             document.getElementById(
                 "program-type"
@@ -746,6 +756,21 @@ document.addEventListener(
                     if (
                         canChange
                         && program.status === "active"
+                    ) {
+                        actions += `
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-primary edit-program"
+                                data-id="${program.id}"
+                            >
+                                ویرایش یکپارچه
+                            </button>
+                        `;
+                    }
+
+                    if (
+                        canChange
+                        && program.status === "active"
                         && program.repeat_mode === "open"
                     ) {
                         actions += `
@@ -849,7 +874,19 @@ document.addEventListener(
             form?.reset();
 
             idInput.value = "";
+            if (serviceInput) {
+                serviceInput.disabled = false;
+            }
 
+            if (activeEditNotice) {
+                activeEditNotice.classList.add("d-none");
+            }
+
+            if (serviceScheduleInput) {
+                serviceScheduleInput.innerHTML = `
+                    <option value="">ورود دستی</option>
+                `;
+            }
 
             document.querySelectorAll(
                 ".program-weekday"
@@ -971,6 +1008,81 @@ document.addEventListener(
         }
 
 
+        function selectedService() {
+            return services.find(
+                item => String(item.id) === String(serviceInput.value)
+            ) || null;
+        }
+
+
+        function updateServiceScheduleOptions() {
+            if (!serviceScheduleInput) {
+                return;
+            }
+
+            const service = selectedService();
+            serviceScheduleInput.innerHTML = `
+                <option value="">ورود دستی</option>
+            `;
+
+            (service?.schedules || []).forEach((schedule, index) => {
+                const option = document.createElement("option");
+                option.value = schedule.id || `index-${index}`;
+                option.dataset.index = String(index);
+                option.textContent = schedule.title || `سانس ${index + 1}`;
+                serviceScheduleInput.appendChild(option);
+            });
+        }
+
+
+        function applyServiceSchedule(schedule) {
+            if (!schedule) {
+                return;
+            }
+
+            sessionNameInput.value = schedule.title || sessionNameInput.value || "";
+            startTimeInput.value = (schedule.start_time || "").slice(0, 5);
+            durationInput.value = schedule.duration_minutes || durationInput.value || 60;
+
+            const weekdays = Array.isArray(schedule.weekdays)
+                ? schedule.weekdays.map(Number)
+                : [];
+
+            document.querySelectorAll(".program-weekday").forEach(checkbox => {
+                checkbox.checked = weekdays.includes(Number(checkbox.value));
+            });
+        }
+
+
+        function applyServiceDefaults() {
+            const service = selectedService();
+            updateServiceScheduleOptions();
+
+            if (!service) {
+                return;
+            }
+
+            if (service.program_type?.id) {
+                typeInput.value = String(service.program_type.id);
+            }
+
+            if (!capacityInput.value && service.capacity) {
+                capacityInput.value = service.capacity;
+            }
+
+            const preferredRoomIds = (service.rooms || []).map(room => String(room.id));
+            if (preferredRoomIds.length && !preferredRoomIds.includes(String(roomInput.value))) {
+                roomInput.value = preferredRoomIds[0];
+            }
+
+            const schedules = service.schedules || [];
+            if (schedules.length) {
+                serviceScheduleInput.selectedIndex = 1;
+                applyServiceSchedule(schedules[0]);
+            }
+        }
+
+
         createButton?.addEventListener(
             "click",
             () => {
@@ -1000,29 +1112,22 @@ document.addEventListener(
 
         serviceInput?.addEventListener(
             "change",
+            applyServiceDefaults
+        );
+
+
+        serviceScheduleInput?.addEventListener(
+            "change",
             () => {
-                const service =
-                    services.find(
-                        item =>
-                            String(item.id)
-                            === String(
-                                serviceInput.value
-                            )
-                    );
+                const service = selectedService();
+                const selectedOption = serviceScheduleInput.selectedOptions[0];
+                const index = Number(selectedOption?.dataset.index);
 
-
-                if (
-                    service
-                    ?.program_type
-                    ?.id
-                ) {
-                    typeInput.value =
-                        String(
-                            service
-                                .program_type
-                                .id
-                        );
+                if (!selectedOption?.value || Number.isNaN(index)) {
+                    return;
                 }
+
+                applyServiceSchedule((service?.schedules || [])[index]);
             }
         );
 
@@ -1050,6 +1155,14 @@ document.addEventListener(
 
                     resetForm();
 
+                    serviceInput.disabled = program.status === "active";
+
+                    if (activeEditNotice) {
+                        activeEditNotice.classList.toggle(
+                            "d-none",
+                            program.status !== "active"
+                        );
+                    }
 
                     idInput.value =
                         program.id;
@@ -1073,6 +1186,8 @@ document.addEventListener(
 
                     serviceInput.value =
                         program.service.id;
+
+                    updateServiceScheduleOptions();
 
                     roomInput.value =
                         program.room.id;
@@ -1181,7 +1296,9 @@ document.addEventListener(
 
 
                     modalTitle.textContent =
-                        "ویرایش برنامه";
+                        program.status === "active"
+                            ? "ویرایش یکپارچهٔ برنامه فعال"
+                            : "ویرایش برنامه";
 
 
                     modal.show();

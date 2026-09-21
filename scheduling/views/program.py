@@ -25,6 +25,7 @@ from scheduling.services import (
     preview_program_sessions,
     extend_program,
     preview_program_extension,
+    update_active_program,
 )
 
 
@@ -165,17 +166,67 @@ class ProgramViewSet(
     def update(self, request, *args, **kwargs):
         program = self.get_object()
 
-        if program.status != Program.Status.DRAFT:
+        if program.status == Program.Status.DRAFT:
+            return super().update(
+                request,
+                *args,
+                **kwargs,
+            )
+
+        if program.status != Program.Status.ACTIVE:
             raise ValidationError({
                 "status": (
-                    "فقط برنامهٔ پیش‌نویس قابل ویرایش است."
+                    "فقط برنامهٔ پیش‌نویس یا فعال قابل ویرایش است."
                 )
             })
 
-        return super().update(
-            request,
-            *args,
-            **kwargs,
+        partial = kwargs.pop("partial", False)
+        serializer = self.get_serializer(
+            program,
+            data=request.data,
+            partial=partial,
+        )
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            result = update_active_program(
+                program_id=program.id,
+                validated_data=serializer.validated_data,
+                actor=request.user,
+            )
+        except SessionConflictError as exc:
+            return Response(
+                {
+                    "code": "SESSION_CONFLICT",
+                    "detail": (
+                        "ویرایش برنامهٔ فعال با تداخل زمانی مواجه است. "
+                        "زمان یا منابع را تغییر دهید."
+                    ),
+                    **exc.preview,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response(
+            {
+                **ProgramSerializer(
+                    result["program"],
+                    context=self.get_serializer_context(),
+                ).data,
+                "sync_result": {
+                    "updated_session_count": result["updated_session_count"],
+                    "created_session_count": result["created_session_count"],
+                    "cancelled_session_count": result["cancelled_session_count"],
+                },
+            },
+            status=status.HTTP_200_OK,
         )
         
     @action(

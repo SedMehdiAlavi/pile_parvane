@@ -169,6 +169,7 @@ def find_candidate_conflicts(
     program,
     candidates,
     instructor_ids,
+    exclude_session_ids=None,
 ):
     if not candidates:
         return []
@@ -190,7 +191,7 @@ def find_candidate_conflicts(
         )
     )
 
-    existing_sessions = list(
+    existing_sessions_queryset = (
         Session.objects
         .filter(
             program__organization_id=(
@@ -202,6 +203,17 @@ def find_candidate_conflicts(
         .exclude(
             status=Session.Status.CANCELLED
         )
+    )
+
+    if exclude_session_ids:
+        existing_sessions_queryset = (
+            existing_sessions_queryset.exclude(
+                id__in=exclude_session_ids
+            )
+        )
+
+    existing_sessions = list(
+        existing_sessions_queryset
         .select_related(
             "room",
             "program",

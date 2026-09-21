@@ -10,6 +10,7 @@
 <div
     id="services-page"
     data-api-url="{% url 'operations:service-list' %}"
+    data-rooms-url="{% url 'operations:room-list' %}"
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
     {% endif %}
@@ -17,9 +18,7 @@
 >
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h4 mb-0">
-            خدمات
-        </h1>
+        <h1 class="h4 mb-0">خدمات</h1>
 
         {% if perms.operations.add_service %}
             <button
@@ -35,7 +34,6 @@
     <div class="card mb-3">
         <div class="card-body">
             <div class="row g-3">
-
                 <div class="col-md-8">
                     <input
                         type="search"
@@ -46,84 +44,52 @@
                 </div>
 
                 <div class="col-md-4">
-                    <select
-                        class="form-select"
-                        id="service-status-filter"
-                    >
-                        <option value="">
-                            همه
-                        </option>
-
-                        <option value="true">
-                            فعال
-                        </option>
-
-                        <option value="false">
-                            غیرفعال
-                        </option>
+                    <select class="form-select" id="service-status-filter">
+                        <option value="">همه</option>
+                        <option value="true">فعال</option>
+                        <option value="false">غیرفعال</option>
                     </select>
                 </div>
-
             </div>
         </div>
     </div>
 
-    <div
-        class="alert alert-danger d-none"
-        id="services-error"
-    ></div>
+    <div class="alert alert-danger d-none" id="services-error"></div>
 
     <div class="card">
         <div class="table-responsive">
-
             <table class="table table-hover align-middle mb-0">
-
                 <thead>
                     <tr>
                         {% if request.user.is_superuser %}
                             <th>مجموعه</th>
                         {% endif %}
-
                         <th>عنوان</th>
+                        <th>بازه سنی</th>
+                        <th>شهریه</th>
                         <th>ظرفیت</th>
+                        <th>سانس</th>
+                        <th>اتاق‌ها</th>
                         <th>وضعیت</th>
                         <th class="text-end">عملیات</th>
                     </tr>
                 </thead>
-
                 <tbody id="services-table-body"></tbody>
-
             </table>
-
         </div>
     </div>
-
 </div>
 
 
 {% if perms.operations.add_service or perms.operations.change_service %}
-
-<div
-    class="modal fade"
-    id="service-modal"
-    tabindex="-1"
->
-    <div class="modal-dialog">
-
+<div class="modal fade" id="service-modal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-
             <form id="service-form">
-
                 {% csrf_token %}
 
                 <div class="modal-header">
-                    <h5
-                        class="modal-title"
-                        id="service-modal-title"
-                    >
-                        خدمت
-                    </h5>
-
+                    <h5 class="modal-title" id="service-modal-title">خدمت</h5>
                     <button
                         type="button"
                         class="btn-close"
@@ -132,18 +98,11 @@
                 </div>
 
                 <div class="modal-body">
-
-                    <input
-                        type="hidden"
-                        id="service-id"
-                    >
+                    <input type="hidden" id="service-id">
 
                     {% if request.user.is_superuser %}
                         <div class="mb-3">
-                            <label class="form-label">
-                                مجموعه
-                            </label>
-
+                            <label class="form-label">مجموعه</label>
                             <select
                                 class="form-select"
                                 id="service-organization"
@@ -152,51 +111,129 @@
                         </div>
                     {% endif %}
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            عنوان
-                        </label>
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-8">
+                            <label class="form-label">عنوان</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="service-title"
+                                required
+                            >
+                        </div>
 
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="service-title"
-                            required
-                        >
+                        <div class="col-lg-4">
+                            <label class="form-label">ظرفیت پیش‌فرض</label>
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control"
+                                id="service-capacity"
+                                required
+                            >
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            ظرفیت پیش‌فرض
-                        </label>
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label">حداقل سن</label>
+                            <div class="input-group">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    class="form-control"
+                                    id="service-age-min-value"
+                                    value="0"
+                                    required
+                                >
+                                <select
+                                    class="form-select"
+                                    id="service-age-min-unit"
+                                >
+                                    <option value="year">سال</option>
+                                    <option value="month">ماه</option>
+                                </select>
+                            </div>
+                        </div>
 
-                        <input
-                            type="number"
-                            min="1"
-                            class="form-control"
-                            id="service-capacity"
-                            required
-                        >
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label">حداکثر سن</label>
+                            <div class="input-group">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    class="form-control"
+                                    id="service-age-max-value"
+                                    placeholder="بدون محدودیت"
+                                >
+                                <select
+                                    class="form-select"
+                                    id="service-age-max-unit"
+                                >
+                                    <option value="year">سال</option>
+                                    <option value="month">ماه</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label">شهریه</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                class="form-control"
+                                id="service-tuition"
+                                value="0"
+                                required
+                            >
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label">اتاق‌های پیشنهادی</label>
+                            <div
+                                class="border rounded p-2 overflow-auto"
+                                id="service-rooms-options"
+                                style="max-height: 132px;"
+                            ></div>
+                            <div class="form-text">
+                                می‌توان چند اتاق را هم‌زمان انتخاب کرد.
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            توضیحات
-                        </label>
-
+                    <div class="mb-4">
+                        <label class="form-label">توضیحات</label>
                         <textarea
                             class="form-control"
                             id="service-description"
-                            rows="4"
+                            rows="3"
                             required
                         ></textarea>
                     </div>
 
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <h6 class="mb-1">سانس‌های پیشنهادی</h6>
+                            <div class="small text-secondary">
+                                هر سانس روزهای هفته، ساعت شروع و مدت مستقل دارد.
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            id="add-service-schedule"
+                        >
+                            افزودن سانس
+                        </button>
+                    </div>
+
+                    <div class="d-grid gap-2" id="service-schedules"></div>
+
                     <div
-                        class="alert alert-danger d-none"
+                        class="alert alert-danger d-none mt-3"
                         id="service-form-error"
                     ></div>
-
                 </div>
 
                 <div class="modal-footer">
@@ -207,25 +244,15 @@
                     >
                         انصراف
                     </button>
-
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                    >
-                        ذخیره
-                    </button>
+                    <button type="submit" class="btn btn-primary">ذخیره</button>
                 </div>
-
             </form>
-
         </div>
     </div>
 </div>
-
 {% endif %}
 
 {% endblock %}
-
 
 {% block panel_extra_js %}
     <script src="{% static 'js/pages/services.js' %}"></script>
