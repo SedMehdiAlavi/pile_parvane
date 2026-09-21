@@ -4,6 +4,8 @@ from datetime import (
 )
 from zoneinfo import ZoneInfo
 
+from core.jalali import format_jalali_date
+
 from django.db.models import Count
 
 from crm.models import (
@@ -247,7 +249,7 @@ def build_bale_report(
 ):
     lines = [
         f"🦋 گزارش {organization.name}",
-        f"🗓 {report_date.isoformat()}",
+        f"🗓 {format_jalali_date(report_date)}",
     ]
 
 

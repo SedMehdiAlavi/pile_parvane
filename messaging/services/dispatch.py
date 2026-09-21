@@ -1,5 +1,6 @@
-import calendar
 from datetime import timedelta
+
+from core.jalali import add_one_jalali_month
 
 from django.db import transaction
 from django.utils import timezone
@@ -17,26 +18,10 @@ from .bale import (
 )
 
 
-def _add_one_month(value):
-    year = value.year
-    month = value.month + 1
-
-    if month == 13:
-        year += 1
-        month = 1
-
-    day = min(
-        value.day,
-        calendar.monthrange(
-            year,
-            month,
-        )[1],
-    )
-
-    return value.replace(
-        year=year,
-        month=month,
-        day=day,
+def _add_one_month(value, timezone_name):
+    return add_one_jalali_month(
+        value,
+        timezone_name=timezone_name,
     )
 
 
@@ -62,7 +47,8 @@ def _next_run(message, current):
         == Message.ScheduleType.MONTHLY
     ):
         return _add_one_month(
-            current
+            current,
+            message.organization.timezone,
         )
 
     return None

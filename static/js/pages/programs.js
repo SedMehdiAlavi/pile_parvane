@@ -815,7 +815,7 @@ document.addEventListener(
 
                         <td>
                             ${escapeHtml(
-                                program.start_date
+                                PileJalali.formatDate(program.start_date)
                             )}
                         </td>
 

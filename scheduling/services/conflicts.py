@@ -3,6 +3,8 @@ from zoneinfo import ZoneInfo
 
 from django.db.models import Prefetch
 
+from core.jalali import jalali_month_start, same_jalali_month
+
 from organizations.models import Organization
 from scheduling.models import (
     InstructorUnavailability,
@@ -28,10 +30,10 @@ def _availability_applies_on_date(
 
     return (
         target_date >= availability.date
-        and target_date.year
-        == availability.date.year
-        and target_date.month
-        == availability.date.month
+        and same_jalali_month(
+            target_date,
+            availability.date,
+        )
         and target_date.weekday()
         == availability.date.weekday()
     )
@@ -71,8 +73,8 @@ def _load_unavailability(
         zone
     )
 
-    first_date = local_start.date().replace(
-        day=1
+    first_date = jalali_month_start(
+        local_start.date()
     )
 
     last_date = local_end.date()

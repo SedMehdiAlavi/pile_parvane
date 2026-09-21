@@ -645,7 +645,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <td>
                     ${escapeHtml(
-                        child.birth_date
+                        PileJalali.formatDate(child.birth_date)
                     )}
                 </td>
 

@@ -55,13 +55,14 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
-    let currentDate = new Date();
-
-    currentDate = new Date(
-        currentDate.getFullYear(),
-        currentDate.getMonth(),
-        1
+    const todayJalali = PileJalali.fromDate(
+        new Date()
     );
+
+    let currentJalali = {
+        jy: todayJalali.jy,
+        jm: todayJalali.jm,
+    };
 
 
     let sessions = [];
@@ -145,10 +146,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     function monthStart() {
-        return new Date(
-            currentDate.getFullYear(),
-            currentDate.getMonth(),
+        return PileJalali.toDate(
+            currentJalali.jy,
+            currentJalali.jm,
             1,
+            0,
             0,
             0,
             0
@@ -157,14 +159,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     function monthEnd() {
+        const next = PileJalali.nextMonth(
+            currentJalali.jy,
+            currentJalali.jm
+        );
+
         return new Date(
-            currentDate.getFullYear(),
-            currentDate.getMonth() + 1,
-            0,
-            23,
-            59,
-            59,
-            999
+            PileJalali.toDate(
+                next.jy,
+                next.jm,
+                1
+            ).getTime() - 1
         );
     }
 
@@ -350,12 +355,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
         title.textContent =
-            currentDate.toLocaleDateString(
-                "fa-IR",
-                {
-                    year: "numeric",
-                    month: "long",
-                }
+            PileJalali.monthTitle(
+                currentJalali.jy,
+                currentJalali.jm
             );
 
 
@@ -363,7 +365,10 @@ document.addEventListener("DOMContentLoaded", () => {
             monthStart();
 
         const daysInMonth =
-            monthEnd().getDate();
+            PileJalali.jalaliMonthLength(
+                currentJalali.jy,
+                currentJalali.jm
+            );
 
 
         // شنبه = اولین ستون
@@ -417,9 +422,9 @@ document.addEventListener("DOMContentLoaded", () => {
             day <= daysInMonth;
             day++
         ) {
-            const date = new Date(
-                currentDate.getFullYear(),
-                currentDate.getMonth(),
+            const date = PileJalali.toDate(
+                currentJalali.jy,
+                currentJalali.jm,
                 day
             );
 
@@ -569,10 +574,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).addEventListener(
         "click",
         () => {
-            currentDate = new Date(
-                currentDate.getFullYear(),
-                currentDate.getMonth() - 1,
-                1
+            currentJalali = PileJalali.previousMonth(
+                currentJalali.jy,
+                currentJalali.jm
             );
 
             loadSessions();
@@ -585,10 +589,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).addEventListener(
         "click",
         () => {
-            currentDate = new Date(
-                currentDate.getFullYear(),
-                currentDate.getMonth() + 1,
-                1
+            currentJalali = PileJalali.nextMonth(
+                currentJalali.jy,
+                currentJalali.jm
             );
 
             loadSessions();
@@ -601,14 +604,14 @@ document.addEventListener("DOMContentLoaded", () => {
     ).addEventListener(
         "click",
         () => {
-            const now =
-                new Date();
-
-            currentDate = new Date(
-                now.getFullYear(),
-                now.getMonth(),
-                1
+            const now = PileJalali.fromDate(
+                new Date()
             );
+
+            currentJalali = {
+                jy: now.jy,
+                jm: now.jm,
+            };
 
             loadSessions();
         }

@@ -1,4 +1,3 @@
-from calendar import monthrange
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -346,16 +345,9 @@ def _build_month_dates(
         })
 
 
-    last_day = monthrange(
-        program.start_date.year,
-        program.start_date.month,
-    )[1]
-
-
-    month_end = (
-        program.start_date.replace(
-            day=last_day
-        )
+    # پایان «ماه شمسی» تاریخ شروع، نه ماه میلادی
+    month_end = jalali_month_end(
+        program.start_date
     )
 
 
