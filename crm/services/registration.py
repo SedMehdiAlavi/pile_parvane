@@ -4,11 +4,13 @@ from django.utils import timezone
 
 from crm.models import (
     Attendance,
+    Child,
     Lead,
     Payment,
     Registration,
 )
 from scheduling.models import Program, Session
+from scheduling.services.conflicts import find_child_registration_conflicts
 
 
 @transaction.atomic
@@ -119,6 +121,11 @@ def confirm_registration(
         return registration, False
 
 
+    # Serialize confirmations for the same child so two concurrent requests
+    # cannot both pass the overlap check.
+    Child.objects.select_for_update().get(pk=registration.child_id)
+
+
     if registration.status in {
         Registration.Status.REJECTED,
         Registration.Status.CANCELLED,
@@ -203,6 +210,21 @@ def confirm_registration(
         raise ValidationError(
             "برای این برنامه جلسه‌ای ساخته نشده است."
         )
+
+
+    child_conflicts = find_child_registration_conflicts(
+        child_id=registration.child_id,
+        program=program,
+        exclude_registration_id=registration.id,
+    )
+
+    if child_conflicts:
+        raise ValidationError({
+            "program": (
+                "این کودک در یکی از زمان‌های این برنامه، "
+                "ثبت‌نام قطعیِ هم‌زمان دیگری دارد."
+            ),
+        })
 
 
     registration.program = program

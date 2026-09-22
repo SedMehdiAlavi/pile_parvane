@@ -18,6 +18,7 @@ from scheduling.serializers import (
     ProgramActivationSerializer,
     ProgramSerializer,
     ProgramExtensionSerializer,
+    ProgramScheduleSuggestionRequestSerializer,
 )
 from scheduling.services import (
     SessionConflictError,
@@ -26,6 +27,7 @@ from scheduling.services import (
     extend_program,
     preview_program_extension,
     update_active_program,
+    suggest_program_schedules,
 )
 
 
@@ -229,6 +231,35 @@ class ProgramViewSet(
             status=status.HTTP_200_OK,
         )
         
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="suggest-schedule",
+    )
+    def suggest_schedule(self, request, pk=None):
+        program = self.get_object()
+        serializer = ProgramScheduleSuggestionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            suggestions = suggest_program_schedules(
+                program=program,
+                **serializer.validated_data,
+            )
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response({
+            "program_id": program.id,
+            "suggestions": suggestions,
+        })
+
     @action(
     detail=True,
     methods=["post"],

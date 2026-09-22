@@ -9,6 +9,7 @@ from django.utils import timezone
 from crm.models import Attendance
 from operations.models import (
     Instructor,
+    OrganizationInstructor,
     Room,
 )
 from scheduling.models import (
@@ -18,6 +19,8 @@ from scheduling.models import (
 )
 from scheduling.services.conflicts import (
     find_session_conflicts,
+    has_hard_conflicts,
+    lock_program_children,
 )
 from scheduling.services.session_generation import (
     SessionConflictError,
@@ -199,6 +202,92 @@ def cancel_session_for_makeup(
     return session
 
 
+def _lock_disruption_resources(
+    *,
+    organization,
+    scope,
+    affects_all,
+    room_ids,
+    instructor_ids,
+    session_ids,
+):
+    room_ids = set(room_ids or [])
+    instructor_ids = set(instructor_ids or [])
+
+    if affects_all:
+        room_ids.update(
+            Room.objects.filter(organization=organization)
+            .values_list("id", flat=True)
+        )
+        membership_ids = (
+            OrganizationInstructor.objects.filter(
+                organization=organization,
+                is_active=True,
+            ).values_list("instructor_id", flat=True)
+        )
+        instructor_ids.update(membership_ids)
+
+    if scope == Disruption.Scope.SESSION and session_ids:
+        selected_sessions = list(
+            Session.objects.select_for_update()
+            .filter(
+                id__in=session_ids,
+                program__organization=organization,
+                status=Session.Status.SCHEDULED,
+            )
+            .prefetch_related("instructor_assignments")
+            .order_by("id")
+        )
+
+        if len(selected_sessions) != len(set(session_ids)):
+            raise ValidationError({
+                "session_ids":
+                    "یکی از جلسات معتبر نیست یا دیگر زمان‌بندی‌شده نیست."
+            })
+
+        for session in selected_sessions:
+            room_ids.add(session.room_id)
+            instructor_ids.update(
+                assignment.instructor_id
+                for assignment in session.instructor_assignments.all()
+            )
+
+    if room_ids:
+        locked_rooms = list(
+            Room.objects.select_for_update()
+            .filter(
+                id__in=room_ids,
+                organization=organization,
+            )
+            .order_by("id")
+        )
+        if len(locked_rooms) != len(room_ids):
+            raise ValidationError({
+                "room_ids":
+                    "یکی از اتاق‌ها متعلق به این مجموعه نیست."
+            })
+
+    if instructor_ids:
+        valid_ids = set(
+            OrganizationInstructor.objects.filter(
+                organization=organization,
+                instructor_id__in=instructor_ids,
+                is_active=True,
+            ).values_list("instructor_id", flat=True)
+        )
+        if valid_ids != instructor_ids:
+            raise ValidationError({
+                "instructor_ids":
+                    "یکی از مربیان همکاری فعال با مجموعه ندارد."
+            })
+
+        list(
+            Instructor.objects.select_for_update()
+            .filter(id__in=sorted(instructor_ids))
+            .order_by("id")
+        )
+
+
 @transaction.atomic
 def create_disruption(
     *,
@@ -232,6 +321,20 @@ def create_disruption(
         })
 
 
+    room_ids = list(room_ids or [])
+    instructor_ids = list(instructor_ids or [])
+    session_ids = list(session_ids or [])
+
+    _lock_disruption_resources(
+        organization=organization,
+        scope=scope,
+        affects_all=affects_all,
+        room_ids=room_ids,
+        instructor_ids=instructor_ids,
+        session_ids=session_ids,
+    )
+
+
     disruption = Disruption(
         organization=organization,
         disruption_type=disruption_type,
@@ -247,15 +350,6 @@ def create_disruption(
 
     disruption.full_clean()
     disruption.save()
-
-
-    room_ids = list(
-        room_ids or []
-    )
-
-    instructor_ids = list(
-        instructor_ids or []
-    )
 
 
     if room_ids:
@@ -411,6 +505,7 @@ def preview_makeup_session(
         starts_at=starts_at,
         ends_at=ends_at,
         instructor_ids=instructor_ids,
+        program_id=original_session.program_id,
     )
 
 
@@ -552,6 +647,8 @@ def create_makeup_session(
         .order_by("id")
     )
 
+    lock_program_children(original.program_id)
+
 
     preview = preview_makeup_session(
         original_session=original,
@@ -563,7 +660,10 @@ def create_makeup_session(
 
     if (
         preview["has_conflicts"]
-        and not allow_override
+        and (
+            has_hard_conflicts(preview["conflicts"])
+            or not allow_override
+        )
     ):
         raise SessionConflictError(
             preview

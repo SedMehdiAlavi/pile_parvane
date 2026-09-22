@@ -30,3 +30,7 @@ from .disruption import (
 )
 
 from .program_extension import ProgramExtensionSerializer
+from .suggestions import (
+    SchedulingSuggestionRequestSerializer,
+    ProgramScheduleSuggestionRequestSerializer,
+)

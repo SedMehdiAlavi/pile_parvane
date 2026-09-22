@@ -107,6 +107,14 @@ document.addEventListener("DOMContentLoaded", () => {
         "preview-reschedule-button"
     );
 
+    const suggestButton = document.getElementById(
+        "suggest-reschedule-button"
+    );
+
+    const suggestionsBox = document.getElementById(
+        "reschedule-suggestions"
+    );
+
 
     let rooms = [];
 
@@ -500,6 +508,13 @@ document.addEventListener("DOMContentLoaded", () => {
             "d-none"
         );
 
+        suggestionsBox?.classList.add(
+            "d-none"
+        );
+        if (suggestionsBox) {
+            suggestionsBox.innerHTML = "";
+        }
+
         overrideWrapper?.classList.add(
             "d-none"
         );
@@ -645,8 +660,14 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
+            const hasHardConflict = data.conflicts.some(
+                conflict => conflict.overridable === false
+            );
+
             previewStatus.textContent =
-                "دارای تداخل";
+                hasHardConflict
+                    ? "تداخل مسدودکننده"
+                    : "دارای تداخل";
 
 
             const list =
@@ -665,8 +686,15 @@ document.addEventListener("DOMContentLoaded", () => {
                             "li"
                         );
 
-                    item.textContent =
-                        `${conflict.resource_name} - جلسه ${conflict.conflicting_session_id}`;
+                    const resource =
+                        conflict.resource_name
+                        || conflict.note
+                        || conflict.type
+                        || "منبع";
+                    const ref = conflict.conflicting_session_id
+                        ? ` - جلسه ${conflict.conflicting_session_id}`
+                        : "";
+                    item.textContent = `${resource}${ref}`;
 
                     list.appendChild(item);
                 }
@@ -678,8 +706,12 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
 
-            if (canOverride) {
+            if (canOverride && !hasHardConflict) {
                 overrideWrapper?.classList.remove(
+                    "d-none"
+                );
+            } else {
+                overrideWrapper?.classList.add(
                     "d-none"
                 );
             }
@@ -692,6 +724,79 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+
+    async function suggestReschedule() {
+        hideError(formError);
+        const sessionId = sessionIdInput.value;
+
+        if (!sessionId || !suggestionsBox) {
+            return;
+        }
+
+        suggestButton.disabled = true;
+
+        try {
+            const data = await request(
+                `${apiUrl}${sessionId}/suggest-reschedule/`,
+                {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken(),
+                    },
+                    body: JSON.stringify({
+                        days_ahead: 30,
+                        max_results: 8,
+                        interval_minutes: 30,
+                    }),
+                }
+            );
+
+            suggestionsBox.classList.remove("d-none");
+
+            if (!data.suggestions?.length) {
+                suggestionsBox.innerHTML =
+                    '<div class="text-secondary">زمان آزاد مناسبی پیدا نشد.</div>';
+                return;
+            }
+
+            suggestionsBox.innerHTML = `
+                <div class="fw-semibold mb-2">زمان‌های پیشنهادی بدون تداخل</div>
+                <div class="d-flex gap-2 flex-wrap">
+                    ${data.suggestions.map((item, index) => `
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success use-reschedule-suggestion"
+                            data-index="${index}"
+                        >
+                            ${escapeHtml(item.room.title)} — ${formatDateTime(item.starts_at)}
+                        </button>
+                    `).join("")}
+                </div>
+            `;
+
+            suggestionsBox.querySelectorAll(
+                ".use-reschedule-suggestion"
+            ).forEach(button => {
+                button.addEventListener("click", () => {
+                    const item = data.suggestions[Number(button.dataset.index)];
+                    roomInput.value = item.room.id;
+                    startInput.value = toLocalInput(item.starts_at);
+                    endInput.value = toLocalInput(item.ends_at);
+                    previewBox.classList.add("d-none");
+                    overrideWrapper?.classList.add("d-none");
+                });
+            });
+        } catch (error) {
+            showError(formError, error.message);
+        } finally {
+            suggestButton.disabled = false;
+        }
+    }
+
+    suggestButton?.addEventListener(
+        "click",
+        suggestReschedule
+    );
 
     previewButton?.addEventListener(
         "click",
@@ -749,10 +854,17 @@ document.addEventListener("DOMContentLoaded", () => {
                         "زمان انتخاب‌شده دارای تداخل است."
                     );
 
-                    if (canOverride) {
+                    const hardConflict = (error.data?.conflicts || [])
+                        .some(conflict => conflict.overridable === false);
+
+                    if (canOverride && !hardConflict) {
                         overrideWrapper
                             ?.classList
                             .remove("d-none");
+                    } else {
+                        overrideWrapper
+                            ?.classList
+                            .add("d-none");
                     }
 
                     return;

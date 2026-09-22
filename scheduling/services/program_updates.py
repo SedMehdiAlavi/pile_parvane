@@ -6,7 +6,10 @@ from zoneinfo import ZoneInfo
 from crm.models import Attendance
 from operations.models import Instructor, Room
 from scheduling.models import Program, ProgramInstructor, Session, SessionInstructor
-from scheduling.services.conflicts import find_candidate_conflicts
+from scheduling.services.conflicts import (
+    find_candidate_conflicts,
+    lock_program_children,
+)
 from scheduling.services.session_generation import (
     SessionConflictError,
     _build_candidates_from_dates,
@@ -133,6 +136,8 @@ def update_active_program(*, program_id, validated_data, actor):
         .filter(id__in=instructor_ids)
         .order_by("id")
     )
+
+    lock_program_children(program.id)
 
     cutoff = timezone.now()
 

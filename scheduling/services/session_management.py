@@ -12,6 +12,8 @@ from scheduling.models import (
 )
 from scheduling.services.conflicts import (
     find_session_conflicts,
+    has_hard_conflicts,
+    lock_program_children,
 )
 from scheduling.services.session_generation import (
     SessionConflictError,
@@ -71,6 +73,7 @@ def preview_session_reschedule(
         ends_at=ends_at,
         instructor_ids=instructor_ids,
         exclude_session_id=session.id,
+        program_id=session.program_id,
     )
 
     return {
@@ -157,6 +160,8 @@ def reschedule_session(
         .order_by("id")
     )
 
+    lock_program_children(session.program_id)
+
     preview = preview_session_reschedule(
         session=session,
         room=room,
@@ -164,7 +169,9 @@ def reschedule_session(
         ends_at=ends_at,
     )
 
-    if preview["has_conflicts"] and not allow_override:
+    if preview["has_conflicts"] and (
+        has_hard_conflicts(preview["conflicts"]) or not allow_override
+    ):
         raise SessionConflictError(preview)
 
     if preview["has_conflicts"]:

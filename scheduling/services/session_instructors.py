@@ -15,6 +15,7 @@ from scheduling.models import (
 )
 from scheduling.services.conflicts import (
     find_session_conflicts,
+    has_hard_conflicts,
 )
 from scheduling.services.session_generation import (
     SessionConflictError,
@@ -89,7 +90,7 @@ def _handle_conflicts(
         "conflicts": conflicts,
     }
 
-    if not allow_override:
+    if has_hard_conflicts(conflicts) or not allow_override:
         raise SessionConflictError(preview)
 
     if not actor.has_perm(

@@ -25,6 +25,8 @@ from scheduling.models import (
 )
 from scheduling.services.conflicts import (
     find_candidate_conflicts,
+    has_hard_conflicts,
+    lock_program_children,
 )
 
 
@@ -904,9 +906,18 @@ def _check_override_permission(
     allow_override,
     override_reason,
 ):
+    all_conflicts = [
+        conflict
+        for session in preview.get("sessions", [])
+        for conflict in session.get("conflicts", [])
+    ]
+
     if (
         preview["has_conflicts"]
-        and not allow_override
+        and (
+            has_hard_conflicts(all_conflicts)
+            or not allow_override
+        )
     ):
         raise SessionConflictError(
             preview
@@ -989,6 +1000,8 @@ def activate_program(
         )
         .order_by("id")
     )
+
+    lock_program_children(program.id)
 
 
     preview = (
@@ -1159,6 +1172,8 @@ def extend_program(
         )
         .order_by("id")
     )
+
+    lock_program_children(program.id)
 
 
     candidates = (

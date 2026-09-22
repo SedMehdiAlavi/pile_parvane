@@ -1185,6 +1185,13 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
+        const suggestionsBox = document.getElementById(
+            "makeup-suggestions"
+        );
+        suggestionsBox?.classList.add("d-none");
+        if (suggestionsBox) suggestionsBox.innerHTML = "";
+
+
         document.getElementById(
             "makeup-override-section"
         )?.classList.add(
@@ -1348,12 +1355,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 "alert alert-warning mt-3";
 
 
-            if (canOverride) {
+            const hasHardConflict = data.conflicts.some(
+                item => item.overridable === false
+            );
+
+            if (canOverride && !hasHardConflict) {
                 document.getElementById(
                     "makeup-override-section"
                 ).classList.remove(
                     "d-none"
                 );
+            } else {
+                document.getElementById(
+                    "makeup-override-section"
+                )?.classList.add("d-none");
             }
 
 
@@ -1371,6 +1386,96 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+
+    async function suggestMakeup() {
+        const id = document.getElementById(
+            "makeup-session-id"
+        ).value;
+        const box = document.getElementById(
+            "makeup-suggestions"
+        );
+        const error = document.getElementById(
+            "makeup-error"
+        );
+        const button = document.getElementById(
+            "suggest-makeup-button"
+        );
+
+        hideError(error);
+        if (!id || !box) return;
+        button.disabled = true;
+
+        try {
+            const data = await request(
+                `${urls.sessions}${id}/suggest-makeup/`,
+                {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken(),
+                    },
+                    body: JSON.stringify({
+                        days_ahead: 45,
+                        max_results: 8,
+                        interval_minutes: 30,
+                    }),
+                }
+            );
+
+            box.classList.remove("d-none");
+            if (!data.suggestions?.length) {
+                box.innerHTML =
+                    '<div class="text-secondary">زمان جبرانی آزاد مناسبی پیدا نشد.</div>';
+                return;
+            }
+
+            box.innerHTML = `
+                <div class="fw-semibold mb-2">پیشنهادهای جبرانی بدون تداخل</div>
+                <div class="d-flex gap-2 flex-wrap">
+                    ${data.suggestions.map((item, index) => `
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success use-makeup-suggestion"
+                            data-index="${index}"
+                        >
+                            ${escapeHtml(item.room.title)} — ${formatDate(item.starts_at)}
+                        </button>
+                    `).join("")}
+                </div>
+            `;
+
+            box.querySelectorAll(
+                ".use-makeup-suggestion"
+            ).forEach(choice => {
+                choice.addEventListener("click", () => {
+                    const item = data.suggestions[Number(choice.dataset.index)];
+                    document.getElementById("makeup-room").value = item.room.id;
+
+                    const localValue = value => {
+                        const date = new Date(value);
+                        const offset = date.getTimezoneOffset();
+                        return new Date(date.getTime() - offset * 60000)
+                            .toISOString().slice(0, 16);
+                    };
+
+                    document.getElementById("makeup-start").value = localValue(item.starts_at);
+                    document.getElementById("makeup-end").value = localValue(item.ends_at);
+                    document.getElementById("makeup-conflicts").classList.add("d-none");
+                    document.getElementById("makeup-override-section")?.classList.add("d-none");
+                });
+            });
+        } catch (errorValue) {
+            showError(error, errorValue.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    document.getElementById(
+        "suggest-makeup-button"
+    )?.addEventListener(
+        "click",
+        suggestMakeup
+    );
 
     document.getElementById(
         "preview-makeup-button"

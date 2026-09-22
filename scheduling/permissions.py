@@ -11,6 +11,7 @@ class ProgramPermission(BasePermission):
         "update": "scheduling.change_program",
         "partial_update": "scheduling.change_program",
         "preview_sessions": "scheduling.view_program",
+        "suggest_schedule": "scheduling.view_program",
         "activate": "scheduling.change_program",
         "preview_extension": "scheduling.view_program",
         "extend": "scheduling.change_program",
@@ -111,6 +112,8 @@ class SessionPermission(BasePermission):
         "preview_reschedule": (
             "scheduling.change_session"
         ),
+        "suggest_reschedule": "scheduling.change_session",
+        "suggest_makeup": "scheduling.change_session",
         "reschedule": "scheduling.change_session",
         "cancel": "scheduling.change_session",
         "complete": "scheduling.change_session",

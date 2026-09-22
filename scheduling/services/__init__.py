@@ -29,3 +29,8 @@ from .disruptions import (
     waive_makeup,
 )
 from .program_updates import update_active_program
+
+from .smart_scheduling import (
+    suggest_program_schedules,
+    suggest_session_slots,
+)

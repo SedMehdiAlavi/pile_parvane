@@ -17,6 +17,7 @@ from scheduling.serializers import (
     MakeupCreateSerializer,
     MakeupPreviewSerializer,
     WaiveMakeupSerializer,
+    SchedulingSuggestionRequestSerializer,
 )
 from scheduling.services import (
     SessionConflictError,
@@ -27,6 +28,7 @@ from scheduling.services import (
     create_makeup_session,
     preview_makeup_session,
     waive_makeup as waive_makeup_service,
+    suggest_session_slots,
 )
 
 
@@ -497,6 +499,65 @@ class SessionViewSet(
             ),
         )
         
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="suggest-reschedule",
+    )
+    def suggest_reschedule(self, request, pk=None):
+        session = self.get_object()
+        serializer = SchedulingSuggestionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            suggestions = suggest_session_slots(
+                session=session,
+                for_makeup=False,
+                **serializer.validated_data,
+            )
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response({
+            "session_id": session.id,
+            "suggestions": suggestions,
+        })
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="suggest-makeup",
+    )
+    def suggest_makeup(self, request, pk=None):
+        session = self.get_object()
+        serializer = SchedulingSuggestionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            suggestions = suggest_session_slots(
+                session=session,
+                for_makeup=True,
+                **serializer.validated_data,
+            )
+        except DjangoValidationError as exc:
+            detail = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detail": exc.messages}
+            )
+            raise ValidationError(detail) from exc
+
+        return Response({
+            "session_id": session.id,
+            "suggestions": suggestions,
+        })
+
     @action(
         detail=True,
         methods=["post"],

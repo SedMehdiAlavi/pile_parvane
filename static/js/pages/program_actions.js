@@ -146,6 +146,16 @@ document.addEventListener("DOMContentLoaded", () => {
             "activate-program-button"
         );
 
+    const suggestScheduleButton =
+        document.getElementById(
+            "suggest-program-schedule-button"
+        );
+
+    const scheduleSuggestions =
+        document.getElementById(
+            "program-schedule-suggestions"
+        );
+
     const overrideWrapper =
         document.getElementById(
             "override-wrapper"
@@ -819,6 +829,9 @@ document.addEventListener("DOMContentLoaded", () => {
             previewError
         );
 
+        scheduleSuggestions?.classList.add("d-none");
+        if (scheduleSuggestions) scheduleSuggestions.innerHTML = "";
+
 
         const data =
             await request(
@@ -908,12 +921,18 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
+        const hasHardConflict = data.sessions.some(
+            session => session.conflicts.some(
+                conflict => conflict.overridable === false
+            )
+        );
+
         if (overrideWrapper) {
             overrideWrapper
                 .classList
                 .toggle(
                     "d-none",
-                    !data.has_conflicts
+                    !data.has_conflicts || hasHardConflict
                 );
         }
 
@@ -933,7 +952,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (
             activateButton
             && data.has_conflicts
-            && !canOverride
+            && (hasHardConflict || !canOverride)
         ) {
             activateButton.disabled =
                 true;
@@ -949,6 +968,87 @@ document.addEventListener("DOMContentLoaded", () => {
         previewModal?.show();
     }
 
+
+    suggestScheduleButton?.addEventListener(
+        "click",
+        async () => {
+            hideError(previewError);
+            const programId = previewProgramId.value;
+            if (!programId || !scheduleSuggestions) return;
+
+            suggestScheduleButton.disabled = true;
+            try {
+                const data = await request(
+                    `${apiUrl}${programId}/suggest-schedule/`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken(),
+                        },
+                        body: JSON.stringify({
+                            max_results: 6,
+                            interval_minutes: 30,
+                        }),
+                    }
+                );
+
+                scheduleSuggestions.classList.remove("d-none");
+                if (!data.suggestions?.length) {
+                    scheduleSuggestions.innerHTML =
+                        '<div class="text-secondary">سانس بدون تداخل مناسبی پیدا نشد.</div>';
+                    return;
+                }
+
+                scheduleSuggestions.innerHTML = `
+                    <div class="fw-semibold mb-2">سانس‌های پیشنهادی</div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        ${data.suggestions.map((item, index) => `
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-success use-program-suggestion"
+                                data-index="${index}"
+                            >
+                                ${escapeHtml(item.room.title)} — ${escapeHtml(item.start_time)}
+                            </button>
+                        `).join("")}
+                    </div>
+                `;
+
+                scheduleSuggestions.querySelectorAll(
+                    ".use-program-suggestion"
+                ).forEach(button => {
+                    button.addEventListener("click", async () => {
+                        const item = data.suggestions[Number(button.dataset.index)];
+                        button.disabled = true;
+                        try {
+                            await request(
+                                `${apiUrl}${programId}/`,
+                                {
+                                    method: "PATCH",
+                                    headers: {
+                                        "X-CSRFToken": csrfToken(),
+                                    },
+                                    body: JSON.stringify({
+                                        room_id: item.room.id,
+                                        start_time: item.start_time,
+                                    }),
+                                }
+                            );
+                            await loadPreview(programId);
+                        } catch (error) {
+                            showError(previewError, error.message);
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+                });
+            } catch (error) {
+                showError(previewError, error.message);
+            } finally {
+                suggestScheduleButton.disabled = false;
+            }
+        }
+    );
 
     activateButton?.addEventListener(
         "click",
