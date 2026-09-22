@@ -70,6 +70,13 @@ ROLE_PERMISSIONS = {
         "crm.add_lead",
         "crm.change_lead",
 
+        # Follow-ups and lead history
+        "crm.view_followup",
+        "crm.add_followup",
+        "crm.change_followup",
+        "crm.delete_followup",
+        "crm.view_leadaction",
+
         # Parents
         "crm.view_parent",
         "crm.add_parent",
@@ -238,6 +245,13 @@ ROLE_PERMISSIONS = {
         "crm.add_lead",
         "crm.change_lead",
 
+        # Follow-ups and lead history
+        "crm.view_followup",
+        "crm.add_followup",
+        "crm.change_followup",
+        "crm.delete_followup",
+        "crm.view_leadaction",
+
         # Parents
         "crm.view_parent",
         "crm.add_parent",
@@ -287,6 +301,8 @@ ROLE_PERMISSIONS = {
 
         # CRM
         "crm.view_lead",
+        "crm.view_followup",
+        "crm.view_leadaction",
         "crm.view_parent",
         "crm.view_child",
         "crm.view_registration",

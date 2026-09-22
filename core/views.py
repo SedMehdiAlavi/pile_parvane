@@ -4,7 +4,7 @@ from django.views.generic import TemplateView
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-from crm.models import Lead
+from crm.models import FollowUp, Lead
 from operations.models import Instructor, Room, Service
 from scheduling.models import Program, Session
 from organizations.models import Organization
@@ -86,6 +86,29 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             .order_by("starts_at")
         )
 
+        can_view_followups = user.has_perm("crm.view_followup")
+        if can_view_followups:
+            follow_ups = FollowUp.objects.filter(status=FollowUp.Status.OPEN)
+            if not user.is_superuser:
+                follow_ups = follow_ups.filter(organization=user.organization)
+            follow_ups = follow_ups.select_related(
+                "organization",
+                "assigned_to",
+                "lead",
+                "registration",
+                "parent",
+                "child",
+            )
+            followups_today_count = follow_ups.filter(
+                due_at__date=timezone.localdate(),
+            ).count()
+            overdue_followups_count = follow_ups.filter(due_at__lt=now).count()
+            dashboard_followups = follow_ups.order_by("due_at", "id")[:6]
+        else:
+            followups_today_count = 0
+            overdue_followups_count = 0
+            dashboard_followups = []
+
         context.update({
             "active_services": services.filter(
                 is_active=True,
@@ -110,6 +133,10 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             ),
 
             "upcoming_sessions": upcoming_sessions[:5],
+            "can_view_followups": can_view_followups,
+            "followups_today_count": followups_today_count,
+            "overdue_followups_count": overdue_followups_count,
+            "dashboard_followups": dashboard_followups,
         })
 
         return context
@@ -172,6 +199,16 @@ class LeadsPageView(
 ):
     template_name = "panel/leads/list.html"
     permission_required = "crm.view_lead"
+    raise_exception = True
+
+
+class FollowUpsPageView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    template_name = "panel/followups/list.html"
+    permission_required = "crm.view_followup"
     raise_exception = True
     
     

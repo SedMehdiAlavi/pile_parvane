@@ -153,6 +153,17 @@
 
             {% endif %}
 
+            {% if perms.crm.view_followup %}
+
+                <a
+                    href="{% url 'core:follow-ups' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'follow-ups' %}active{% endif %}"
+                >
+                    پیگیری‌ها
+                </a>
+
+            {% endif %}
+
             {% if perms.crm.view_registration %}
                 <a
                     href="{% url 'core:registrations' %}"

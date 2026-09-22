@@ -82,6 +82,10 @@ class LeadSerializer(serializers.ModelSerializer):
             "source",
             "source_display",
             "next_follow_up_at",
+            "subject",
+            "needs",
+            "tags",
+            "next_action",
             "notes",
             "created_at",
             "updated_at",
@@ -170,6 +174,35 @@ class LeadSerializer(serializers.ModelSerializer):
 
         return attrs
 
+    def _normalize_string_list(self, value, field_name):
+        if value is None:
+            return []
+        normalized = []
+        seen = set()
+        for item in value:
+            item = str(item).strip()
+            if not item:
+                continue
+            if item in seen:
+                continue
+            if len(item) > 100:
+                raise serializers.ValidationError({
+                    field_name: "طول هر مورد حداکثر ۱۰۰ نویسه است."
+                })
+            seen.add(item)
+            normalized.append(item)
+        if len(normalized) > 30:
+            raise serializers.ValidationError({
+                field_name: "حداکثر ۳۰ مورد قابل ثبت است."
+            })
+        return normalized
+
+    def validate_needs(self, value):
+        return self._normalize_string_list(value, "needs")
+
+    def validate_tags(self, value):
+        return self._normalize_string_list(value, "tags")
+
     def create(self, validated_data):
         lead = Lead(**validated_data)
 
@@ -235,6 +268,24 @@ class LeadStatusSerializer(serializers.Serializer):
 class LeadFollowUpSerializer(serializers.Serializer):
     next_follow_up_at = serializers.DateTimeField(
         allow_null=True,
+    )
+    title = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=250,
+    )
+    note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=2000,
+    )
+    priority = serializers.ChoiceField(
+        choices=(
+            ("normal", "عادی"),
+            ("high", "مهم"),
+            ("urgent", "فوری"),
+        ),
+        required=False,
     )
 
     def validate_next_follow_up_at(self, value):

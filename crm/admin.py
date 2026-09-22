@@ -7,6 +7,8 @@ from crm.models import (
     Registration,
     Attendance,
     Payment,
+    FollowUp,
+    LeadAction,
 )
 
 
@@ -16,3 +18,5 @@ admin.site.register(Child)
 admin.site.register(Registration)
 admin.site.register(Payment)
 admin.site.register(Attendance)
+admin.site.register(FollowUp)
+admin.site.register(LeadAction)

@@ -3,9 +3,11 @@ from django.db import transaction
 from crm.models import (
     Child,
     Lead,
+    LeadAction,
     Parent,
     Registration,
 )
+from crm.services.lead_history import record_lead_action
 
 
 @transaction.atomic
@@ -149,7 +151,9 @@ def submit_public_registration(
     )
 
 
-    if lead is None:
+    lead_created = lead is None
+
+    if lead_created:
         lead = Lead(
             organization=organization,
             full_name=data["parent_name"],
@@ -178,10 +182,28 @@ def submit_public_registration(
         "concern",
         "",
     )
-
+    lead.subject = data.get(
+        "concern",
+        lead.subject,
+    )
 
     lead.full_clean()
     lead.save()
+
+    record_lead_action(
+        lead=lead,
+        action_type=(
+            LeadAction.Type.CREATED
+            if lead_created
+            else LeadAction.Type.UPDATED
+        ),
+        description=(
+            "لید از فرم عمومی ایجاد شد."
+            if lead_created
+            else "اطلاعات لید از فرم عمومی به‌روزرسانی شد."
+        ),
+        result=lead.get_status_display(),
+    )
 
 
     receipt = data.get("receipt")

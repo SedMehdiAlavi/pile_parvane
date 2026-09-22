@@ -10,6 +10,53 @@ mobile_validator = RegexValidator(
 )
 
 
+LEAD_NEEDS = (
+    "مشاوره",
+    "ارزیابی روان‌شناسی",
+    "بازی‌درمانی",
+    "دوره",
+    "کارگاه",
+    "مادر و کودک",
+    "موسیقی",
+    "تقویت توجه و تمرکز",
+    "تقویت مهارت حرکتی",
+    "استقلال و مسئولیت‌پذیری",
+    "تایم صبح",
+    "سایر",
+)
+
+DEFAULT_LEAD_TAGS = (
+    "نیازمند تماس فوری",
+    "نیازمند مشاوره",
+    "نیازمند ارزیابی",
+    "حساس به قیمت",
+    "منتظر تصمیم خانواده",
+    "پیگیری پس از حقوق",
+    "کودک دوم",
+    "معرفی‌شده توسط والد",
+    "اولویت بالا",
+)
+
+
+def validate_string_list(value):
+    if not isinstance(value, list):
+        raise ValidationError("مقدار باید به‌صورت فهرست باشد.")
+
+    if len(value) > 30:
+        raise ValidationError("حداکثر ۳۰ مورد قابل ثبت است.")
+
+    seen = set()
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            raise ValidationError("همه موارد باید متن غیرخالی باشند.")
+        normalized = item.strip()
+        if len(normalized) > 100:
+            raise ValidationError("طول هر مورد حداکثر ۱۰۰ نویسه است.")
+        if normalized in seen:
+            raise ValidationError("موارد تکراری مجاز نیستند.")
+        seen.add(normalized)
+
+
 class Lead(BaseModel):
     class Status(models.TextChoices):
         NEW = "new", "جدید"
@@ -101,6 +148,32 @@ class Lead(BaseModel):
         verbose_name="زمان پیگیری بعدی",
     )
 
+    subject = models.CharField(
+        max_length=250,
+        blank=True,
+        verbose_name="خلاصه درخواست یا دغدغه",
+    )
+
+    needs = models.JSONField(
+        default=list,
+        blank=True,
+        validators=[validate_string_list],
+        verbose_name="نیازها",
+    )
+
+    tags = models.JSONField(
+        default=list,
+        blank=True,
+        validators=[validate_string_list],
+        verbose_name="برچسب‌ها",
+    )
+
+    next_action = models.CharField(
+        max_length=250,
+        blank=True,
+        verbose_name="اقدام بعدی",
+    )
+
     notes = models.TextField(
         blank=True,
         verbose_name="یادداشت",
@@ -178,6 +251,20 @@ class Lead(BaseModel):
                 "کودک متعلق به والد انتخاب‌شده نیست."
             )
                 
+        # JSONField values may arrive with surrounding whitespace.
+        self.needs = [item.strip() for item in (self.needs or [])]
+        self.tags = [item.strip() for item in (self.tags or [])]
+
+        try:
+            validate_string_list(self.needs)
+        except ValidationError as exc:
+            errors["needs"] = exc.messages
+
+        try:
+            validate_string_list(self.tags)
+        except ValidationError as exc:
+            errors["tags"] = exc.messages
+
         if errors:
             raise ValidationError(errors)
 

@@ -1,0 +1,168 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}پیگیری‌ها | پیله پروانه{% endblock %}
+
+{% block panel_content %}
+<div
+    id="followups-page"
+    data-api-url="{% url 'crm:followup-list' %}"
+    data-leads-url="{% url 'crm:lead-list' %}"
+    data-registrations-url="{% url 'crm:registration-list' %}"
+    data-parents-url="{% url 'crm:parent-list' %}"
+    data-children-url="{% url 'crm:child-list' %}"
+    {% if perms.accounts.view_user %}data-users-url="{% url 'accounts:user-list' %}"{% endif %}
+    {% if request.user.is_superuser %}data-organizations-url="{% url 'organizations:organization-list' %}"{% endif %}
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-add="{% if perms.crm.add_followup %}1{% else %}0{% endif %}"
+    data-can-change="{% if perms.crm.change_followup %}1{% else %}0{% endif %}"
+    data-can-delete="{% if perms.crm.delete_followup %}1{% else %}0{% endif %}"
+>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h4 mb-1">پیگیری‌ها</h1>
+            <div class="text-secondary small">پیگیری‌های مستقل و مرتبط با لید، ثبت‌نام یا خانواده</div>
+        </div>
+        {% if perms.crm.add_followup %}
+        <button type="button" class="btn btn-primary" id="create-followup-button">پیگیری جدید</button>
+        {% endif %}
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <input type="search" class="form-control" id="followup-search" placeholder="عنوان، توضیح، نام یا شماره...">
+                </div>
+                <div class="col-lg-2">
+                    <select class="form-select" id="followup-due-filter">
+                        <option value="open">همه بازها</option>
+                        <option value="overdue">عقب‌افتاده</option>
+                        <option value="today">امروز</option>
+                        <option value="upcoming">آینده</option>
+                        <option value="done">انجام‌شده</option>
+                        <option value="all">همه</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <select class="form-select" id="followup-priority-filter">
+                        <option value="">همه اولویت‌ها</option>
+                        <option value="urgent">فوری</option>
+                        <option value="high">مهم</option>
+                        <option value="normal">عادی</option>
+                    </select>
+                </div>
+                <div class="col-lg-4">
+                    <select class="form-select" id="followup-owner-filter">
+                        <option value="">همه مسئولان</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-danger d-none" id="followups-error"></div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        {% if request.user.is_superuser %}<th>مجموعه</th>{% endif %}
+                        <th>عنوان</th>
+                        <th>پرونده</th>
+                        <th>مسئول</th>
+                        <th>سررسید</th>
+                        <th>اولویت</th>
+                        <th>وضعیت</th>
+                        <th class="text-end">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody id="followups-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if perms.crm.add_followup or perms.crm.change_followup %}
+<div class="modal fade" id="followup-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="followup-form">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="followup-modal-title">پیگیری</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="followup-id">
+                    {% if request.user.is_superuser %}
+                    <div class="mb-3">
+                        <label class="form-label">مجموعه</label>
+                        <select class="form-select" id="followup-organization" required></select>
+                    </div>
+                    {% endif %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">عنوان</label>
+                            <input type="text" class="form-control" id="followup-title" maxlength="250" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">اولویت</label>
+                            <select class="form-select" id="followup-priority">
+                                <option value="normal">عادی</option>
+                                <option value="high">مهم</option>
+                                <option value="urgent">فوری</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">زمان پیگیری</label>
+                            <input type="datetime-local" class="form-control" id="followup-due-at" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">مسئول</label>
+                            <select class="form-select" id="followup-assignee"><option value="">بدون مسئول</option></select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label">نوع پرونده</label>
+                            <select class="form-select" id="followup-entity-type">
+                                <option value="general">عمومی / مستقل</option>
+                                <option value="lead">لید</option>
+                                <option value="registration">ثبت‌نام</option>
+                                <option value="parent">والد</option>
+                                <option value="child">کودک</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label">پرونده مرتبط</label>
+                            <select class="form-select" id="followup-entity-id" disabled><option value="">بدون پرونده</option></select>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="followup-notify" checked>
+                        <label class="form-check-label" for="followup-notify">یادآوری این پیگیری فعال باشد</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">توضیح</label>
+                        <textarea class="form-control" id="followup-note" rows="4"></textarea>
+                    </div>
+                    <div class="alert alert-danger d-none" id="followup-form-error"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-primary">ذخیره</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block panel_extra_js %}
+<script src="{% static 'js/pages/followups.js' %}"></script>
+{% endblock %}

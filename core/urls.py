@@ -67,6 +67,12 @@ urlpatterns = [
         LeadsPageView.as_view(),
         name="leads",
     ),
+
+    path(
+        "panel/follow-ups/",
+        FollowUpsPageView.as_view(),
+        name="follow-ups",
+    ),
     
     path(
         "panel/users/",

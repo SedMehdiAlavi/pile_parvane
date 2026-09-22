@@ -83,6 +83,10 @@
                             نیازمند پیگیری
                         </option>
 
+                        <option value="form_submitted">
+                            فرم تکمیل شد
+                        </option>
+
                         <option value="converted">
                             تبدیل‌شده
                         </option>
@@ -192,6 +196,7 @@
                         <th>نام</th>
                         <th>موبایل</th>
                         <th>خدمت</th>
+                        <th>نیازها / برچسب‌ها</th>
                         <th>وضعیت</th>
                         <th>مسئول</th>
                         <th>پیگیری بعدی</th>
@@ -380,6 +385,39 @@
                     </div>
 
 
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">خلاصه درخواست یا دغدغه</label>
+                            <input type="text" class="form-control" id="lead-subject" maxlength="250" placeholder="مثلاً مشاوره دوره مناسب یا اضطراب جدایی">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">اقدام بعدی</label>
+                            <input type="text" class="form-control" id="lead-next-action" maxlength="250" placeholder="مثلاً تماس، ارسال فرم یا هماهنگی مشاوره">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">نیازها (چند انتخاب)</label>
+                            <select class="form-select" id="lead-needs" multiple size="7">
+                                <option>مشاوره</option><option>ارزیابی روان‌شناسی</option><option>بازی‌درمانی</option>
+                                <option>دوره</option><option>کارگاه</option><option>مادر و کودک</option><option>موسیقی</option>
+                                <option>تقویت توجه و تمرکز</option><option>تقویت مهارت حرکتی</option>
+                                <option>استقلال و مسئولیت‌پذیری</option><option>تایم صبح</option><option>سایر</option>
+                            </select>
+                            <div class="form-text">برای انتخاب چند مورد Ctrl/Cmd را نگه دارید.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">برچسب‌های پیگیری (چند انتخاب)</label>
+                            <select class="form-select" id="lead-tags" multiple size="7">
+                                <option>نیازمند تماس فوری</option><option>نیازمند مشاوره</option><option>نیازمند ارزیابی</option>
+                                <option>حساس به قیمت</option><option>منتظر تصمیم خانواده</option><option>پیگیری پس از حقوق</option>
+                                <option>کودک دوم</option><option>معرفی‌شده توسط والد</option><option>اولویت بالا</option>
+                            </select>
+                            <div class="form-text">برچسب‌ها مستقل از وضعیت لید هستند.</div>
+                        </div>
+                    </div>
+
                     <div class="mb-3">
 
                         <label class="form-label">
@@ -494,6 +532,10 @@
                                 نیازمند پیگیری
                             </option>
 
+                            <option value="form_submitted">
+                                فرم تکمیل شد
+                            </option>
+
                             <option value="converted">
                                 تبدیل‌شده
                             </option>
@@ -574,6 +616,43 @@
 </div>
 
 {% endif %}
+
+<div class="modal fade" id="lead-history-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تاریخچه اقدامات لید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="history-lead-id">
+                <div id="lead-history-list" class="vstack gap-2"></div>
+                {% if perms.crm.change_lead %}
+                <hr>
+                <form id="lead-action-form">
+                    <h6>ثبت اقدام</h6>
+                    <div class="mb-2">
+                        <label class="form-label">شرح اقدام</label>
+                        <textarea class="form-control" id="lead-action-description" rows="2" required></textarea>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label">نتیجه</label>
+                            <input class="form-control" id="lead-action-result" maxlength="250">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">اقدام بعدی</label>
+                            <input class="form-control" id="lead-action-next" maxlength="250">
+                        </div>
+                    </div>
+                    <div class="alert alert-danger d-none" id="lead-action-error"></div>
+                    <button class="btn btn-primary" type="submit">ثبت در تاریخچه</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock %}
 

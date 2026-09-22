@@ -4,6 +4,7 @@ from crm.views import (
     ChildViewSet, LeadViewSet,
     ParentViewSet, RegistrationViewSet,
     AttendanceViewSet,
+    FollowUpViewSet,
 )
 
 
@@ -39,6 +40,12 @@ router.register(
     "attendance",
     AttendanceViewSet,
     basename="attendance",
+)
+
+router.register(
+    "follow-ups",
+    FollowUpViewSet,
+    basename="followup",
 )
 
 

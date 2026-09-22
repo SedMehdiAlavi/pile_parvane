@@ -2,6 +2,9 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from crm.services.followups import complete_open_lead_followups
+from crm.services.lead_history import record_lead_action
+from crm.models import LeadAction
 from crm.models import (
     Attendance,
     Child,
@@ -274,14 +277,23 @@ def confirm_registration(
         )
 
         lead.status = Lead.Status.CONVERTED
-        lead.next_follow_up_at = None
-
         lead.save(
             update_fields=[
                 "status",
-                "next_follow_up_at",
                 "updated_at",
             ]
+        )
+        complete_open_lead_followups(
+            lead=lead,
+            actor=actor,
+            reason="پیگیری به دلیل قطعی‌شدن ثبت‌نام بسته شد.",
+        )
+        record_lead_action(
+            lead=lead,
+            action_type=LeadAction.Type.STATUS_CHANGED,
+            actor=actor,
+            description="وضعیت لید پس از قطعی‌شدن ثبت‌نام به تبدیل‌شده تغییر کرد.",
+            result=lead.get_status_display(),
         )
 
 

@@ -101,56 +101,80 @@
 
     </div>
 
-    <div class="card">
-        <div class="card-header bg-white">
-            جلسات پیش رو
+    <div class="row g-3">
+        <div class="{% if can_view_followups %}col-lg-7{% else %}col-12{% endif %}">
+            <div class="card h-100">
+                <div class="card-header bg-white">
+                    جلسات پیش رو
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>برنامه</th>
+                                <th>اتاق</th>
+                                <th>شروع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in upcoming_sessions %}
+                                <tr>
+                                    <td>{{ session.program.title }}</td>
+                                    <td>{{ session.room.title }}</td>
+                                    <td>{{ session.starts_at|jalali_datetime }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-secondary py-4">
+                                        جلسه‌ای در پیش نیست.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-
-                <thead>
-                    <tr>
-                        <th>برنامه</th>
-                        <th>اتاق</th>
-                        <th>شروع</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for session in upcoming_sessions %}
-                        <tr>
-                            <td>
-                                {{ session.program.title }}
-                            </td>
-
-                            <td>
-                                {{ session.room.title }}
-                            </td>
-
-                            <td>
-                                {{ session.starts_at|jalali_datetime }}
-                            </td>
-                        </tr>
-
+        {% if can_view_followups %}
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2">
+                    <span>پیگیری‌های باز</span>
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'core:follow-ups' %}">همه پیگیری‌ها</a>
+                </div>
+                <div class="card-body border-bottom py-2">
+                    <span class="badge text-bg-warning me-1">امروز: {{ followups_today_count }}</span>
+                    <span class="badge text-bg-danger">عقب‌افتاده: {{ overdue_followups_count }}</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for follow_up in dashboard_followups %}
+                        <a href="{% url 'core:follow-ups' %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between gap-2">
+                                <strong>{{ follow_up.title }}</strong>
+                                {% if follow_up.due_state == 'overdue' %}
+                                    <span class="badge text-bg-danger">عقب‌افتاده</span>
+                                {% elif follow_up.due_state == 'today' %}
+                                    <span class="badge text-bg-warning">امروز</span>
+                                {% else %}
+                                    <span class="badge text-bg-primary">آینده</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-secondary mt-1">
+                                {{ follow_up.entity_label }} · {{ follow_up.due_at|jalali_datetime }}
+                                {% if follow_up.assigned_to %}
+                                    · {{ follow_up.assigned_to.get_full_name|default:follow_up.assigned_to.username }}
+                                {% endif %}
+                            </div>
+                        </a>
                     {% empty %}
-
-                        <tr>
-                            <td
-                                colspan="3"
-                                class="text-center text-secondary py-4"
-                            >
-                                جلسه‌ای در پیش نیست.
-                            </td>
-                        </tr>
-
+                        <div class="text-center text-secondary py-4">پیگیری بازی وجود ندارد.</div>
                     {% endfor %}
-
-                </tbody>
-
-            </table>
+                </div>
+            </div>
         </div>
+        {% endif %}
     </div>
 
 {% endblock %}

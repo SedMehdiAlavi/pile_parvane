@@ -13,6 +13,8 @@ class LeadPermission(BasePermission):
         "assign": "crm.change_lead",
         "change_status": "crm.change_lead",
         "schedule_follow_up": "crm.change_lead",
+        "history": "crm.view_lead",
+        "add_action": "crm.change_lead",
         "convert_to_registration":
         "crm.change_lead",
     }
@@ -148,4 +150,16 @@ class AttendancePermission(
         "update": "crm.change_attendance",
         "partial_update":
             "crm.change_attendance",
+    }
+
+class FollowUpPermission(ParentPermission):
+    permission_map = {
+        "list": "crm.view_followup",
+        "retrieve": "crm.view_followup",
+        "create": "crm.add_followup",
+        "update": "crm.change_followup",
+        "partial_update": "crm.change_followup",
+        "destroy": "crm.delete_followup",
+        "complete": "crm.change_followup",
+        "reopen": "crm.change_followup",
     }

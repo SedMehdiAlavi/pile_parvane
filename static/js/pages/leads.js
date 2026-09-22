@@ -95,6 +95,22 @@ document.addEventListener("DOMContentLoaded", () => {
         "lead-notes"
     );
 
+    const subjectInput = document.getElementById(
+        "lead-subject"
+    );
+
+    const needsInput = document.getElementById(
+        "lead-needs"
+    );
+
+    const tagsInput = document.getElementById(
+        "lead-tags"
+    );
+
+    const nextActionInput = document.getElementById(
+        "lead-next-action"
+    );
+
     const leadFormError = document.getElementById(
         "lead-form-error"
     );
@@ -143,6 +159,26 @@ document.addEventListener("DOMContentLoaded", () => {
             "lead-management-error"
         );
 
+    const historyModalElement =
+        document.getElementById("lead-history-modal");
+    const historyModal = historyModalElement
+        ? new bootstrap.Modal(historyModalElement)
+        : null;
+    const historyLeadId =
+        document.getElementById("history-lead-id");
+    const historyList =
+        document.getElementById("lead-history-list");
+    const actionForm =
+        document.getElementById("lead-action-form");
+    const actionDescription =
+        document.getElementById("lead-action-description");
+    const actionResult =
+        document.getElementById("lead-action-result");
+    const actionNext =
+        document.getElementById("lead-action-next");
+    const actionError =
+        document.getElementById("lead-action-error");
+
 
     function csrfToken() {
         return document.querySelector(
@@ -177,6 +213,40 @@ document.addEventListener("DOMContentLoaded", () => {
         div.textContent = value ?? "";
 
         return div.innerHTML;
+    }
+
+
+    function selectedValues(select) {
+        if (!select) {
+            return [];
+        }
+
+        return Array.from(select.selectedOptions)
+            .map((option) => option.value)
+            .filter(Boolean);
+    }
+
+
+    function setSelectedValues(select, values) {
+        if (!select) {
+            return;
+        }
+
+        const selected = new Set(values || []);
+        Array.from(select.options).forEach((option) => {
+            option.selected = selected.has(option.value);
+        });
+    }
+
+
+    function badges(values, className = "text-bg-light") {
+        if (!values?.length) {
+            return "—";
+        }
+
+        return values.map((value) =>
+            `<span class="badge ${className} me-1 mb-1">${escapeHtml(value)}</span>`
+        ).join("");
     }
 
 
@@ -505,6 +575,7 @@ document.addEventListener("DOMContentLoaded", () => {
             new: "text-bg-primary",
             contacted: "text-bg-info",
             follow_up: "text-bg-warning",
+            form_submitted: "text-bg-info",
             converted: "text-bg-success",
             lost: "text-bg-secondary",
         };
@@ -527,7 +598,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!leads.length) {
             const columns =
-                isSuperuser ? 8 : 7;
+                isSuperuser ? 9 : 8;
 
             tableBody.innerHTML = `
                 <tr>
@@ -561,7 +632,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            let actions = "";
+            let actions = `
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark history-lead"
+                    data-id="${lead.id}"
+                >
+                    تاریخچه
+                </button>
+            `;
 
             if (canChange) {
                 actions = `
@@ -580,6 +659,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     >
                         پیگیری
                     </button>
+                    ${actions}
                 `;
             }
 
@@ -608,6 +688,11 @@ document.addEventListener("DOMContentLoaded", () => {
                             )
                             : "—"
                     }
+                </td>
+
+                <td>
+                    <div>${badges(lead.needs)}</div>
+                    <div>${badges(lead.tags, "text-bg-warning")}</div>
                 </td>
 
                 <td>
@@ -699,6 +784,19 @@ document.addEventListener("DOMContentLoaded", () => {
                     ".manage-lead"
                 );
 
+            const historyButton =
+                event.target.closest(
+                    ".history-lead"
+                );
+
+
+            if (historyButton) {
+                await openHistory(
+                    historyButton.dataset.id
+                );
+                return;
+            }
+
 
             if (editButton) {
                 try {
@@ -722,6 +820,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     notesInput.value =
                         lead.notes || "";
+
+                    if (subjectInput) {
+                        subjectInput.value = lead.subject || "";
+                    }
+                    if (nextActionInput) {
+                        nextActionInput.value = lead.next_action || "";
+                    }
+                    setSelectedValues(needsInput, lead.needs || []);
+                    setSelectedValues(tagsInput, lead.tags || []);
 
 
                     if (organizationInput) {
@@ -823,6 +930,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 notes:
                     notesInput.value.trim(),
+
+                subject:
+                    subjectInput?.value.trim() || "",
+
+                needs:
+                    selectedValues(needsInput),
+
+                tags:
+                    selectedValues(tagsInput),
+
+                next_action:
+                    nextActionInput?.value.trim() || "",
             };
 
 
@@ -974,6 +1093,86 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (error) {
                 showError(
                     managementError,
+                    error.message
+                );
+            }
+        }
+    );
+
+
+    function renderHistory(rows) {
+        if (!historyList) {
+            return;
+        }
+
+        if (!rows.length) {
+            historyList.innerHTML =
+                '<div class="text-secondary text-center py-3">تاریخچه‌ای ثبت نشده است.</div>';
+            return;
+        }
+
+        historyList.innerHTML = rows.map((item) => `
+            <div class="border rounded p-3">
+                <div class="d-flex justify-content-between gap-3">
+                    <strong>${escapeHtml(item.action_type_display)}</strong>
+                    <span class="small text-secondary">${escapeHtml(formatDateTime(item.created_at))}</span>
+                </div>
+                ${item.description ? `<div class="mt-2">${escapeHtml(item.description)}</div>` : ""}
+                <div class="small text-secondary mt-2">
+                    ${item.result ? `نتیجه: ${escapeHtml(item.result)}` : ""}
+                    ${item.next_action ? ` · اقدام بعدی: ${escapeHtml(item.next_action)}` : ""}
+                    ${item.actor ? ` · کاربر: ${escapeHtml(item.actor.display_name)}` : ""}
+                </div>
+            </div>
+        `).join("");
+    }
+
+
+    async function openHistory(id) {
+        hideError(actionError);
+        const rows = await request(
+            `${apiUrl}${id}/history/`
+        );
+        if (historyLeadId) {
+            historyLeadId.value = id;
+        }
+        actionForm?.reset();
+        renderHistory(rows);
+        historyModal?.show();
+    }
+
+
+    actionForm?.addEventListener(
+        "submit",
+        async (event) => {
+            event.preventDefault();
+            hideError(actionError);
+
+            try {
+                const id = historyLeadId.value;
+                await request(
+                    `${apiUrl}${id}/actions/`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken(),
+                        },
+                        body: JSON.stringify({
+                            description:
+                                actionDescription.value.trim(),
+                            result:
+                                actionResult.value.trim(),
+                            next_action:
+                                actionNext.value.trim(),
+                        }),
+                    }
+                );
+
+                await openHistory(id);
+                await loadLeads();
+            } catch (error) {
+                showError(
+                    actionError,
                     error.message
                 );
             }

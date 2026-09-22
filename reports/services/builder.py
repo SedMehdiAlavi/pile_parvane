@@ -9,6 +9,7 @@ from core.jalali import format_jalali_date
 from django.db.models import Count
 
 from crm.models import (
+    FollowUp,
     Lead,
     Registration,
 )
@@ -313,44 +314,41 @@ def build_bale_report(
             report_date,
         )
 
-        leads = (
-            Lead.objects
+        follow_ups = (
+            FollowUp.objects
             .filter(
                 organization=organization,
-                next_follow_up_at__gte=start,
-                next_follow_up_at__lte=end,
-            )
-            .exclude(
-                status__in=[
-                    Lead.Status.CONVERTED,
-                    Lead.Status.LOST,
-                ]
+                status=FollowUp.Status.OPEN,
+                due_at__gte=start,
+                due_at__lte=end,
             )
             .select_related(
-                "assigned_to"
+                "assigned_to",
+                "lead",
+                "registration",
+                "parent",
+                "child",
             )
-            .order_by(
-                "next_follow_up_at"
-            )
+            .order_by("due_at", "id")
         )
 
-
-        for lead in leads:
-            owner = (
-                lead.assigned_to.get_full_name()
-                if lead.assigned_to
-                else "بدون مسئول"
-            )
+        for follow_up in follow_ups:
+            owner = "بدون مسئول"
+            if follow_up.assigned_to:
+                owner = (
+                    follow_up.assigned_to.get_full_name()
+                    or follow_up.assigned_to.username
+                )
+            target = follow_up.entity_label
 
             lines.append(
-                f"• {lead.full_name}"
+                f"• {follow_up.title}"
+                f" | {target}"
                 f" | {owner}"
-                f" | "
-                f"{_format_time(lead.next_follow_up_at, organization)}"
+                f" | {_format_time(follow_up.due_at, organization)}"
             )
 
-
-        if not leads.exists():
+        if not follow_ups.exists():
             lines.append(
                 "پیگیری‌ای برای این روز نیست."
             )
