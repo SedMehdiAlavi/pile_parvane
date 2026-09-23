@@ -78,6 +78,9 @@ class BaleTargetPermission(
 
         "destroy":
             "messaging.delete_baletarget",
+
+        "test":
+            "messaging.change_baletarget",
     }
 
     def has_permission(

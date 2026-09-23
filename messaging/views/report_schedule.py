@@ -35,6 +35,7 @@ class ReportScheduleViewSet(
         .select_related(
             "organization",
             "target",
+            "instructor",
             "created_by",
         )
         .order_by(

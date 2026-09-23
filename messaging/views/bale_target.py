@@ -1,4 +1,7 @@
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import (
     IsAuthenticated,
 )
@@ -13,6 +16,7 @@ from messaging.permissions import (
 from messaging.serializers import (
     BaleTargetSerializer,
 )
+from messaging.services import BaleError, send_bale_text
 
 
 class BaleTargetViewSet(
@@ -74,3 +78,16 @@ class BaleTargetViewSet(
             )
 
         return queryset
+    @action(detail=True, methods=["post"])
+    def test(self, request, pk=None):
+        target = self.get_object()
+        if not target.is_active:
+            raise ValidationError({"detail": "مقصد بله غیرفعال است."})
+        try:
+            parts = send_bale_text(
+                chat_id=target.chat_id,
+                text="✅ تست اتصال پیله پروانه به بله با موفقیت انجام شد.",
+            )
+        except BaleError as exc:
+            raise ValidationError({"bale": str(exc)}) from exc
+        return Response({"ok": True, "parts": parts})

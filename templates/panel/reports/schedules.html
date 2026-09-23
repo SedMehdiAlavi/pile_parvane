@@ -17,6 +17,7 @@
     "
 
     data-targets-url="{% url 'messaging:bale-target-list' %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
 >
 
 
@@ -212,7 +213,14 @@ id="schedule-report-type"
 
 </div>
 
-
+<div class="mb-3 d-none" id="schedule-instructor-wrapper">
+<label class="form-label">
+مربی
+</label>
+<select class="form-select" id="schedule-instructor">
+<option value="">انتخاب مربی</option>
+</select>
+</div>
 
 
 <div class="mb-3">
@@ -316,37 +324,37 @@ id="schedule-weekday"
 >
 
 
-<option value="0">
+<option value="5">
 شنبه
 </option>
 
 
-<option value="1">
+<option value="6">
 یکشنبه
 </option>
 
 
-<option value="2">
+<option value="0">
 دوشنبه
 </option>
 
 
-<option value="3">
+<option value="1">
 سه‌شنبه
 </option>
 
 
-<option value="4">
+<option value="2">
 چهارشنبه
 </option>
 
 
-<option value="5">
+<option value="3">
 پنجشنبه
 </option>
 
 
-<option value="6">
+<option value="4">
 جمعه
 </option>
 

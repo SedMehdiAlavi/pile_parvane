@@ -193,6 +193,8 @@ def reschedule_session(
         session.room_id
     )
 
+    old_room_title = session.room.title
+
     old_starts_at = (
         session.starts_at
     )
@@ -270,6 +272,13 @@ def reschedule_session(
             },
         )
 
+    from messaging.services.notifications import notify_session_rescheduled
+    notify_session_rescheduled(
+        session=session,
+        old_starts_at=old_starts_at,
+        old_room_title=old_room_title,
+    )
+
     return session
 
 
@@ -278,6 +287,7 @@ def cancel_session(*, session_id):
     session = (
         Session.objects
         .select_for_update()
+        .select_related("program", "program__organization", "room")
         .get(pk=session_id)
     )
 
@@ -292,6 +302,9 @@ def cancel_session(*, session_id):
     session.save(
         update_fields=["status", "updated_at"],
     )
+
+    from messaging.services.notifications import notify_session_cancelled
+    notify_session_cancelled(session=session)
 
     return session
 

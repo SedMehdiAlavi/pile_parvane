@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from core.models import BaseModel
 from django.db.models import F, Q
@@ -154,6 +154,29 @@ class Program(BaseModel):
         validators=[MinValueValidator(1)],
         verbose_name="ظرفیت",
         help_text="اگر خالی باشد، ظرفیت پیش‌فرض خدمت استفاده می‌شود.",
+    )
+
+    notify_schedule_changes = models.BooleanField(
+        default=False,
+        verbose_name="اعلان تغییر برنامه برای والدین",
+    )
+
+    reminder_enabled = models.BooleanField(
+        default=False,
+        verbose_name="یادآوری جلسه فعال باشد",
+    )
+
+    reminder_minutes_before = models.PositiveIntegerField(
+        default=240,
+        validators=[MinValueValidator(15), MaxValueValidator(10080)],
+        verbose_name="فاصله یادآوری تا جلسه (دقیقه)",
+    )
+
+    reminder_note = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="متن تکمیلی یادآوری",
     )
 
     status = models.CharField(

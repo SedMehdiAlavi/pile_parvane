@@ -588,6 +588,35 @@
                     </div>
 
 
+                    <div class="card bg-light border-0 mb-3">
+                        <div class="card-body">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="program-notify-schedule-changes">
+                                <label class="form-check-label" for="program-notify-schedule-changes">
+                                    تغییر زمان، لغو و جبرانی به والدین ثبت‌نام قطعی در بله اعلام شود
+                                </label>
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="program-reminder-enabled">
+                                <label class="form-check-label" for="program-reminder-enabled">
+                                    یادآوری جلسه برای والدین فعال باشد
+                                </label>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">فاصله یادآوری (دقیقه)</label>
+                                    <input type="number" min="15" max="10080" class="form-control" id="program-reminder-minutes" value="240">
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label">متن تکمیلی یادآوری</label>
+                                    <input type="text" maxlength="500" class="form-control" id="program-reminder-note" placeholder="مثلاً وسایل موردنیاز را همراه داشته باشید">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div
                         class="alert alert-warning d-none"
                         id="program-active-edit-notice"

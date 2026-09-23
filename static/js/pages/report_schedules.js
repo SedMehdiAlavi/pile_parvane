@@ -24,6 +24,8 @@ document.addEventListener(
         const targetsUrl =
             page.dataset.targetsUrl;
 
+        const instructorsUrl =
+            page.dataset.instructorsUrl;
 
 
         const csrf =
@@ -37,6 +39,7 @@ document.addEventListener(
 
         let targets = [];
 
+        let instructors = [];
 
 
         function escapeHtml(
@@ -216,6 +219,19 @@ document.addEventListener(
 
 
 
+        async function loadInstructors(){
+            if(!instructorsUrl){ return; }
+            const data = await api(`${instructorsUrl}?page_size=200`);
+            instructors = data.results || data;
+            const select = document.getElementById("schedule-instructor");
+            if(!select){ return; }
+            select.innerHTML = '<option value="">انتخاب مربی</option>';
+            instructors.forEach(item => {
+                select.innerHTML += `<option value="${item.id}">${escapeHtml(item.full_name || item.name || "")}</option>`;
+            });
+        }
+
+
         async function loadSchedules(){
 
             const data =
@@ -326,6 +342,10 @@ document.addEventListener(
                             ${escapeHtml(
                                 schedule.target_title
                             )}
+
+                            <br>
+                            اجرای بعدی:
+                            ${schedule.next_run_at ? new Date(schedule.next_run_at).toLocaleString("fa-IR") : "—"}
 
                         </div>
 
@@ -450,26 +470,11 @@ document.addEventListener(
 
 
                             ${
-                                item.status
-                                ===
-                                "success"
-
-                                ?
-
-                                `
-                                <span class="badge text-bg-success">
-                                    موفق
-                                </span>
-                                `
-
-                                :
-
-                                `
-                                <span class="badge text-bg-danger">
-                                    ناموفق
-                                </span>
-                                `
-
+                                item.status === "success"
+                                ? '<span class="badge text-bg-success">موفق</span>'
+                                : item.status === "pending"
+                                    ? '<span class="badge text-bg-warning">در حال ارسال</span>'
+                                    : '<span class="badge text-bg-danger">ناموفق</span>'
                             }
 
 
@@ -546,6 +551,11 @@ document.addEventListener(
                 ||
                 "";
 
+            const instructor = document.getElementById("schedule-instructor");
+            if(instructor){
+                instructor.value = schedule?.instructor || "";
+            }
+            toggleInstructor();
 
 
             document.getElementById(
@@ -571,7 +581,7 @@ document.addEventListener(
             ).value =
                 schedule?.weekday
                 ??
-                0;
+                5;
 
 
 
@@ -593,6 +603,10 @@ document.addEventListener(
                 :
                 true;
 
+            document.getElementById("weekday-wrapper")?.classList.toggle(
+                "d-none",
+                document.getElementById("schedule-frequency")?.value !== "weekly"
+            );
 
 
             const modal =
@@ -648,6 +662,14 @@ document.addEventListener(
 
 
 
+
+
+        function toggleInstructor(){
+            const isFreePerson = document.getElementById("schedule-report-type")?.value === "free_person";
+            document.getElementById("schedule-instructor-wrapper")?.classList.toggle("d-none", !isFreePerson);
+        }
+
+        document.getElementById("schedule-report-type")?.addEventListener("change", toggleInstructor);
 
 
         document
@@ -754,6 +776,11 @@ document.addEventListener(
                             "schedule-target"
                         ).value,
 
+                    instructor:
+                        document.getElementById("schedule-report-type").value === "free_person"
+                            ? (document.getElementById("schedule-instructor").value || null)
+                            : null,
+
 
                     frequency:
                         document.getElementById(
@@ -768,9 +795,9 @@ document.addEventListener(
 
 
                     weekday:
-                        document.getElementById(
-                            "schedule-weekday"
-                        ).value,
+                        document.getElementById("schedule-frequency").value === "weekly"
+                            ? Number(document.getElementById("schedule-weekday").value)
+                            : null,
 
 
                     shift:
@@ -943,6 +970,8 @@ document.addEventListener(
                 await Promise.all([
 
                     loadTargets(),
+
+                    loadInstructors(),
 
                     loadSchedules(),
 

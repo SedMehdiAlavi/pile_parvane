@@ -269,6 +269,12 @@ def dispatch_message(
     )
 
 
+    # Immediate/one-shot messages are idempotent: once sent, a repeated
+    # dispatcher call must not produce a fresh run key and deliver again.
+    if message.status == Message.Status.SENT:
+        return message
+
+
     now = timezone.now()
 
     current_run = (

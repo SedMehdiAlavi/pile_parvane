@@ -132,6 +132,8 @@ def cancel_session_for_makeup(
         .select_for_update()
         .select_related(
             "program",
+            "program__organization",
+            "room",
         )
         .get(pk=session.pk)
     )
@@ -198,6 +200,8 @@ def cancel_session_for_makeup(
         updated_at=timezone.now(),
     )
 
+    from messaging.services.notifications import notify_session_cancelled
+    notify_session_cancelled(session=session)
 
     return session
 
@@ -817,6 +821,8 @@ def create_makeup_session(
         ]
     )
 
+    from messaging.services.notifications import notify_makeup_scheduled
+    notify_makeup_scheduled(session=makeup)
 
     return makeup
 

@@ -7,6 +7,11 @@ class ReportDelivery(BaseModel):
 
     class Status(models.TextChoices):
 
+        PENDING = (
+            "pending",
+            "در حال ارسال",
+        )
+
         SUCCESS = (
             "success",
             "موفق",
@@ -57,6 +62,14 @@ class ReportDelivery(BaseModel):
     )
 
 
+    scheduled_for = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="نوبت زمان‌بندی‌شده",
+    )
+
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -97,6 +110,17 @@ class ReportDelivery(BaseModel):
 
         ordering = [
             "-created_at",
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["schedule", "scheduled_for"],
+                condition=models.Q(
+                    schedule__isnull=False,
+                    scheduled_for__isnull=False,
+                ),
+                name="unique_scheduled_report_delivery",
+            ),
         ]
 
         indexes = [

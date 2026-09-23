@@ -80,6 +80,16 @@ class ReportSchedule(BaseModel):
     )
 
 
+    instructor = models.ForeignKey(
+        "operations.Instructor",
+        related_name="report_schedules",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="مربی گزارش",
+    )
+
+
     frequency = models.CharField(
         max_length=20,
         choices=Frequency.choices,
@@ -111,6 +121,20 @@ class ReportSchedule(BaseModel):
         default=True,
         db_index=True,
         verbose_name="فعال",
+    )
+
+
+    next_run_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="اجرای بعدی",
+    )
+
+    last_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="آخرین ارسال",
     )
 
 

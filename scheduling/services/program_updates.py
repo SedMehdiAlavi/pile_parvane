@@ -341,9 +341,14 @@ def update_active_program(*, program_id, validated_data, actor):
 
     program.save(update_fields=["end_date", "session_count", "updated_at"])
 
-    return {
+    result = {
         "program": program,
         "updated_session_count": len(updated_sessions),
         "created_session_count": len(created_sessions),
         "cancelled_session_count": len(cancelled_sessions),
     }
+
+    from messaging.services.notifications import notify_program_schedule_updated
+    notify_program_schedule_updated(program=program, result=result)
+
+    return result

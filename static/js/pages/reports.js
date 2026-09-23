@@ -429,6 +429,14 @@ document.addEventListener(
                                     ویرایش
                                 </button>
 
+                                <button
+                                    class="btn btn-sm btn-outline-success test-target"
+                                    data-id="${target.id}"
+                                    ${target.is_active ? "" : "disabled"}
+                                >
+                                    تست بله
+                                </button>
+
                             </td>
 
                         </tr>
@@ -548,6 +556,59 @@ document.addEventListener(
 
 
 
+
+
+        function reportText(){
+            return document.getElementById("report-preview-text")?.value?.trim() || "";
+        }
+
+        function downloadReportImage(){
+            const text = reportText();
+            if(!text){ throw new Error("ابتدا پیش‌نمایش گزارش را بسازید."); }
+            const lines = text.split(/\r?\n/);
+            const width = 1400;
+            const padding = 90;
+            const lineHeight = 52;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = Math.max(500, padding * 2 + lines.length * lineHeight);
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#111111";
+            ctx.font = "32px sans-serif";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "top";
+            ctx.direction = "rtl";
+            lines.forEach((line, index) => {
+                ctx.fillText(line || " ", width - padding, padding + index * lineHeight, width - padding * 2);
+            });
+            canvas.toBlob(blob => {
+                if(!blob){ return; }
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = `pile-parvaneh-report-${document.getElementById("report-date")?.value || "report"}.png`;
+                anchor.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }, "image/png");
+        }
+
+        function printReportPdf(){
+            const text = reportText();
+            if(!text){ throw new Error("ابتدا پیش‌نمایش گزارش را بسازید."); }
+            const popup = window.open("", "_blank");
+            if(!popup){ throw new Error("مرورگر پنجره چاپ را مسدود کرده است."); }
+            popup.opener = null;
+            const safe = text
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+            popup.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش پیله پروانه</title><style>@page{size:A4;margin:16mm}body{font-family:Tahoma,Arial,sans-serif;direction:rtl;white-space:pre-wrap;line-height:1.9;font-size:13pt;color:#111}h1{font-size:16pt}</style></head><body>${safe}</body></html>`);
+            popup.document.close();
+            popup.focus();
+            setTimeout(() => popup.print(), 150);
+        }
 
 
         async function preview(){
@@ -719,6 +780,15 @@ document.addEventListener(
 
 
 
+
+
+        document.getElementById("report-image-button")?.addEventListener("click", () => {
+            try { downloadReportImage(); } catch(e) { showError(e.message); }
+        });
+
+        document.getElementById("report-pdf-button")?.addEventListener("click", () => {
+            try { printReportPdf(); } catch(e) { showError(e.message); }
+        });
 
 
         document
@@ -961,6 +1031,22 @@ document.addEventListener(
         ?.addEventListener(
             "click",
             async event => {
+
+                const testButton = event.target.closest(".test-target");
+                if(testButton){
+                    try {
+                        await api(`${urls.targets}${testButton.dataset.id}/test/`, {
+                            method: "POST",
+                            body: JSON.stringify({}),
+                        });
+                        const success = document.getElementById("report-send-success");
+                        if(success){
+                            success.textContent = "پیام تست بله با موفقیت ارسال شد.";
+                            success.classList.remove("d-none");
+                        }
+                    } catch(e) { showError(e.message); }
+                    return;
+                }
 
                 const button =
                     event.target.closest(

@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from organizations.models import Organization
+from operations.models import Instructor
+from messaging.services.report_schedule import next_report_run
 
 from messaging.models import (
     BaleTarget,
@@ -33,6 +35,12 @@ class ReportScheduleSerializer(
         required=False,
     )
 
+    instructor = serializers.PrimaryKeyRelatedField(
+        queryset=Instructor.objects.filter(is_active=True),
+        required=False,
+        allow_null=True,
+    )
+
 
     class Meta:
 
@@ -47,11 +55,14 @@ class ReportScheduleSerializer(
             "report_type",
             "target",
             "target_title",
+            "instructor",
             "frequency",
             "send_time",
             "weekday",
             "shift",
             "is_active",
+            "next_run_at",
+            "last_sent_at",
             "created_by",
             "created_at",
             "updated_at",
@@ -61,6 +72,8 @@ class ReportScheduleSerializer(
             "id",
             "organization",
             "created_by",
+            "next_run_at",
+            "last_sent_at",
             "created_at",
             "updated_at",
         )
@@ -121,27 +134,6 @@ class ReportScheduleSerializer(
 
 
 
-        # بررسی ارسال هفتگی
-        if (
-            attrs.get(
-                "frequency"
-            )
-            ==
-            ReportSchedule.Frequency.WEEKLY
-            and
-            attrs.get(
-                "weekday"
-            )
-            is None
-        ):
-
-            raise serializers.ValidationError({
-                "weekday":
-                    "برای ارسال هفتگی روز الزامی است."
-            })
-
-
-
         # کاربر غیر سوپرادمین اجازه انتخاب مجموعه ندارد
         if (
             not user.is_superuser
@@ -155,7 +147,67 @@ class ReportScheduleSerializer(
                     "اجازه انتخاب مجموعه را ندارید."
             })
 
+        organization = attrs.get(
+            "organization",
+            getattr(self.instance, "organization", None),
+        )
+        if organization is None and not user.is_superuser:
+            organization = user.organization
+        target = attrs.get(
+            "target",
+            getattr(self.instance, "target", None),
+        )
+        if target and organization and target.organization_id != organization.id:
+            raise serializers.ValidationError({
+                "target": "مقصد بله باید متعلق به همین مجموعه باشد."
+            })
 
+        instructor = attrs.get(
+            "instructor",
+            getattr(self.instance, "instructor", None),
+        )
+        report_type = attrs.get(
+            "report_type",
+            getattr(self.instance, "report_type", None),
+        )
+
+        if report_type == ReportSchedule.ReportType.FREE_PERSON and instructor is None:
+            raise serializers.ValidationError({
+                "instructor": "برای گزارش تایم خالی مربی، انتخاب مربی الزامی است."
+            })
+
+        if report_type != ReportSchedule.ReportType.FREE_PERSON:
+            attrs["instructor"] = None
+
+        if instructor and organization:
+            active_membership = instructor.organization_memberships.filter(
+                organization=organization,
+                is_active=True,
+            ).exists()
+            if not active_membership:
+                raise serializers.ValidationError({
+                    "instructor": "مربی باید همکاری فعال با همین مجموعه داشته باشد."
+                })
+
+        frequency = attrs.get(
+            "frequency",
+            getattr(self.instance, "frequency", ReportSchedule.Frequency.DAILY),
+        )
+        weekday = attrs.get(
+            "weekday",
+            getattr(self.instance, "weekday", None),
+        )
+        if frequency == ReportSchedule.Frequency.WEEKLY:
+            if weekday is None:
+                raise serializers.ValidationError({
+                    "weekday": "برای ارسال هفتگی روز الزامی است."
+                })
+            if weekday not in range(7):
+                raise serializers.ValidationError({
+                    "weekday": "روز هفته نامعتبر است."
+                })
+        else:
+            attrs["weekday"] = None
 
         return attrs
 
@@ -188,9 +240,23 @@ class ReportScheduleSerializer(
         ] = user
 
 
-        return super().create(
+        instance = super().create(
             validated_data
         )
+        if instance.is_active:
+            instance.next_run_at = next_report_run(instance)
+            instance.save(update_fields=["next_run_at", "updated_at"])
+        return instance
+
+    def update(self, instance, validated_data):
+        instance = super().update(instance, validated_data)
+        instance.next_run_at = (
+            next_report_run(instance)
+            if instance.is_active
+            else None
+        )
+        instance.save(update_fields=["next_run_at", "updated_at"])
+        return instance
 
 
 
@@ -213,6 +279,7 @@ class ReportDeliverySerializer(
             "target_title",
             "report_type",
             "report_date",
+            "scheduled_for",
             "status",
             "message",
             "error",

@@ -175,6 +175,26 @@ document.addEventListener(
                 "program-capacity"
             );
 
+        const notifyScheduleChangesInput =
+            document.getElementById(
+                "program-notify-schedule-changes"
+            );
+
+        const reminderEnabledInput =
+            document.getElementById(
+                "program-reminder-enabled"
+            );
+
+        const reminderMinutesInput =
+            document.getElementById(
+                "program-reminder-minutes"
+            );
+
+        const reminderNoteInput =
+            document.getElementById(
+                "program-reminder-note"
+            );
+
         const weekdaysWrapper =
             document.getElementById(
                 "program-weekdays-wrapper"
@@ -1244,6 +1264,23 @@ document.addEventListener(
                         program.capacity
                         ?? "";
 
+                    if (notifyScheduleChangesInput) {
+                        notifyScheduleChangesInput.checked =
+                            program.notify_schedule_changes === true;
+                    }
+                    if (reminderEnabledInput) {
+                        reminderEnabledInput.checked =
+                            program.reminder_enabled === true;
+                    }
+                    if (reminderMinutesInput) {
+                        reminderMinutesInput.value =
+                            program.reminder_minutes_before || 240;
+                    }
+                    if (reminderNoteInput) {
+                        reminderNoteInput.value =
+                            program.reminder_note || "";
+                    }
+
 
                     let weekdays =
                         Array.isArray(
@@ -1439,6 +1476,18 @@ document.addEventListener(
                                 capacityInput.value
                             )
                             : null,
+
+                    notify_schedule_changes:
+                        notifyScheduleChangesInput?.checked === true,
+
+                    reminder_enabled:
+                        reminderEnabledInput?.checked === true,
+
+                    reminder_minutes_before:
+                        Number(reminderMinutesInput?.value || 240),
+
+                    reminder_note:
+                        reminderNoteInput?.value?.trim() || "",
                 };
 
 

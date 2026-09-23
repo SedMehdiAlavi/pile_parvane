@@ -6,6 +6,8 @@ from django.utils import timezone
 from messaging.models import Message
 from messaging.services import (
     dispatch_message,
+    process_followup_reminders,
+    process_session_reminders,
 )
 
 
@@ -54,3 +56,16 @@ class Command(BaseCommand):
                         f"Message {message_id}: {exc}"
                     )
                 )
+
+        try:
+            followups = process_followup_reminders(now=now)
+            sessions = process_session_reminders(now=now)
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Reminders: followups={followups}, sessions={sessions}"
+                )
+            )
+        except Exception as exc:
+            self.stderr.write(
+                self.style.ERROR(f"Reminders: {exc}")
+            )
