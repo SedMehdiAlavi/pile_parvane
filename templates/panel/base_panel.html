@@ -7,6 +7,39 @@
 {% endblock %}
 
 
+{% block theme_bootstrap %}
+    <script>
+        (function () {
+            var theme = "light";
+
+            try {
+                var saved =
+                    localStorage.getItem("pileParvanehTheme")
+                    || localStorage.getItem("pileSchedulerTheme");
+
+                if (saved === "dark") {
+                    theme = "dark";
+                }
+            } catch (error) {
+                theme = "light";
+            }
+
+            document.documentElement.setAttribute(
+                "data-bs-theme",
+                theme
+            );
+
+            document.documentElement.setAttribute(
+                "data-app-theme",
+                theme
+            );
+
+            document.documentElement.style.colorScheme = theme;
+        }());
+    </script>
+{% endblock %}
+
+
 {% block extra_css %}
 
     <link
@@ -32,7 +65,7 @@
 
             <a
                 href="{% url 'core:dashboard' %}"
-                class="text-decoration-none text-dark"
+                class="panel-brand-link text-decoration-none"
             >
                 پیله پروانه
             </a>
@@ -327,22 +360,52 @@
             </div>
 
 
-            <form
-                method="post"
-                action="{% url 'core:logout' %}"
-                class="mb-0"
-            >
-
-                {% csrf_token %}
+            <div class="panel-header-actions">
 
                 <button
-                    type="submit"
-                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary panel-search-button"
+                    id="global-search-button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#global-search-modal"
+                    title="جست‌وجوی سراسری (Ctrl+K)"
+                    aria-label="جست‌وجوی سراسری"
                 >
-                    خروج
+                    <span aria-hidden="true">⌕</span>
+                    <span class="d-none d-md-inline">جست‌وجو</span>
+                    <kbd class="panel-shortcut d-none d-xl-inline">Ctrl K</kbd>
                 </button>
 
-            </form>
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary panel-theme-button"
+                    id="theme-toggle"
+                    title="حالت تاریک"
+                    aria-label="تغییر پوسته"
+                    aria-pressed="false"
+                >
+                    <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+                    <span class="d-none d-md-inline" id="theme-toggle-label">تاریک</span>
+                </button>
+
+                <form
+                    method="post"
+                    action="{% url 'core:logout' %}"
+                    class="mb-0"
+                >
+
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-danger"
+                    >
+                        خروج
+                    </button>
+
+                </form>
+
+            </div>
 
         </header>
 
@@ -355,6 +418,103 @@
 
     </div>
 
+</div>
+
+<div
+    class="modal fade"
+    id="global-search-modal"
+    tabindex="-1"
+    aria-labelledby="global-search-title"
+    aria-hidden="true"
+    data-search-url="{% url 'core-api:global-search' %}"
+>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content global-search-modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2
+                        class="modal-title fs-5"
+                        id="global-search-title"
+                    >
+                        جست‌وجوی سراسری
+                    </h2>
+                    <div class="small text-secondary mt-1">
+                        کودک، والد، مربی، کاربر، لید، ثبت‌نام، خدمت یا برنامه
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="بستن"
+                ></button>
+            </div>
+
+            <div class="modal-body">
+                <label
+                    class="visually-hidden"
+                    for="global-search-input"
+                >
+                    عبارت جست‌وجو
+                </label>
+
+                <div class="global-search-input-wrap">
+                    <span class="global-search-input-icon" aria-hidden="true">⌕</span>
+                    <input
+                        type="search"
+                        class="form-control form-control-lg"
+                        id="global-search-input"
+                        maxlength="100"
+                        autocomplete="off"
+                        placeholder="نام، شماره، کد ثبت‌نام یا عنوان را بنویسید..."
+                    >
+                    <div
+                        class="spinner-border spinner-border-sm text-secondary d-none"
+                        id="global-search-spinner"
+                        role="status"
+                        aria-label="در حال جست‌وجو"
+                    ></div>
+                </div>
+
+                <div
+                    class="global-search-filters"
+                    id="global-search-filters"
+                    role="group"
+                    aria-label="فیلتر جست‌وجو"
+                >
+                    <button type="button" class="btn btn-sm btn-primary active" data-search-category="all">همه</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="people">افراد</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="crm">لید و ثبت‌نام</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="services">خدمات</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="calendar">تقویم</button>
+                </div>
+
+                <div
+                    class="global-search-results"
+                    id="global-search-results"
+                    role="listbox"
+                    aria-label="نتایج جست‌وجو"
+                    aria-live="polite"
+                >
+                    <div class="global-search-empty">
+                        برای جست‌وجو نام، شماره یا عنوانی وارد کنید.
+                    </div>
+                </div>
+
+                <div
+                    class="alert alert-danger d-none mt-3 mb-0"
+                    id="global-search-error"
+                    role="alert"
+                ></div>
+            </div>
+
+            <div class="modal-footer global-search-footer">
+                <span><kbd>↑</kbd><kbd>↓</kbd> انتخاب</span>
+                <span><kbd>Enter</kbd> رفتن به نتیجه</span>
+                <span><kbd>Esc</kbd> بستن</span>
+            </div>
+        </div>
+    </div>
 </div>
 
 {% endblock %}

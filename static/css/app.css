@@ -187,3 +187,24 @@ textarea {
         padding: 3rem 0;
     }
 }
+
+/* =========================
+   Application Theme
+========================= */
+
+[data-bs-theme="dark"] {
+    --app-bg: #0f172a;
+    --app-border: #334155;
+    --app-text: #e5e7eb;
+    --app-muted: #94a3b8;
+}
+
+[data-bs-theme="dark"] .public-hero-card,
+[data-bs-theme="dark"] .public-info-card {
+    background: var(--bs-body-bg);
+    border-color: var(--app-border);
+}
+
+[data-bs-theme="dark"] .public-feature {
+    background: rgba(255, 255, 255, 0.045);
+}
