@@ -1,5 +1,6 @@
 from django.urls import path
 from core.views import *
+from core.health_views import HealthCheckView
 
 from core.public_registration_views import (
     PublicReceiptUploadView,
@@ -12,6 +13,7 @@ app_name = "core"
 
 
 urlpatterns = [
+    path("health/", HealthCheckView.as_view(), name="health"),
     path("", HomeView.as_view(), name="home"),
 
     path(
@@ -32,6 +34,12 @@ urlpatterns = [
         name="dashboard",
     ),
     
+    path(
+        "panel/program-types/",
+        ProgramTypesPageView.as_view(),
+        name="program-types",
+    ),
+
     path(
         "panel/services/",
         ServicesPageView.as_view(),

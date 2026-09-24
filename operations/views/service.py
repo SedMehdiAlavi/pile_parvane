@@ -7,6 +7,7 @@ from core.api import OrganizationScopedQuerysetMixin
 from operations.models import Service
 from operations.permissions import ServicePermission
 from operations.serializers import ServiceSerializer
+from operations.services.service_lifecycle import deactivate_service
 
 
 class ServiceViewSet(
@@ -78,13 +79,26 @@ class ServiceViewSet(
     def deactivate(self, request, pk=None):
         service = self.get_object()
 
-        if service.is_active:
-            service.is_active = False
-            service.save(
-                update_fields=["is_active", "updated_at"],
+        if not service.is_active:
+            return Response(
+                {
+                    "service": self.get_serializer(service).data,
+                    "cancelled_program_count": 0,
+                    "cancelled_session_count": 0,
+                },
+                status=status.HTTP_200_OK,
             )
 
+        result = deactivate_service(
+            service=service,
+            actor=request.user,
+        )
+
         return Response(
-            self.get_serializer(service).data,
+            {
+                "service": self.get_serializer(result["service"]).data,
+                "cancelled_program_count": result["cancelled_program_count"],
+                "cancelled_session_count": result["cancelled_session_count"],
+            },
             status=status.HTTP_200_OK,
         )

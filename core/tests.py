@@ -163,3 +163,10 @@ class GlobalSearchAPITests(TestCase):
                 if item["type"] == "parent"
             ],
         )
+
+
+class HealthCheckTests(TestCase):
+    def test_health_check_reports_database_ready(self):
+        response = self.client.get(reverse("core:health"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})

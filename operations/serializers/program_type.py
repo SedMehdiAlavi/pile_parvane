@@ -78,6 +78,8 @@ class ProgramTypeSerializer(
             "updated_at",
         )
 
+        validators = []
+
     def validate(self, attrs):
         actor = self.context[
             "request"

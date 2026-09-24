@@ -95,6 +95,9 @@ class ServiceSerializer(serializers.ModelSerializer):
         read_only=True,
     )
 
+    active_program_count = serializers.SerializerMethodField()
+    future_session_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Service
         fields = (
@@ -113,6 +116,8 @@ class ServiceSerializer(serializers.ModelSerializer):
             "room_ids",
             "schedules",
             "shift_count",
+            "active_program_count",
+            "future_session_count",
             "is_active",
             "registration_open",
             "created_at",
@@ -124,6 +129,21 @@ class ServiceSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+    def get_active_program_count(self, obj):
+        from scheduling.models import Program
+        return obj.programs.exclude(
+            status__in=[Program.Status.COMPLETED, Program.Status.CANCELLED]
+        ).count()
+
+    def get_future_session_count(self, obj):
+        from django.utils import timezone
+        from scheduling.models import Session
+        return Session.objects.filter(
+            program__service=obj,
+            status=Session.Status.SCHEDULED,
+            starts_at__gte=timezone.now(),
+        ).count()
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

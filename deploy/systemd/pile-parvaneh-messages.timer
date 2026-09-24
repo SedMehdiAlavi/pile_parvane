@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Pile Parvaneh scheduled messages every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+AccuracySec=5s
+Unit=pile-parvaneh-messages.service
+
+[Install]
+WantedBy=timers.target

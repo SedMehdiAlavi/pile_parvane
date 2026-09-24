@@ -1,0 +1,11 @@
+[Unit]
+Description=Pile Parvaneh scheduled messages and reminders
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/pile-parvaneh/app
+EnvironmentFile=/srv/pile-parvaneh/.env
+ExecStart=/srv/pile-parvaneh/venv/bin/python manage.py process_scheduled_messages

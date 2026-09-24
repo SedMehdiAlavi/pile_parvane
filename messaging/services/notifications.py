@@ -117,6 +117,21 @@ def notify_makeup_scheduled(*, session):
     )
 
 
+def notify_program_cancelled(*, program, reason=""):
+    if not program.notify_schedule_changes:
+        return None
+    body = f"برنامه «{program.title}» لغو شد."
+    reason = (reason or "").strip()
+    if reason:
+        body += f"\nدلیل: {reason}"
+    return _program_parent_message(
+        program=program,
+        event_key=f"program:{program.id}:cancelled:{program.updated_at.isoformat() if program.updated_at else 'now'}",
+        title="لغو برنامه",
+        body=body,
+    )
+
+
 def notify_program_schedule_updated(*, program, result):
     if not program.notify_schedule_changes:
         return None

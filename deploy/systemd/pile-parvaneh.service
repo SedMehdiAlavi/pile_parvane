@@ -1,0 +1,21 @@
+[Unit]
+Description=Pile Parvaneh Gunicorn
+After=network.target postgresql.service
+
+[Service]
+Type=notify
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/pile-parvaneh/app
+EnvironmentFile=/srv/pile-parvaneh/.env
+ExecStart=/srv/pile-parvaneh/venv/bin/gunicorn src.wsgi:application --workers 3 --bind unix:/run/pile-parvaneh/gunicorn.sock --access-logfile - --error-logfile - --timeout 60
+RuntimeDirectory=pile-parvaneh
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectSystem=full
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

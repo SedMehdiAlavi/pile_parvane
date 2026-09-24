@@ -11,6 +11,7 @@
     id="services-page"
     data-api-url="{% url 'operations:service-list' %}"
     data-rooms-url="{% url 'operations:room-list' %}"
+    data-program-types-url="{% url 'operations:program-type-list' %}"
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
     {% endif %}
@@ -65,6 +66,7 @@
                             <th>مجموعه</th>
                         {% endif %}
                         <th>عنوان</th>
+                        <th>نوع برنامه</th>
                         <th>بازه سنی</th>
                         <th>شهریه</th>
                         <th>ظرفیت</th>
@@ -110,6 +112,13 @@
                             ></select>
                         </div>
                     {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">نوع برنامه پیش‌فرض</label>
+                        <select class="form-select" id="service-program-type">
+                            <option value="">بدون نوع پیش‌فرض</option>
+                        </select>
+                    </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-lg-8">
