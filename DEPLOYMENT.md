@@ -14,3 +14,13 @@
 8. Schedule `deploy/scripts/backup.sh` daily and test restoring both the PostgreSQL dump and media archive.
 
 The production settings refuse to start without `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and PostgreSQL configuration when `DJANGO_ENV=production`.
+
+## Docker Compose
+
+برای اجرای یک‌دست و بدون نصب مستقیم PostgreSQL/Gunicorn روی میزبان، فایل‌های Docker پروژه نیز آماده هستند. راهنمای `DOCKER.md` را ببینید. اجرای محلی کامل با یک فرمان انجام می‌شود:
+
+```bash
+docker compose up -d --build
+```
+
+در این حالت `migrate`، `sync_roles` و `collectstatic` داخل کانتینر اجرا می‌شوند و static/media/database روی Docker named volume قرار می‌گیرند.

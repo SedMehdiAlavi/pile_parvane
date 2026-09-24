@@ -1,0 +1,120 @@
+name: pile-parvaneh
+
+x-app-environment: &app-environment
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  DJANGO_STATIC_ROOT: /app/staticfiles
+  DJANGO_MEDIA_ROOT: /app/media
+  DJANGO_ENV: ${DOCKER_DJANGO_ENV:-development}
+  DJANGO_DEBUG: ${DOCKER_DJANGO_DEBUG:-1}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1},localhost,127.0.0.1
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-},http://localhost:${APP_PORT:-8000},http://127.0.0.1:${APP_PORT:-8000}
+  DJANGO_CORS_ALLOWED_ORIGINS: ${DJANGO_CORS_ALLOWED_ORIGINS:-},http://localhost:${APP_PORT:-8000},http://127.0.0.1:${APP_PORT:-8000}
+  DJANGO_BEHIND_HTTPS_PROXY: ${DOCKER_BEHIND_HTTPS_PROXY:-0}
+  DJANGO_SECURE_SSL_REDIRECT: ${DOCKER_SECURE_SSL_REDIRECT:-0}
+  DJANGO_SESSION_COOKIE_SECURE: ${DOCKER_SESSION_COOKIE_SECURE:-0}
+  DJANGO_CSRF_COOKIE_SECURE: ${DOCKER_CSRF_COOKIE_SECURE:-0}
+  DJANGO_SECURE_HSTS_SECONDS: ${DOCKER_SECURE_HSTS_SECONDS:-0}
+
+x-app-base: &app-base
+  build:
+    context: .
+  env_file:
+    - .env
+  volumes:
+    - static_data:/app/staticfiles
+    - media_data:/app/media
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pile_parvaneh}
+      POSTGRES_USER: ${POSTGRES_USER:-pile_parvaneh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pile_parvaneh-local-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    <<: *app-base
+    environment:
+      <<: *app-environment
+      RUN_STARTUP_TASKS: "1"
+    command:
+      - gunicorn
+      - src.wsgi:application
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - ${GUNICORN_WORKERS:-3}
+      - --timeout
+      - ${GUNICORN_TIMEOUT:-60}
+      - --access-logfile
+      - "-"
+      - --error-logfile
+      - "-"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  scheduler-messages:
+    <<: *app-base
+    environment:
+      <<: *app-environment
+      RUN_STARTUP_TASKS: "0"
+      SCHEDULER_INTERVAL_SECONDS: ${MESSAGING_POLL_SECONDS:-60}
+    command: ["/app/deploy/docker/run-scheduler.sh", "process_scheduled_messages"]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  scheduler-reports:
+    <<: *app-base
+    environment:
+      <<: *app-environment
+      RUN_STARTUP_TASKS: "0"
+      SCHEDULER_INTERVAL_SECONDS: ${REPORT_POLL_SECONDS:-60}
+    command: ["/app/deploy/docker/run-scheduler.sh", "send_scheduled_reports"]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - ./deploy/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_data:/var/www/static:ro
+      - media_data:/var/www/media:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  static_data:
+  media_data:
