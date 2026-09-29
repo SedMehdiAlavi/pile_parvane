@@ -47,6 +47,67 @@ body {
 
 
 /* =========================
+   Modal Scrolling
+========================= */
+
+/*
+ * Keep every panel modal inside the viewport and make its body the
+ * dedicated scroll area. Many of the forms wrap header/body/footer in a
+ * <form>, so both modal-content and that wrapper need a bounded flex
+ * layout for overflow scrolling to work consistently.
+ */
+.modal-dialog .modal-content {
+    max-height: calc(
+        100vh - var(--bs-modal-margin, 0.5rem) - var(--bs-modal-margin, 0.5rem)
+    );
+    max-height: calc(
+        100dvh - var(--bs-modal-margin, 0.5rem) - var(--bs-modal-margin, 0.5rem)
+    );
+    overflow: hidden;
+}
+
+.modal-dialog .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: inherit;
+}
+
+.modal-dialog .modal-header,
+.modal-dialog .modal-footer {
+    flex: 0 0 auto;
+}
+
+.modal-dialog .modal-body {
+    min-height: 0;
+    overflow-y: scroll;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: auto;
+    scrollbar-color: var(--panel-muted) var(--panel-surface-muted);
+}
+
+.modal-dialog .modal-body::-webkit-scrollbar {
+    width: 0.7rem;
+}
+
+.modal-dialog .modal-body::-webkit-scrollbar-track {
+    background: var(--panel-surface-muted);
+    border-radius: 999px;
+}
+
+.modal-dialog .modal-body::-webkit-scrollbar-thumb {
+    background: var(--panel-muted);
+    border: 2px solid var(--panel-surface-muted);
+    border-radius: 999px;
+}
+
+.modal-dialog .modal-body::-webkit-scrollbar-thumb:hover {
+    background: var(--panel-strong);
+}
+
+
+/* =========================
    Panel Layout
 ========================= */
 
