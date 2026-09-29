@@ -61,6 +61,16 @@ document.addEventListener(
         let programStatus = "draft";
         let temporaryAssignmentId = 0;
 
+        const WEEKDAYS = [
+            [5, "شنبه"],
+            [6, "یکشنبه"],
+            [0, "دوشنبه"],
+            [1, "سه‌شنبه"],
+            [2, "چهارشنبه"],
+            [3, "پنجشنبه"],
+            [4, "جمعه"],
+        ];
+
 
         const tableBody =
             document.getElementById(
@@ -139,11 +149,6 @@ document.addEventListener(
                 "program-room"
             );
 
-        const serviceScheduleInput =
-            document.getElementById(
-                "program-service-schedule"
-            );
-
         const activeEditNotice =
             document.getElementById(
                 "program-active-edit-notice"
@@ -164,11 +169,6 @@ document.addEventListener(
                 "program-repeat-mode-wrapper"
             );
 
-        const sessionNameInput =
-            document.getElementById(
-                "program-session-name"
-            );
-
         const sessionCountInput =
             document.getElementById(
                 "program-session-count"
@@ -182,16 +182,6 @@ document.addEventListener(
         const startDateInput =
             document.getElementById(
                 "program-start-date"
-            );
-
-        const startTimeInput =
-            document.getElementById(
-                "program-start-time"
-            );
-
-        const durationInput =
-            document.getElementById(
-                "program-duration"
             );
 
         const capacityInput =
@@ -219,9 +209,14 @@ document.addEventListener(
                 "program-reminder-note"
             );
 
-        const weekdaysWrapper =
+        const schedulesContainer =
             document.getElementById(
-                "program-weekdays-wrapper"
+                "program-schedules"
+            );
+
+        const addScheduleButton =
+            document.getElementById(
+                "add-program-schedule"
             );
 
         const formError =
@@ -317,6 +312,13 @@ document.addEventListener(
                 value ?? "";
 
             return div.innerHTML;
+        }
+
+
+        function escapeAttribute(value) {
+            return escapeHtml(value)
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
         }
 
 
@@ -1212,12 +1214,10 @@ document.addEventListener(
                             )}
 
                             ${
-                                program.session_name
+                                (program.schedules || []).length
                                     ? `
                                         <div class="small text-secondary">
-                                            ${escapeHtml(
-                                                program.session_name
-                                            )}
+                                            ${(program.schedules || []).length.toLocaleString("fa-IR")} سانس
                                         </div>
                                     `
                                     : ""
@@ -1318,20 +1318,9 @@ document.addEventListener(
                 activeEditNotice.classList.add("d-none");
             }
 
-            if (serviceScheduleInput) {
-                serviceScheduleInput.innerHTML = `
-                    <option value="">ورود دستی</option>
-                `;
+            if (schedulesContainer) {
+                schedulesContainer.innerHTML = "";
             }
-
-            document.querySelectorAll(
-                ".program-weekday"
-            ).forEach(
-                checkbox => {
-                    checkbox.checked =
-                        false;
-                }
-            );
 
 
             if (
@@ -1368,10 +1357,7 @@ document.addEventListener(
             repeatModeInput.required =
                 !isOneTime;
 
-            weekdaysWrapper.classList.toggle(
-                "d-none",
-                isOneTime
-            );
+            updateScheduleRowWeekdayVisibility();
 
             if (isOneTime) {
                 repeatModeInput.value = "";
@@ -1379,14 +1365,7 @@ document.addEventListener(
                     "d-none"
                 );
                 sessionCountInput.required = false;
-                sessionCountInput.value = "1";
-
-                document.querySelectorAll(
-                    ".program-weekday"
-                ).forEach(checkbox => {
-                    checkbox.checked = false;
-                });
-
+                sessionCountInput.value = "";
                 return;
             }
 
@@ -1428,25 +1407,215 @@ document.addEventListener(
                 sessionCountInput.value =
                     "";
             }
-
-
-            weekdaysWrapper.classList.remove(
-                "d-none"
-            );
         }
 
 
-        function getSelectedWeekdays() {
-            return Array.from(
-                document.querySelectorAll(
-                    ".program-weekday:checked"
-                )
-            ).map(
-                checkbox =>
-                    Number(
-                        checkbox.value
-                    )
+        function scheduleWeekdayHtml(selected = []) {
+            const selectedSet = new Set((selected || []).map(Number));
+            return WEEKDAYS.map(([value, label]) => `
+                <label class="d-flex align-items-center gap-1 small">
+                    <input
+                        type="checkbox"
+                        class="form-check-input program-schedule-weekday mt-0"
+                        value="${value}"
+                        ${selectedSet.has(value) ? "checked" : ""}
+                    >
+                    ${label}
+                </label>
+            `).join("");
+        }
+
+
+        function refreshScheduleLabels() {
+            schedulesContainer?.querySelectorAll(
+                ".program-schedule-row"
+            ).forEach((row, index) => {
+                const label = row.querySelector(
+                    ".program-schedule-row-label"
+                );
+                if (label) {
+                    label.textContent = `سانس ${index + 1}`;
+                }
+            });
+        }
+
+
+        function updateScheduleRowWeekdayVisibility() {
+            const isOneTime = scheduleTypeInput.value === "one_time";
+            schedulesContainer?.querySelectorAll(
+                ".program-schedule-weekdays"
+            ).forEach(wrapper => {
+                wrapper.classList.toggle("d-none", isOneTime);
+            });
+        }
+
+
+        function addProgramScheduleRow(schedule = {}) {
+            if (!schedulesContainer) {
+                return;
+            }
+
+            const row = document.createElement("div");
+            row.className = "card program-schedule-row";
+            row.innerHTML = `
+                <div class="card-body py-3">
+                    <input
+                        type="hidden"
+                        class="program-schedule-id"
+                        value="${schedule.id || ""}"
+                    >
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <strong class="program-schedule-row-label">سانس</strong>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger remove-program-schedule"
+                        >
+                            حذف سانس
+                        </button>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-lg-4">
+                            <label class="form-label">نام سانس</label>
+                            <input
+                                type="text"
+                                class="form-control program-schedule-title"
+                                maxlength="100"
+                                placeholder="مثلاً سانس اول"
+                                value="${escapeAttribute(schedule.title || "")}"
+                            >
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label">ساعت شروع</label>
+                            <input
+                                type="time"
+                                class="form-control program-schedule-time"
+                                value="${escapeAttribute((schedule.start_time || "17:00").slice(0, 5))}"
+                                required
+                            >
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label">مدت جلسه (دقیقه)</label>
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control program-schedule-duration"
+                                value="${Number(schedule.duration_minutes || 60)}"
+                                required
+                            >
+                        </div>
+                        <div class="col-12 program-schedule-weekdays">
+                            <label class="form-label d-block">روزهای هفته</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                ${scheduleWeekdayHtml(schedule.weekdays || [])}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            row.querySelector(
+                ".remove-program-schedule"
+            )?.addEventListener("click", () => {
+                row.remove();
+                refreshScheduleLabels();
+            });
+
+            schedulesContainer.appendChild(row);
+            refreshScheduleLabels();
+            updateScheduleRowWeekdayVisibility();
+        }
+
+
+        function collectProgramSchedules() {
+            const rows = Array.from(
+                schedulesContainer?.querySelectorAll(
+                    ".program-schedule-row"
+                ) || []
             );
+
+            if (!rows.length) {
+                throw new Error(
+                    "حداقل یک سانس برای برنامه تعریف کنید."
+                );
+            }
+
+            const isOneTime = scheduleTypeInput.value === "one_time";
+            const schedules = rows.map((row, index) => {
+                const weekdays = isOneTime
+                    ? []
+                    : Array.from(
+                        row.querySelectorAll(
+                            ".program-schedule-weekday:checked"
+                        )
+                    ).map(input => Number(input.value));
+
+                if (!isOneTime && !weekdays.length) {
+                    throw new Error(
+                        `برای سانس ${index + 1} حداقل یک روز هفته انتخاب کنید.`
+                    );
+                }
+
+                const startTime = row.querySelector(
+                    ".program-schedule-time"
+                ).value;
+                const duration = Number(
+                    row.querySelector(
+                        ".program-schedule-duration"
+                    ).value
+                );
+
+                if (!startTime || !duration || duration < 1) {
+                    throw new Error(
+                        `زمان و مدت سانس ${index + 1} را کامل کنید.`
+                    );
+                }
+
+                const result = {
+                    title: row.querySelector(
+                        ".program-schedule-title"
+                    ).value.trim(),
+                    weekdays,
+                    start_time: startTime,
+                    duration_minutes: duration,
+                };
+
+                const id = row.querySelector(
+                    ".program-schedule-id"
+                ).value;
+                if (id) {
+                    result.id = Number(id);
+                }
+                return result;
+            });
+
+            const timeToMinutes = value => {
+                const [hour, minute] = String(value).split(":").map(Number);
+                return hour * 60 + minute;
+            };
+
+            for (let left = 0; left < schedules.length; left += 1) {
+                const leftStart = timeToMinutes(schedules[left].start_time);
+                const leftEnd = leftStart + schedules[left].duration_minutes;
+                const leftDays = new Set(schedules[left].weekdays);
+
+                for (let right = left + 1; right < schedules.length; right += 1) {
+                    const rightStart = timeToMinutes(schedules[right].start_time);
+                    const rightEnd = rightStart + schedules[right].duration_minutes;
+                    const rightDays = new Set(schedules[right].weekdays);
+                    const sharesDay = isOneTime || Array.from(leftDays).some(
+                        day => rightDays.has(day)
+                    );
+                    const overlaps = leftStart < rightEnd && rightStart < leftEnd;
+
+                    if (sharesDay && overlaps) {
+                        throw new Error(
+                            `سانس‌های ${left + 1} و ${right + 1} در زمان برگزاری با هم تداخل دارند.`
+                        );
+                    }
+                }
+            }
+
+            return schedules;
         }
 
 
@@ -1457,49 +1626,8 @@ document.addEventListener(
         }
 
 
-        function updateServiceScheduleOptions() {
-            if (!serviceScheduleInput) {
-                return;
-            }
-
-            const service = selectedService();
-            serviceScheduleInput.innerHTML = `
-                <option value="">ورود دستی</option>
-            `;
-
-            (service?.schedules || []).forEach((schedule, index) => {
-                const option = document.createElement("option");
-                option.value = schedule.id || `index-${index}`;
-                option.dataset.index = String(index);
-                option.textContent = schedule.title || `سانس ${index + 1}`;
-                serviceScheduleInput.appendChild(option);
-            });
-        }
-
-
-        function applyServiceSchedule(schedule) {
-            if (!schedule) {
-                return;
-            }
-
-            sessionNameInput.value = schedule.title || sessionNameInput.value || "";
-            startTimeInput.value = (schedule.start_time || "").slice(0, 5);
-            durationInput.value = schedule.duration_minutes || durationInput.value || 60;
-
-            const weekdays = Array.isArray(schedule.weekdays)
-                ? schedule.weekdays.map(Number)
-                : [];
-
-            document.querySelectorAll(".program-weekday").forEach(checkbox => {
-                checkbox.checked = weekdays.includes(Number(checkbox.value));
-            });
-        }
-
-
         function applyServiceDefaults() {
             const service = selectedService();
-            updateServiceScheduleOptions();
-
             if (!service) {
                 return;
             }
@@ -1508,15 +1636,14 @@ document.addEventListener(
                 capacityInput.value = service.capacity;
             }
 
-            const preferredRoomIds = (service.rooms || []).map(room => String(room.id));
-            if (preferredRoomIds.length && !preferredRoomIds.includes(String(roomInput.value))) {
+            const preferredRoomIds = (service.rooms || []).map(
+                room => String(room.id)
+            );
+            if (
+                preferredRoomIds.length
+                && !preferredRoomIds.includes(String(roomInput.value))
+            ) {
                 roomInput.value = preferredRoomIds[0];
-            }
-
-            const schedules = service.schedules || [];
-            if (schedules.length) {
-                serviceScheduleInput.selectedIndex = 1;
-                applyServiceSchedule(schedules[0]);
             }
         }
 
@@ -1525,6 +1652,7 @@ document.addEventListener(
             "click",
             async () => {
                 resetForm();
+                addProgramScheduleRow();
 
                 modalTitle.textContent =
                     "افزودن برنامه";
@@ -1584,19 +1712,9 @@ document.addEventListener(
         );
 
 
-        serviceScheduleInput?.addEventListener(
-            "change",
-            () => {
-                const service = selectedService();
-                const selectedOption = serviceScheduleInput.selectedOptions[0];
-                const index = Number(selectedOption?.dataset.index);
-
-                if (!selectedOption?.value || Number.isNaN(index)) {
-                    return;
-                }
-
-                applyServiceSchedule((service?.schedules || [])[index]);
-            }
+        addScheduleButton?.addEventListener(
+            "click",
+            () => addProgramScheduleRow()
         );
 
 
@@ -1819,8 +1937,6 @@ document.addEventListener(
                     serviceInput.value =
                         program.service.id;
 
-                    updateServiceScheduleOptions();
-
                     roomInput.value =
                         program.room.id;
 
@@ -1833,11 +1949,6 @@ document.addEventListener(
                         program.status === "active";
 
 
-                    sessionNameInput.value =
-                        program.session_name
-                        || "";
-
-
                     repeatModeInput.value =
                         program.schedule_type === "one_time"
                             ? ""
@@ -1846,7 +1957,7 @@ document.addEventListener(
 
                     sessionCountInput.value =
                         program.schedule_type === "one_time"
-                            ? 1
+                            ? ""
                             : (program.session_count || "");
 
 
@@ -1854,17 +1965,17 @@ document.addEventListener(
                         program.start_date;
 
 
-                    startTimeInput.value =
-                        program.start_time
-                            ?.slice(
-                                0,
-                                5
-                            )
-                        || "";
+                    if (schedulesContainer) {
+                        schedulesContainer.innerHTML = "";
+                    }
 
+                    (program.schedules || []).forEach(
+                        addProgramScheduleRow
+                    );
 
-                    durationInput.value =
-                        program.duration_minutes;
+                    if (!(program.schedules || []).length) {
+                        addProgramScheduleRow();
+                    }
 
 
                     capacityInput.value =
@@ -1887,28 +1998,6 @@ document.addEventListener(
                         reminderNoteInput.value =
                             program.reminder_note || "";
                     }
-
-
-                    let weekdays =
-                        Array.isArray(
-                            program.weekdays
-                        )
-                            ? program.weekdays
-                            : [];
-
-
-                    document.querySelectorAll(
-                        ".program-weekday"
-                    ).forEach(
-                        checkbox => {
-                            checkbox.checked =
-                                weekdays.includes(
-                                    Number(
-                                        checkbox.value
-                                    )
-                                );
-                        }
-                    );
 
 
                     updateScheduleTypeFields();
@@ -1975,21 +2064,11 @@ document.addEventListener(
                         : repeatModeInput.value;
 
 
-                const weekdays =
-                    isOneTime
-                        ? []
-                        : getSelectedWeekdays();
-
-
-                if (
-                    !isOneTime
-                    && !weekdays.length
-                ) {
-                    showError(
-                        formError,
-                        "حداقل یک روز هفته را انتخاب کنید."
-                    );
-
+                let schedules;
+                try {
+                    schedules = collectProgramSchedules();
+                } catch (error) {
+                    showError(formError, error.message);
                     return;
                 }
 
@@ -2035,17 +2114,12 @@ document.addEventListener(
                     schedule_type:
                         scheduleType,
 
-                    session_name:
-                        sessionNameInput
-                            .value
-                            .trim(),
-
                     repeat_mode:
                         mode,
 
                     session_count:
                         isOneTime
-                            ? 1
+                            ? null
                             : (
                                 mode === "count"
                                 || mode === "open"
@@ -2058,16 +2132,8 @@ document.addEventListener(
                     start_date:
                         startDateInput.value,
 
-                    weekdays:
-                        weekdays,
-
-                    start_time:
-                        startTimeInput.value,
-
-                    duration_minutes:
-                        Number(
-                            durationInput.value
-                        ),
+                    schedules:
+                        schedules,
 
                     capacity:
                         capacityInput.value

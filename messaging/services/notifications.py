@@ -135,10 +135,17 @@ def notify_program_cancelled(*, program, reason=""):
 def notify_program_schedule_updated(*, program, result):
     if not program.notify_schedule_changes:
         return None
+    schedule_state = ";".join(
+        f"{schedule.id}:{schedule.weekdays}:{schedule.start_time}:{schedule.duration_minutes}"
+        for schedule in program.schedules.all().order_by("position", "id")
+    )
+    if not schedule_state:
+        schedule_state = (
+            f"legacy:{program.weekdays}:{program.start_time}:{program.duration_minutes}"
+        )
     state_key = (
         f"program:{program.id}:schedule:{program.room_id}:{program.start_date}:"
-        f"{program.weekdays}:{program.start_time}:{program.duration_minutes}:"
-        f"{program.session_count}"
+        f"{schedule_state}:{program.session_count}"
     )
     return _program_parent_message(
         program=program,

@@ -6,14 +6,18 @@ from zoneinfo import ZoneInfo
 from crm.models import Attendance
 from operations.models import Instructor, Room
 from scheduling.models import Program, ProgramInstructor, Session, SessionInstructor
+from scheduling.services.program_schedules import (
+    apply_primary_schedule_to_program,
+    schedules_equal,
+    sync_program_schedules,
+)
 from scheduling.services.conflicts import (
     find_candidate_conflicts,
     lock_program_children,
 )
 from scheduling.services.session_generation import (
     SessionConflictError,
-    _build_candidates_from_dates,
-    _build_count_dates,
+    _build_count_candidates,
     _create_attendance_for_sessions,
     _create_sessions,
     _validate_assignments,
@@ -58,6 +62,14 @@ def update_active_program(*, program_id, validated_data, actor):
         })
 
     validated_data = dict(validated_data)
+    schedules_data = validated_data.pop("schedules", None)
+    schedules_changed = (
+        schedules_data is not None
+        and not schedules_equal(program, schedules_data)
+    )
+
+    if schedules_data is not None:
+        apply_primary_schedule_to_program(program, schedules_data)
 
     if (
         "schedule_type" in validated_data
@@ -98,6 +110,8 @@ def update_active_program(*, program_id, validated_data, actor):
         if field in validated_data
         and getattr(program, field) != validated_data[field]
     }
+    if schedules_changed:
+        changed_session_fields.add("schedules")
 
     for field, value in validated_data.items():
         setattr(program, field, value)
@@ -149,6 +163,12 @@ def update_active_program(*, program_id, validated_data, actor):
 
     lock_program_children(program.id)
 
+    if schedules_data is not None:
+        sync_program_schedules(
+            program=program,
+            schedules_data=schedules_data,
+        )
+
     cutoff = timezone.now()
 
     mutable_sessions = list(
@@ -195,29 +215,12 @@ def update_active_program(*, program_id, validated_data, actor):
             local_today = cutoff.astimezone(zone).date()
             candidate_start_date = max(program.start_date, local_today)
 
-            # At most one generated occurrence can already have passed today.
-            # Generate one spare date, then keep exactly the remaining target.
-            session_dates = _build_count_dates(
+            candidates = _build_count_candidates(
                 program=program,
-                count=future_needed + 1,
+                count=future_needed,
                 start_date=candidate_start_date,
+                after_datetime=cutoff,
             )
-            generated = _build_candidates_from_dates(
-                program=program,
-                session_dates=session_dates,
-            )
-            candidates = [
-                candidate
-                for candidate in generated
-                if candidate["starts_at"] >= cutoff
-            ][:future_needed]
-
-            if len(candidates) != future_needed:
-                raise ValidationError({
-                    "session_count": (
-                        "امکان ساخت تعداد جلسات آیندهٔ موردنیاز با این الگو وجود ندارد."
-                    )
-                })
         else:
             candidates = []
     else:

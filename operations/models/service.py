@@ -7,6 +7,7 @@ from core.models import BaseModel
 
 
 def validate_service_weekdays(value):
+    """Compatibility validator referenced by historical migrations only."""
     if not isinstance(value, list):
         raise ValidationError("روزهای هفته باید به‌صورت لیست باشند.")
 
@@ -125,74 +126,5 @@ class Service(BaseModel):
         if errors:
             raise ValidationError(errors)
 
-    @property
-    def shift_count(self):
-        prefetched = getattr(self, "_prefetched_objects_cache", {})
-        if "schedules" in prefetched:
-            return len(prefetched["schedules"])
-        return self.schedules.count()
-
     def __str__(self) -> str:
         return self.title
-
-
-class ServiceSchedule(BaseModel):
-    service = models.ForeignKey(
-        Service,
-        related_name="schedules",
-        on_delete=models.CASCADE,
-        verbose_name="خدمت",
-    )
-
-    title = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-        verbose_name="نام سانس",
-    )
-
-    weekdays = models.JSONField(
-        default=list,
-        validators=[validate_service_weekdays],
-        verbose_name="روزهای هفته",
-    )
-
-    start_time = models.TimeField(
-        verbose_name="ساعت شروع",
-    )
-
-    duration_minutes = models.PositiveIntegerField(
-        default=60,
-        validators=[MinValueValidator(1)],
-        verbose_name="مدت به دقیقه",
-    )
-
-    position = models.PositiveIntegerField(
-        default=0,
-        verbose_name="ترتیب",
-    )
-
-    class Meta:
-        verbose_name = "سانس خدمت"
-        verbose_name_plural = "سانس‌های خدمت"
-        ordering = ("position", "id")
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(duration_minutes__gte=1),
-                name="service_schedule_duration_gte_1",
-            ),
-        ]
-
-    def clean(self):
-        super().clean()
-
-        if (
-            self.service_id
-            and not self.service.organization_id
-        ):
-            raise ValidationError({
-                "service": "خدمت باید متعلق به یک مجموعه باشد."
-            })
-
-    def __str__(self):
-        return self.title or f"سانس {self.position + 1}"

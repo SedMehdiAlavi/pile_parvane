@@ -26,22 +26,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const ageMaxUnitInput = document.getElementById("service-age-max-unit");
     const tuitionInput = document.getElementById("service-tuition");
     const roomsOptions = document.getElementById("service-rooms-options");
-    const schedulesContainer = document.getElementById("service-schedules");
-    const addScheduleButton = document.getElementById("add-service-schedule");
     const formError = document.getElementById("service-form-error");
     const modalTitle = document.getElementById("service-modal-title");
 
     let rooms = [];
-
-    const WEEKDAYS = [
-        [5, "شنبه"],
-        [6, "یکشنبه"],
-        [0, "دوشنبه"],
-        [1, "سه‌شنبه"],
-        [2, "چهارشنبه"],
-        [3, "پنجشنبه"],
-        [4, "جمعه"],
-    ];
 
     function getCsrfToken() {
         return document.querySelector("[name=csrfmiddlewaretoken]")?.value;
@@ -63,12 +51,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const div = document.createElement("div");
         div.textContent = value ?? "";
         return div.innerHTML;
-    }
-
-    function escapeAttribute(value) {
-        return escapeHtml(value)
-            .replaceAll('"', "&quot;")
-            .replaceAll("'", "&#39;");
     }
 
     function collectErrorMessages(value) {
@@ -185,125 +167,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `).join("");
     }
 
-    function scheduleWeekdayHtml(selected = []) {
-        const selectedSet = new Set((selected || []).map(Number));
-        return WEEKDAYS.map(([value, label]) => `
-            <label class="d-flex align-items-center gap-1 small">
-                <input
-                    type="checkbox"
-                    class="form-check-input service-schedule-weekday mt-0"
-                    value="${value}"
-                    ${selectedSet.has(value) ? "checked" : ""}
-                >
-                ${label}
-            </label>
-        `).join("");
-    }
-
-    function addScheduleRow(schedule = {}) {
-        if (!schedulesContainer) return;
-
-        const row = document.createElement("div");
-        row.className = "card service-schedule-row";
-        row.innerHTML = `
-            <div class="card-body py-3">
-                <input
-                    type="hidden"
-                    class="service-schedule-id"
-                    value="${schedule.id || ""}"
-                >
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-                    <strong>سانس</strong>
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-outline-danger remove-service-schedule"
-                    >
-                        حذف سانس
-                    </button>
-                </div>
-                <div class="row g-3">
-                    <div class="col-lg-4">
-                        <label class="form-label">نام سانس</label>
-                        <input
-                            type="text"
-                            class="form-control service-schedule-title"
-                            maxlength="100"
-                            placeholder="مثلاً سانس اول"
-                            value="${escapeAttribute(schedule.title || "")}"
-                        >
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <label class="form-label">ساعت شروع</label>
-                        <input
-                            type="time"
-                            class="form-control service-schedule-time"
-                            value="${escapeAttribute((schedule.start_time || "17:00").slice(0, 5))}"
-                            required
-                        >
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <label class="form-label">مدت (دقیقه)</label>
-                        <input
-                            type="number"
-                            min="1"
-                            class="form-control service-schedule-duration"
-                            value="${Number(schedule.duration_minutes || 60)}"
-                            required
-                        >
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label d-block">روزهای هفته</label>
-                        <div class="d-flex flex-wrap gap-3">
-                            ${scheduleWeekdayHtml(schedule.weekdays || [])}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        row.querySelector(".remove-service-schedule")?.addEventListener("click", () => {
-            row.remove();
-            refreshScheduleLabels();
-        });
-
-        schedulesContainer.appendChild(row);
-        refreshScheduleLabels();
-    }
-
-    function refreshScheduleLabels() {
-        schedulesContainer?.querySelectorAll(".service-schedule-row").forEach((row, index) => {
-            const title = row.querySelector("strong");
-            if (title) title.textContent = `سانس ${index + 1}`;
-        });
-    }
-
-    function collectSchedules() {
-        return Array.from(
-            schedulesContainer?.querySelectorAll(".service-schedule-row") || []
-        ).map((row, index) => {
-            const weekdays = Array.from(
-                row.querySelectorAll(".service-schedule-weekday:checked")
-            ).map(input => Number(input.value));
-
-            if (!weekdays.length) {
-                throw new Error(`برای سانس ${index + 1} حداقل یک روز هفته انتخاب کنید.`);
-            }
-
-            const result = {
-                title: row.querySelector(".service-schedule-title").value.trim(),
-                weekdays,
-                start_time: row.querySelector(".service-schedule-time").value,
-                duration_minutes: Number(
-                    row.querySelector(".service-schedule-duration").value
-                ),
-            };
-
-            const id = row.querySelector(".service-schedule-id").value;
-            if (id) result.id = Number(id);
-            return result;
-        });
-    }
-
     async function loadOrganizations() {
         if (!organizationsUrl || !organizationInput) return;
 
@@ -345,7 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tableBody.innerHTML = "";
 
         if (!services.length) {
-            const columns = organizationsUrl ? 9 : 8;
+            const columns = organizationsUrl ? 8 : 7;
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="${columns}" class="text-center text-secondary py-4">
@@ -389,7 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${escapeHtml(formatAgeRange(service))}</td>
                 <td>${Number(service.tuition || 0).toLocaleString("fa-IR")}</td>
                 <td>${service.capacity}</td>
-                <td>${service.shift_count ?? (service.schedules || []).length}</td>
                 <td>${escapeHtml(roomTitles)}</td>
                 <td>
                     ${service.is_active
@@ -414,19 +276,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (ageMaxValueInput) ageMaxValueInput.value = "";
         if (ageMaxUnitInput) ageMaxUnitInput.value = "year";
         if (tuitionInput) tuitionInput.value = "0";
-        if (schedulesContainer) schedulesContainer.innerHTML = "";
         renderRoomOptions([]);
         hideError(formError);
     }
 
     createButton?.addEventListener("click", () => {
         resetForm();
-        addScheduleRow();
         modalTitle.textContent = "افزودن خدمت";
         modal?.show();
     });
-
-    addScheduleButton?.addEventListener("click", () => addScheduleRow());
 
     organizationInput?.addEventListener("change", () => { renderRoomOptions([]); });
 
@@ -460,7 +318,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 renderRoomOptions((service.rooms || []).map(room => room.id));
-                (service.schedules || []).forEach(addScheduleRow);
 
                 modalTitle.textContent = "ویرایش خدمت";
                 modal?.show();
@@ -523,7 +380,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 age_max_months: ageMaxMonths,
                 tuition: Number(tuitionInput.value || 0),
                 room_ids: selectedRoomIds(),
-                schedules: collectSchedules(),
             };
 
             if (!id && organizationInput) {

@@ -1,18 +1,20 @@
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from accounts.models import User
 from crm.models import Child, Parent, Registration
 from operations.models import Room, Service
 from organizations.models import Organization
-from scheduling.models import Disruption, Program, Session
+from scheduling.models import Disruption, Program, ProgramSchedule, Session
 from scheduling.services.conflicts import (
     find_child_registration_conflicts,
     find_session_conflicts,
     has_hard_conflicts,
 )
+from scheduling.services.program_schedules import validate_schedule_collection
 from scheduling.services.session_generation import build_session_candidates
 from scheduling.services.smart_scheduling import suggest_session_slots
 
@@ -91,6 +93,96 @@ class SchedulingRegressionTests(TestCase):
             candidates[0]["ends_at"],
             self._dt() + timedelta(hours=1),
         )
+
+    def test_recurring_program_merges_multiple_schedules_chronologically(self):
+        program = Program.objects.create(
+            organization=self.organization,
+            service=self.service,
+            room=self.room_a,
+            created_by=self.user,
+            title="Multi shift",
+            schedule_type=Program.ScheduleType.RECURRING,
+            repeat_mode=Program.RepeatMode.COUNT,
+            session_count=4,
+            start_date=date(2030, 1, 7),
+            weekdays=[0],
+            start_time=time(10, 0),
+            duration_minutes=60,
+            status=Program.Status.DRAFT,
+        )
+        ProgramSchedule.objects.create(
+            program=program,
+            title="صبح",
+            weekdays=[0],
+            start_time=time(10, 0),
+            duration_minutes=60,
+            position=0,
+        )
+        ProgramSchedule.objects.create(
+            program=program,
+            title="عصر",
+            weekdays=[0],
+            start_time=time(15, 0),
+            duration_minutes=90,
+            position=1,
+        )
+
+        candidates = build_session_candidates(program)
+
+        self.assertEqual(len(candidates), 4)
+        self.assertEqual(
+            [candidate["starts_at"] for candidate in candidates],
+            [
+                self._dt(hour=10),
+                self._dt(hour=15),
+                self._dt(day=14, hour=10),
+                self._dt(day=14, hour=15),
+            ],
+        )
+        self.assertEqual(
+            [candidate["schedule_title"] for candidate in candidates],
+            ["صبح", "عصر", "صبح", "عصر"],
+        )
+        self.assertEqual(
+            candidates[1]["ends_at"],
+            self._dt(hour=15) + timedelta(minutes=90),
+        )
+
+    def test_program_schedules_reject_overlapping_times_on_same_day(self):
+        program = Program.objects.create(
+            organization=self.organization,
+            service=self.service,
+            room=self.room_a,
+            created_by=self.user,
+            title="Overlap",
+            schedule_type=Program.ScheduleType.RECURRING,
+            repeat_mode=Program.RepeatMode.COUNT,
+            session_count=4,
+            start_date=date(2030, 1, 7),
+            weekdays=[0],
+            start_time=time(10, 0),
+            duration_minutes=60,
+            status=Program.Status.DRAFT,
+        )
+
+        with self.assertRaises(ValidationError):
+            validate_schedule_collection(
+                program=program,
+                schedules_data=[
+                    {
+                        "title": "اول",
+                        "weekdays": [0],
+                        "start_time": time(10, 0),
+                        "duration_minutes": 60,
+                    },
+                    {
+                        "title": "دوم",
+                        "weekdays": [0],
+                        "start_time": time(10, 30),
+                        "duration_minutes": 60,
+                    },
+                ],
+            )
 
     def test_active_disruption_keeps_cancelled_session_room_blocked(self):
         program = self._program(title="Original", room=self.room_a)

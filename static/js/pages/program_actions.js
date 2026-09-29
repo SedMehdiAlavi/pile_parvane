@@ -350,6 +350,13 @@ document.addEventListener("DOMContentLoaded", () => {
         conflictCount.textContent =
             data.conflict_count;
 
+        if (suggestScheduleButton) {
+            suggestScheduleButton.classList.toggle(
+                "d-none",
+                Number(data.schedule_count || 1) > 1
+            );
+        }
+
         previewBody.innerHTML =
             "";
 
@@ -377,6 +384,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
                 row.innerHTML = `
+                    <td>
+                        ${escapeHtml(session.schedule_title || "—")}
+                    </td>
+
                     <td>
                         ${new Date(
                             session.starts_at

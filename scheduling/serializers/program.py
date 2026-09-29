@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 
 from accounts.serializers import UserSummarySerializer
@@ -9,7 +10,40 @@ from operations.serializers import (
 )
 from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
-from scheduling.models import Program
+from scheduling.models import Program, ProgramSchedule
+from scheduling.services.program_schedules import (
+    apply_primary_schedule_to_program,
+    current_schedule_data,
+    find_overlapping_schedule_pair,
+    sync_program_schedules,
+)
+
+
+class ProgramScheduleSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(required=False)
+
+    class Meta:
+        model = ProgramSchedule
+        fields = (
+            "id",
+            "title",
+            "weekdays",
+            "start_time",
+            "duration_minutes",
+            "position",
+        )
+        read_only_fields = ("position",)
+
+    def validate_weekdays(self, value):
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError(
+                "روزهای هفته نباید تکراری باشند."
+            )
+        if any(type(day) is not int or day not in range(7) for day in value):
+            raise serializers.ValidationError(
+                "روزهای هفته باید عددی بین ۰ تا ۶ باشند."
+            )
+        return value
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -46,6 +80,33 @@ class ProgramSerializer(serializers.ModelSerializer):
     )
 
     created_by = UserSummarySerializer(read_only=True)
+
+    schedules = ProgramScheduleSerializer(
+        many=True,
+        required=False,
+    )
+
+    # Legacy write-only aliases keep older API callers (including the smart
+    # schedule action) compatible while the public UI uses `schedules`.
+    session_name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+    weekdays = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False,
+    )
+    start_time = serializers.TimeField(
+        write_only=True,
+        required=False,
+    )
+    duration_minutes = serializers.IntegerField(
+        write_only=True,
+        required=False,
+        min_value=1,
+    )
 
     schedule_type_display = serializers.CharField(
         source="get_schedule_type_display",
@@ -84,6 +145,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             "weekdays",
             "start_time",
             "duration_minutes",
+            "schedules",
             "capacity",
             "effective_capacity",
             "notify_schedule_changes",
@@ -103,8 +165,54 @@ class ProgramSerializer(serializers.ModelSerializer):
             "updated_at",
         )
 
+    @staticmethod
+    def _raise_model_validation(exc):
+        if hasattr(exc, "message_dict"):
+            raise serializers.ValidationError(exc.message_dict) from exc
+        raise serializers.ValidationError(exc.messages) from exc
+
+    def _promote_legacy_schedule_fields(self, attrs):
+        legacy_fields = (
+            "session_name",
+            "weekdays",
+            "start_time",
+            "duration_minutes",
+        )
+        present = [field for field in legacy_fields if field in attrs]
+
+        if "schedules" not in attrs and present:
+            if self.instance is not None:
+                schedules = current_schedule_data(self.instance)
+            else:
+                schedules = []
+
+            if not schedules:
+                schedules = [{
+                    "title": getattr(self.instance, "session_name", "") if self.instance else "",
+                    "weekdays": list(getattr(self.instance, "weekdays", []) or []) if self.instance else [],
+                    "start_time": getattr(self.instance, "start_time", None) if self.instance else None,
+                    "duration_minutes": getattr(self.instance, "duration_minutes", None) if self.instance else None,
+                }]
+
+            primary = dict(schedules[0])
+            mapping = {
+                "session_name": "title",
+                "weekdays": "weekdays",
+                "start_time": "start_time",
+                "duration_minutes": "duration_minutes",
+            }
+            for field in present:
+                primary[mapping[field]] = attrs[field]
+            schedules[0] = primary
+            attrs["schedules"] = schedules
+
+        for field in legacy_fields:
+            attrs.pop(field, None)
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        self._promote_legacy_schedule_fields(attrs)
+
         actor = self.context["request"].user
 
         organization = attrs.get(
@@ -187,10 +295,63 @@ class ProgramSerializer(serializers.ModelSerializer):
             "session_count",
             getattr(self.instance, "session_count", None),
         )
-        weekdays = attrs.get(
-            "weekdays",
-            getattr(self.instance, "weekdays", []),
+
+        if "schedules" in attrs:
+            schedules = attrs["schedules"]
+        elif self.instance is not None:
+            schedules = current_schedule_data(self.instance)
+        else:
+            schedules = []
+
+        if self.instance is None and not schedules:
+            raise serializers.ValidationError({
+                "schedules": "حداقل یک سانس برای برنامه تعریف کنید."
+            })
+
+        if len(schedules) > 30:
+            raise serializers.ValidationError({
+                "schedules": "حداکثر ۳۰ سانس برای هر برنامه قابل ثبت است."
+            })
+
+        signatures = set()
+        for index, schedule in enumerate(schedules, start=1):
+            weekdays = list(schedule.get("weekdays") or [])
+            if schedule_type == Program.ScheduleType.RECURRING and not weekdays:
+                raise serializers.ValidationError({
+                    "schedules": (
+                        f"برای سانس {index} حداقل یک روز هفته انتخاب کنید."
+                    )
+                })
+
+            start_time = schedule.get("start_time")
+            duration = schedule.get("duration_minutes")
+            if start_time is None or not duration:
+                raise serializers.ValidationError({
+                    "schedules": f"زمان و مدت سانس {index} را کامل کنید."
+                })
+
+            signature = (
+                tuple(sorted(weekdays)),
+                start_time,
+                int(duration),
+            )
+            if signature in signatures:
+                raise serializers.ValidationError({
+                    "schedules": f"سانس {index} با سانس دیگری زمان‌بندی یکسان دارد."
+                })
+            signatures.add(signature)
+
+        overlap = find_overlapping_schedule_pair(
+            schedule_type=schedule_type,
+            schedules_data=schedules,
         )
+        if overlap:
+            left, right = overlap
+            raise serializers.ValidationError({
+                "schedules": (
+                    f"سانس‌های {left} و {right} در زمان برگزاری با هم تداخل دارند."
+                )
+            })
 
         if schedule_type == Program.ScheduleType.ONE_TIME:
             if repeat_mode:
@@ -200,11 +361,6 @@ class ProgramSerializer(serializers.ModelSerializer):
                     )
                 })
 
-            if session_count not in (None, 1):
-                raise serializers.ValidationError({
-                    "session_count": "تعداد جلسات برنامه تک‌جلسه‌ای باید ۱ باشد."
-                })
-
         if schedule_type == Program.ScheduleType.RECURRING:
             schedule_fields_submitted = any(
                 field in attrs
@@ -212,10 +368,8 @@ class ProgramSerializer(serializers.ModelSerializer):
                     "schedule_type",
                     "repeat_mode",
                     "session_count",
-                    "weekdays",
+                    "schedules",
                     "start_date",
-                    "start_time",
-                    "duration_minutes",
                 )
             )
 
@@ -228,41 +382,74 @@ class ProgramSerializer(serializers.ModelSerializer):
                     )
                 })
 
-            if not weekdays:
+            if (
+                repeat_mode in {Program.RepeatMode.COUNT, Program.RepeatMode.OPEN}
+                and not session_count
+            ):
                 raise serializers.ValidationError({
-                    "weekdays": (
-                        "برای برنامه تکرارشونده حداقل یک روز هفته انتخاب کنید."
-                    )
+                    "session_count": "تعداد جلسات باید حداقل ۱ باشد."
                 })
 
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
+        schedules_data = validated_data.pop("schedules", [])
         program = Program(
             created_by=self.context["request"].user,
             **validated_data,
         )
+        apply_primary_schedule_to_program(program, schedules_data)
 
         try:
             program.full_clean()
+            program.save()
+            sync_program_schedules(
+                program=program,
+                schedules_data=schedules_data,
+            )
+            program.save(
+                update_fields=[
+                    "session_name",
+                    "weekdays",
+                    "start_time",
+                    "duration_minutes",
+                    "updated_at",
+                ]
+            )
         except DjangoValidationError as exc:
-            raise serializers.ValidationError(
-                exc.message_dict
-            ) from exc
+            self._raise_model_validation(exc)
 
-        program.save()
         return program
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        schedules_data = validated_data.pop("schedules", None)
+
         for field, value in validated_data.items():
             setattr(instance, field, value)
 
+        if schedules_data is not None:
+            apply_primary_schedule_to_program(instance, schedules_data)
+
         try:
             instance.full_clean()
+            instance.save()
+            if schedules_data is not None:
+                sync_program_schedules(
+                    program=instance,
+                    schedules_data=schedules_data,
+                )
+                instance.save(
+                    update_fields=[
+                        "session_name",
+                        "weekdays",
+                        "start_time",
+                        "duration_minutes",
+                        "updated_at",
+                    ]
+                )
         except DjangoValidationError as exc:
-            raise serializers.ValidationError(
-                exc.message_dict
-            ) from exc
+            self._raise_model_validation(exc)
 
-        instance.save()
         return instance

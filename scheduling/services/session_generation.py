@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 from django.core.exceptions import (
@@ -28,6 +29,7 @@ from scheduling.services.conflicts import (
     has_hard_conflicts,
     lock_program_children,
 )
+from scheduling.services.program_schedules import find_overlapping_schedule_pair
 
 
 class SessionConflictError(Exception):
@@ -99,6 +101,52 @@ def _validate_assignments(
         )
 
 
+def _program_schedules(program):
+    schedules = []
+    if getattr(program, "pk", None):
+        schedules = list(
+            program.schedules.all().order_by("position", "id")
+        )
+
+    if schedules:
+        return schedules
+
+    return [
+        SimpleNamespace(
+            id=None,
+            title=getattr(program, "session_name", "") or "",
+            weekdays=list(getattr(program, "weekdays", []) or []),
+            start_time=program.start_time,
+            duration_minutes=program.duration_minutes,
+        )
+    ]
+
+
+def _validate_program_schedules(program, errors):
+    schedules = _program_schedules(program)
+    if not schedules:
+        errors["schedules"] = "حداقل یک سانس برای برنامه تعریف کنید."
+        return
+
+    if program.schedule_type == Program.ScheduleType.RECURRING:
+        for index, schedule in enumerate(schedules, start=1):
+            if not schedule.weekdays:
+                errors["schedules"] = (
+                    f"برای سانس {index} حداقل یک روز هفته انتخاب کنید."
+                )
+                break
+
+    overlap = find_overlapping_schedule_pair(
+        schedule_type=program.schedule_type,
+        schedules_data=schedules,
+    )
+    if overlap:
+        left, right = overlap
+        errors["schedules"] = (
+            f"سانس‌های {left} و {right} در زمان برگزاری با هم تداخل دارند."
+        )
+
+
 def validate_program_for_generation(
     program,
     assignments,
@@ -141,11 +189,6 @@ def validate_program_for_generation(
                 "برای برنامهٔ تکرارشوندهٔ قدیمی تاریخ پایان الزامی است."
             )
     else:
-        if not program.weekdays:
-            errors["weekdays"] = (
-                "حداقل یک روز هفته انتخاب کنید."
-            )
-
         if (
             program.repeat_mode
             in {
@@ -158,6 +201,7 @@ def validate_program_for_generation(
                 "تعداد جلسات الزامی است."
             )
 
+    _validate_program_schedules(program, errors)
 
     if errors:
         raise ValidationError(
@@ -213,10 +257,7 @@ def validate_program_for_extension(
             "اتاق برنامه غیرفعال است."
         )
 
-    if not program.weekdays:
-        errors["weekdays"] = (
-            "برنامه روز هفته ندارد."
-        )
+    _validate_program_schedules(program, errors)
 
     if errors:
         raise ValidationError(
@@ -230,339 +271,216 @@ def validate_program_for_extension(
     )
 
 
-def _build_candidates_from_dates(
-    *,
-    program,
-    session_dates,
-):
-    timezone_info = ZoneInfo(
-        program.organization.timezone
+def _candidate_for_schedule(*, program, schedule, session_date):
+    timezone_info = ZoneInfo(program.organization.timezone)
+    starts_at = datetime.combine(
+        session_date,
+        schedule.start_time,
+        tzinfo=timezone_info,
     )
+    ends_at = starts_at + timedelta(minutes=schedule.duration_minutes)
+    return {
+        "starts_at": starts_at,
+        "ends_at": ends_at,
+        "schedule_id": getattr(schedule, "id", None),
+        "schedule_title": getattr(schedule, "title", "") or "",
+    }
 
-    candidates = []
 
-    for session_date in session_dates:
-        starts_at = datetime.combine(
-            session_date,
-            program.start_time,
-            tzinfo=timezone_info,
+def _build_candidates_from_dates(*, program, session_dates):
+    # Compatibility helper: old callers target the first program shift.
+    schedule = _program_schedules(program)[0]
+    return [
+        _candidate_for_schedule(
+            program=program,
+            schedule=schedule,
+            session_date=session_date,
         )
+        for session_date in session_dates
+    ]
 
-        ends_at = (
-            starts_at
-            + timedelta(
-                minutes=(
-                    program.duration_minutes
-                ),
-            )
-        )
 
-        candidates.append({
-            "starts_at":
-                starts_at,
-
-            "ends_at":
-                ends_at,
+def _build_count_dates(*, program, count, start_date=None):
+    # Compatibility helper retained for older internal callers/tests.
+    if count < 1:
+        raise ValidationError({
+            "session_count": "تعداد جلسات باید حداقل ۱ باشد."
         })
 
-    return candidates
+    schedule = _program_schedules(program)[0]
+    weekdays = set(schedule.weekdays or [])
+    if not weekdays:
+        raise ValidationError({
+            "schedules": "برای سانس اول حداقل یک روز هفته انتخاب کنید."
+        })
+
+    current_date = start_date or program.start_date
+    dates = []
+    max_scan_days = max(count * 14, 366)
+    scanned = 0
+    while len(dates) < count and scanned < max_scan_days:
+        if current_date.weekday() in weekdays:
+            dates.append(current_date)
+        current_date += timedelta(days=1)
+        scanned += 1
+
+    if len(dates) != count:
+        raise ValidationError({
+            "schedules": "امکان تولید تعداد جلسات درخواستی با این الگو وجود ندارد."
+        })
+    return dates
 
 
-def _build_count_dates(
+def _build_count_candidates(
     *,
     program,
     count,
     start_date=None,
+    after_datetime=None,
 ):
     if count < 1:
         raise ValidationError({
-            "session_count":
-                "تعداد جلسات باید حداقل ۱ باشد."
+            "session_count": "تعداد جلسات باید حداقل ۱ باشد."
         })
 
-    weekdays = set(
-        program.weekdays or []
-    )
-
-    if not weekdays:
-        raise ValidationError({
-            "weekdays":
-                "حداقل یک روز هفته انتخاب کنید."
-        })
-
-
-    current_date = (
-        start_date
-        or program.start_date
-    )
-
-    dates = []
-
-    # محافظ برای داده خراب؛
-    # عملاً خیلی قبل‌تر به تعداد موردنظر می‌رسیم.
-    max_scan_days = (
-        max(
-            count * 14,
-            366,
-        )
-    )
-
+    schedules = _program_schedules(program)
+    current_date = start_date or program.start_date
+    candidates = []
+    max_scan_days = max(count * 14, 366)
     scanned = 0
 
-    while (
-        len(dates) < count
-        and scanned < max_scan_days
-    ):
-        if (
-            current_date.weekday()
-            in weekdays
-        ):
-            dates.append(
-                current_date
+    while len(candidates) < count and scanned < max_scan_days:
+        day_candidates = []
+        for schedule in schedules:
+            if current_date.weekday() not in set(schedule.weekdays or []):
+                continue
+            candidate = _candidate_for_schedule(
+                program=program,
+                schedule=schedule,
+                session_date=current_date,
             )
+            if after_datetime is not None and candidate["starts_at"] <= after_datetime:
+                continue
+            day_candidates.append(candidate)
 
-        current_date += timedelta(
-            days=1
-        )
-
+        day_candidates.sort(key=lambda item: (item["starts_at"], item["ends_at"]))
+        candidates.extend(day_candidates)
+        current_date += timedelta(days=1)
         scanned += 1
 
-
-    if len(dates) != count:
+    if len(candidates) < count:
         raise ValidationError({
-            "weekdays":
-                "امکان تولید تعداد جلسات درخواستی با این الگو وجود ندارد."
+            "schedules": "امکان تولید تعداد جلسات درخواستی با سانس‌های برنامه وجود ندارد."
         })
 
-    return dates
+    return candidates[:count]
 
 
-def _build_month_dates(
-    program,
-):
-    weekdays = set(
-        program.weekdays or []
-    )
-
-    if not weekdays:
-        raise ValidationError({
-            "weekdays":
-                "حداقل یک روز هفته انتخاب کنید."
-        })
-
-
-    # پایان «ماه شمسی» تاریخ شروع، نه ماه میلادی
-    month_end = jalali_month_end(
-        program.start_date
-    )
-
-
-    current_date = (
-        program.start_date
-    )
-
-    dates = []
-
+def _build_month_candidates(program):
+    schedules = _program_schedules(program)
+    month_end = jalali_month_end(program.start_date)
+    current_date = program.start_date
+    candidates = []
 
     while current_date <= month_end:
-        if (
-            current_date.weekday()
-            in weekdays
-        ):
-            dates.append(
-                current_date
-            )
+        for schedule in schedules:
+            if current_date.weekday() in set(schedule.weekdays or []):
+                candidates.append(
+                    _candidate_for_schedule(
+                        program=program,
+                        schedule=schedule,
+                        session_date=current_date,
+                    )
+                )
+        current_date += timedelta(days=1)
 
-        current_date += timedelta(
-            days=1
-        )
-
-
-    if not dates:
+    candidates.sort(key=lambda item: (item["starts_at"], item["ends_at"]))
+    if not candidates:
         raise ValidationError({
-            "weekdays": (
-                "با روزهای انتخاب‌شده "
-                "هیچ جلسه‌ای تا پایان ماه تولید نمی‌شود."
+            "schedules": (
+                "با سانس‌های انتخاب‌شده هیچ جلسه‌ای تا پایان ماه تولید نمی‌شود."
             )
         })
+    return candidates
 
 
-    return dates
-
-
-def _build_legacy_dates(
-    program,
-):
-    if (
-        program.schedule_type
-        == Program.ScheduleType.ONE_TIME
-    ):
-        return [
-            program.start_date
-        ]
-
-
+def _build_legacy_candidates(program):
     if not program.end_date:
+        raise ValidationError({"end_date": "تاریخ پایان الزامی است."})
+
+    schedules = _program_schedules(program)
+    current_date = program.start_date
+    candidates = []
+    while current_date <= program.end_date:
+        for schedule in schedules:
+            if current_date.weekday() in set(schedule.weekdays or []):
+                candidates.append(
+                    _candidate_for_schedule(
+                        program=program,
+                        schedule=schedule,
+                        session_date=current_date,
+                    )
+                )
+        current_date += timedelta(days=1)
+
+    candidates.sort(key=lambda item: (item["starts_at"], item["ends_at"]))
+    if not candidates:
         raise ValidationError({
-            "end_date":
-                "تاریخ پایان الزامی است."
+            "schedules": "با سانس‌های انتخاب‌شده هیچ جلسه‌ای تولید نمی‌شود."
         })
+    return candidates
 
 
-    current_date = (
-        program.start_date
-    )
+def build_session_candidates(program):
+    schedules = _program_schedules(program)
 
-    dates = []
-
-    weekdays = set(
-        program.weekdays or []
-    )
-
-
-    while (
-        current_date
-        <= program.end_date
-    ):
-        if (
-            current_date.weekday()
-            in weekdays
-        ):
-            dates.append(
-                current_date
-            )
-
-        current_date += timedelta(
-            days=1
-        )
-
-
-    if not dates:
-        raise ValidationError({
-            "weekdays": (
-                "با روزهای انتخاب‌شده "
-                "هیچ جلسه‌ای تولید نمی‌شود."
-            )
-        })
-
-
-    return dates
-
-
-def build_session_candidates(
-    program,
-):
     if program.schedule_type == Program.ScheduleType.ONE_TIME:
-        session_dates = [program.start_date]
-
-    elif not program.repeat_mode:
-        session_dates = (
-            _build_legacy_dates(
-                program
-            )
-        )
-
-    elif (
-        program.repeat_mode
-        == Program.RepeatMode.MONTH
-    ):
-        session_dates = (
-            _build_month_dates(
-                program
-            )
-        )
-
-    elif (
-        program.repeat_mode
-        in {
-            Program.RepeatMode.COUNT,
-            Program.RepeatMode.OPEN,
-        }
-    ):
-        session_dates = (
-            _build_count_dates(
+        candidates = [
+            _candidate_for_schedule(
                 program=program,
-                count=(
-                    program.session_count
-                ),
+                schedule=schedule,
+                session_date=program.start_date,
             )
-        )
+            for schedule in schedules
+        ]
+        return sorted(candidates, key=lambda item: (item["starts_at"], item["ends_at"]))
 
-    else:
-        raise ValidationError({
-            "repeat_mode":
-                "روش ساخت جلسات معتبر نیست."
-        })
+    if not program.repeat_mode:
+        return _build_legacy_candidates(program)
 
+    if program.repeat_mode == Program.RepeatMode.MONTH:
+        return _build_month_candidates(program)
 
-    return (
-        _build_candidates_from_dates(
+    if program.repeat_mode in {Program.RepeatMode.COUNT, Program.RepeatMode.OPEN}:
+        return _build_count_candidates(
             program=program,
-            session_dates=session_dates,
+            count=program.session_count,
         )
-    )
+
+    raise ValidationError({
+        "repeat_mode": "روش ساخت جلسات معتبر نیست."
+    })
 
 
-def build_extension_candidates(
-    *,
-    program,
-    additional_count,
-):
+def build_extension_candidates(*, program, additional_count):
     last_session = (
         program.sessions
-        .filter(
-            session_type=(
-                Session.SessionType.REGULAR
-            ),
-        )
-        .order_by(
-            "-starts_at"
-        )
+        .filter(session_type=Session.SessionType.REGULAR)
+        .order_by("-starts_at")
         .first()
     )
-
-
     if last_session is None:
         raise ValidationError({
-            "sessions":
-                "این برنامه هنوز جلسه‌ای ندارد."
+            "sessions": "این برنامه هنوز جلسه‌ای ندارد."
         })
 
-
-    timezone_info = ZoneInfo(
-        program.organization.timezone
-    )
-
-
-    last_date = (
-        last_session.starts_at
-        .astimezone(
-            timezone_info
-        )
-        .date()
-    )
-
-
-    start_date = (
-        last_date
-        + timedelta(days=1)
-    )
-
-
-    session_dates = (
-        _build_count_dates(
-            program=program,
-            count=additional_count,
-            start_date=start_date,
-        )
-    )
-
-
-    return (
-        _build_candidates_from_dates(
-            program=program,
-            session_dates=session_dates,
-        )
+    timezone_info = ZoneInfo(program.organization.timezone)
+    last_local = last_session.starts_at.astimezone(timezone_info)
+    return _build_count_candidates(
+        program=program,
+        count=additional_count,
+        start_date=last_local.date(),
+        after_datetime=last_session.starts_at,
     )
 
 
@@ -618,12 +536,21 @@ def _build_preview(
 
             "conflicts":
                 session_conflicts,
+
+            "schedule_id":
+                candidate.get("schedule_id"),
+
+            "schedule_title":
+                candidate.get("schedule_title", ""),
         })
 
 
     return {
         "session_count":
             len(sessions),
+
+        "schedule_count":
+            len(_program_schedules(program)),
 
         "conflict_count":
             sum(

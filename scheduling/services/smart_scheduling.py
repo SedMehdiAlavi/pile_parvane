@@ -160,6 +160,15 @@ def suggest_program_schedules(
     if program.status != Program.Status.DRAFT:
         raise ValidationError({"status": "پیشنهاد سانس هوشمند برای برنامهٔ پیش‌نویس قابل استفاده است."})
 
+    schedules = list(program.schedules.all().order_by("position", "id"))
+    if len(schedules) > 1:
+        raise ValidationError({
+            "schedules": (
+                "پیشنهاد خودکار سانس فعلاً برای برنامه‌های تک‌سانسه قابل استفاده است."
+            )
+        })
+
+    primary_schedule = schedules[0] if schedules else None
     base_candidates = build_session_candidates(program)
     if not base_candidates:
         return []
@@ -171,7 +180,17 @@ def suggest_program_schedules(
     if not rooms or not instructor_ids:
         return []
 
-    preferred_minutes = program.start_time.hour * 60 + program.start_time.minute
+    preferred_start = (
+        primary_schedule.start_time
+        if primary_schedule is not None
+        else program.start_time
+    )
+    duration_minutes = (
+        primary_schedule.duration_minutes
+        if primary_schedule is not None
+        else program.duration_minutes
+    )
+    preferred_minutes = preferred_start.hour * 60 + preferred_start.minute
     possible_times = []
     open_minutes = (
         program.organization.open_time.hour * 60
@@ -181,7 +200,7 @@ def suggest_program_schedules(
         program.organization.close_time.hour * 60
         + program.organization.close_time.minute
     )
-    last_start = close_minutes - program.duration_minutes
+    last_start = close_minutes - duration_minutes
     current = open_minutes
     while current <= last_start:
         possible_times.append(current)
@@ -204,7 +223,7 @@ def suggest_program_schedules(
                     start_minute,
                     tzinfo=zone,
                 )
-                ends_at = starts_at + timedelta(minutes=program.duration_minutes)
+                ends_at = starts_at + timedelta(minutes=duration_minutes)
                 conflicts = find_session_conflicts(
                     organization_id=program.organization_id,
                     room=room,
@@ -225,7 +244,7 @@ def suggest_program_schedules(
             suggestions.append({
                 "room": {"id": room.id, "title": room.title},
                 "start_time": f"{start_hour:02d}:{start_minute:02d}",
-                "duration_minutes": program.duration_minutes,
+                "duration_minutes": duration_minutes,
                 "session_count": len(generated),
                 "first_starts_at": generated[0]["starts_at"],
                 "last_ends_at": generated[-1]["ends_at"],

@@ -2,49 +2,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
-from operations.models import (
-    Room,
-    Service,
-    ServiceSchedule,
-)
+from operations.models import Room, Service
 from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
 
 from operations.serializers.summary import RoomSummarySerializer
-
-
-class ServiceScheduleSerializer(serializers.ModelSerializer):
-    id = serializers.IntegerField(required=False)
-
-    class Meta:
-        model = ServiceSchedule
-        fields = (
-            "id",
-            "title",
-            "weekdays",
-            "start_time",
-            "duration_minutes",
-            "position",
-        )
-        read_only_fields = ("position",)
-
-    def validate_weekdays(self, value):
-        if not value:
-            raise serializers.ValidationError(
-                "برای هر سانس حداقل یک روز هفته انتخاب کنید."
-            )
-
-        if len(value) != len(set(value)):
-            raise serializers.ValidationError(
-                "روزهای هفته نباید تکراری باشند."
-            )
-
-        if any(type(day) is not int or day not in range(7) for day in value):
-            raise serializers.ValidationError(
-                "روزهای هفته باید عددی بین ۰ تا ۶ باشند."
-            )
-
-        return value
 
 
 class ServiceSerializer(serializers.ModelSerializer):
@@ -72,15 +34,6 @@ class ServiceSerializer(serializers.ModelSerializer):
         required=False,
     )
 
-    schedules = ServiceScheduleSerializer(
-        many=True,
-        required=False,
-    )
-
-    shift_count = serializers.IntegerField(
-        read_only=True,
-    )
-
     active_program_count = serializers.SerializerMethodField()
     future_session_count = serializers.SerializerMethodField()
 
@@ -98,8 +51,6 @@ class ServiceSerializer(serializers.ModelSerializer):
             "tuition",
             "rooms",
             "room_ids",
-            "schedules",
-            "shift_count",
             "active_program_count",
             "future_session_count",
             "is_active",
@@ -208,12 +159,6 @@ class ServiceSerializer(serializers.ModelSerializer):
                     )
                 })
 
-        schedules = attrs.get("schedules")
-        if schedules is not None and len(schedules) > 30:
-            raise serializers.ValidationError({
-                "schedules": "حداکثر ۳۰ سانس برای هر خدمت قابل ثبت است."
-            })
-
         return attrs
 
     @staticmethod
@@ -222,49 +167,9 @@ class ServiceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(exc.message_dict) from exc
         raise serializers.ValidationError(exc.messages) from exc
 
-    def _save_schedules(self, service, schedules_data):
-        existing = {
-            schedule.id: schedule
-            for schedule in service.schedules.all()
-        }
-        kept_ids = set()
-
-        for position, raw_data in enumerate(schedules_data):
-            data = dict(raw_data)
-            schedule_id = data.pop("id", None)
-
-            if schedule_id is not None:
-                schedule = existing.get(schedule_id)
-                if schedule is None:
-                    raise serializers.ValidationError({
-                        "schedules": (
-                            f"سانس با شناسه {schedule_id} متعلق به این خدمت نیست."
-                        )
-                    })
-                kept_ids.add(schedule_id)
-            else:
-                schedule = ServiceSchedule(service=service)
-
-            for field, value in data.items():
-                setattr(schedule, field, value)
-
-            schedule.position = position
-
-            try:
-                schedule.full_clean()
-            except DjangoValidationError as exc:
-                self._raise_model_validation(exc)
-
-            schedule.save()
-            kept_ids.add(schedule.id)
-
-        service.schedules.exclude(id__in=kept_ids).delete()
-
     @transaction.atomic
     def create(self, validated_data):
         rooms = validated_data.pop("rooms", [])
-        schedules_data = validated_data.pop("schedules", [])
-
         service = Service(**validated_data)
 
         try:
@@ -274,13 +179,11 @@ class ServiceSerializer(serializers.ModelSerializer):
 
         service.save()
         service.rooms.set(rooms)
-        self._save_schedules(service, schedules_data)
         return service
 
     @transaction.atomic
     def update(self, instance, validated_data):
         rooms = validated_data.pop("rooms", None)
-        schedules_data = validated_data.pop("schedules", None)
 
         for field, value in validated_data.items():
             setattr(instance, field, value)
@@ -294,8 +197,5 @@ class ServiceSerializer(serializers.ModelSerializer):
 
         if rooms is not None:
             instance.rooms.set(rooms)
-
-        if schedules_data is not None:
-            self._save_schedules(instance, schedules_data)
 
         return instance

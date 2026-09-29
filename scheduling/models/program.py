@@ -297,3 +297,64 @@ class Program(BaseModel):
 
     def __str__(self) -> str:
         return self.title
+
+class ProgramSchedule(BaseModel):
+    program = models.ForeignKey(
+        Program,
+        related_name="schedules",
+        on_delete=models.CASCADE,
+        verbose_name="برنامه",
+    )
+
+    title = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        verbose_name="نام سانس",
+    )
+
+    weekdays = models.JSONField(
+        default=list,
+        validators=[validate_weekdays],
+        verbose_name="روزهای هفته",
+    )
+
+    start_time = models.TimeField(
+        verbose_name="ساعت شروع",
+    )
+
+    duration_minutes = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        verbose_name="مدت به دقیقه",
+    )
+
+    position = models.PositiveIntegerField(
+        default=0,
+        verbose_name="ترتیب",
+    )
+
+    class Meta:
+        verbose_name = "سانس برنامه"
+        verbose_name_plural = "سانس‌های برنامه"
+        ordering = ("position", "id")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(duration_minutes__gte=1),
+                name="program_schedule_duration_gte_1",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.program_id
+            and self.program.schedule_type == Program.ScheduleType.RECURRING
+            and not self.weekdays
+        ):
+            raise ValidationError({
+                "weekdays": "برای سانس برنامه تکرارشونده حداقل یک روز هفته انتخاب کنید."
+            })
+
+    def __str__(self):
+        return self.title or f"سانس {self.position + 1}"

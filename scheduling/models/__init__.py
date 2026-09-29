@@ -1,4 +1,4 @@
-from .program import Program
+from .program import Program, ProgramSchedule
 from .program_instructor import ProgramInstructor
 from .session import Session
 from .session_instructor import SessionInstructor

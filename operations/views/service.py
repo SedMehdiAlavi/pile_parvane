@@ -21,7 +21,7 @@ class ServiceViewSet(
     queryset = (
         Service.objects
         .select_related("organization")
-        .prefetch_related("rooms", "schedules")
+        .prefetch_related("rooms")
         .order_by("id")
     )
     serializer_class = ServiceSerializer

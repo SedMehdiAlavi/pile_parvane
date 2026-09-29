@@ -286,12 +286,6 @@ def build_bale_report(
                 session.program.title
             )
 
-            if session.program.session_name:
-                title += (
-                    f" — "
-                    f"{session.program.session_name}"
-                )
-
             lines.append(
                 "• "
                 f"{_format_time(session.starts_at, organization)}"

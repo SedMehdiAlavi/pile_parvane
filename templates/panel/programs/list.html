@@ -308,22 +308,6 @@
                     </div>
 
 
-                    <div class="mb-3" id="program-service-schedule-wrapper">
-                        <label class="form-label">
-                            الگوی سانس خدمت
-                        </label>
-                        <select
-                            class="form-select"
-                            id="program-service-schedule"
-                        >
-                            <option value="">ورود دستی</option>
-                        </select>
-                        <div class="form-text">
-                            با انتخاب سانس، نام سانس، روزها، ساعت و مدت از خدمت پر می‌شود.
-                        </div>
-                    </div>
-
-
                     {% if perms.scheduling.view_programinstructor %}
 
                         <div
@@ -482,46 +466,7 @@
 
                     <div class="row g-3 mb-3">
 
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-                                نام سانس
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="program-session-name"
-                                placeholder="مثلاً سانس اول"
-                            >
-
-                        </div>
-
-
-                        <div
-                            class="col-md-6"
-                            id="program-session-count-wrapper"
-                        >
-
-                            <label class="form-label">
-                                تعداد جلسات
-                            </label>
-
-                            <input
-                                type="number"
-                                min="1"
-                                class="form-control"
-                                id="program-session-count"
-                            >
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="row g-3 mb-3">
-
-                        <div class="col-md-6">
+                        <div class="col-lg-4 col-md-6">
 
                             <label class="form-label">
                                 تاریخ شروع
@@ -537,7 +482,30 @@
                         </div>
 
 
-                        <div class="col-md-6">
+                        <div
+                            class="col-lg-4 col-md-6"
+                            id="program-session-count-wrapper"
+                        >
+
+                            <label class="form-label">
+                                تعداد جلسات
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                class="form-control"
+                                id="program-session-count"
+                            >
+
+                            <div class="form-text">
+                                تعداد کل جلسات در همه سانس‌های برنامه
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-lg-4 col-md-6">
 
                             <label class="form-label">
                                 ظرفیت
@@ -556,147 +524,26 @@
                     </div>
 
 
-                    <div class="row g-3 mb-3">
+                    <div class="card border mb-3" id="program-schedule-editor">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                                <div>
+                                    <h6 class="mb-1">سانس‌های برنامه</h6>
+                                    <div class="form-text mt-0">
+                                        یک یا چند سانس تعریف کنید؛ زمان‌بندی هر سانس مستقل از خدمت است.
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    id="add-program-schedule"
+                                >
+                                    افزودن سانس
+                                </button>
+                            </div>
 
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-                                ساعت شروع
-                            </label>
-
-                            <input
-                                type="time"
-                                class="form-control"
-                                id="program-start-time"
-                                required
-                            >
-
+                            <div class="d-grid gap-2" id="program-schedules"></div>
                         </div>
-
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-                                مدت جلسه به دقیقه
-                            </label>
-
-                            <input
-                                type="number"
-                                min="1"
-                                class="form-control"
-                                id="program-duration"
-                                required
-                            >
-
-                        </div>
-
-                    </div>
-
-
-                    <div
-                        class="mb-3"
-                        id="program-weekdays-wrapper"
-                    >
-
-                        <label class="form-label d-block">
-                            روزهای هفته
-                        </label>
-
-
-                        <div class="d-flex flex-wrap gap-3">
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="5"
-                                >
-
-                                شنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="6"
-                                >
-
-                                یکشنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="0"
-                                >
-
-                                دوشنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="1"
-                                >
-
-                                سه‌شنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="2"
-                                >
-
-                                چهارشنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="3"
-                                >
-
-                                پنجشنبه
-
-                            </label>
-
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    class="program-weekday"
-                                    value="4"
-                                >
-
-                                جمعه
-
-                            </label>
-
-                        </div>
-
                     </div>
 
 
@@ -862,6 +709,10 @@
                         <thead>
 
                             <tr>
+
+                                <th>
+                                    سانس
+                                </th>
 
                                 <th>
                                     شروع

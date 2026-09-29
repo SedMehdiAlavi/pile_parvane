@@ -47,6 +47,7 @@ class ProgramViewSet(
             "room",
             "created_by",
         )
+        .prefetch_related("schedules")
         .order_by("id")
     )
 
@@ -68,7 +69,6 @@ class ProgramViewSet(
         "id",
         "title",
         "start_date",
-        "start_time",
         "created_at",
     ]
 
