@@ -208,3 +208,345 @@ textarea {
 [data-bs-theme="dark"] .public-feature {
     background: rgba(255, 255, 255, 0.045);
 }
+
+/* =========================
+   Jalali date & 24-hour time inputs
+========================= */
+
+.jalali-date-control,
+.jalali-date-part {
+    position: relative;
+    width: 100%;
+}
+
+.jalali-datetime-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 0.42fr);
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.jalali-date-part > .form-control {
+    padding-left: 2.75rem;
+    cursor: pointer;
+    background-image: none;
+}
+
+.jalali-date-part > .form-control:disabled,
+.jalali-date-part > .form-control[readonly] {
+    cursor: default;
+}
+
+.jalali-date-trigger {
+    position: absolute;
+    top: 50%;
+    left: 0.55rem;
+    z-index: 2;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--bs-secondary-color);
+}
+
+.jalali-date-trigger:hover:not(:disabled),
+.jalali-date-trigger:focus-visible {
+    color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+    outline: none;
+}
+
+.jalali-date-trigger:disabled {
+    opacity: 0.45;
+}
+
+.jalali-date-trigger svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.jalali-time-part {
+    position: relative;
+    width: 100%;
+}
+
+.jalali-time-field {
+    direction: ltr;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    padding-left: 2.75rem;
+    cursor: pointer;
+    background-image: none;
+}
+
+.jalali-time-field:disabled {
+    cursor: default;
+}
+
+.jalali-time-trigger {
+    position: absolute;
+    top: 50%;
+    left: 0.55rem;
+    z-index: 2;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--bs-secondary-color);
+}
+
+.jalali-time-trigger:hover:not(:disabled),
+.jalali-time-trigger:focus-visible {
+    color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+    outline: none;
+}
+
+.jalali-time-trigger:disabled {
+    opacity: 0.45;
+}
+
+.jalali-time-trigger svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.time-picker {
+    position: fixed;
+    z-index: 2001;
+    overflow: hidden;
+    padding: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.85rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.2);
+    direction: rtl;
+}
+
+.time-picker[hidden] {
+    display: none !important;
+}
+
+.time-picker-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.time-picker-column {
+    min-width: 0;
+}
+
+.time-picker-label {
+    margin-bottom: 0.4rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.time-picker-list {
+    height: 220px;
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.65rem;
+    scrollbar-gutter: stable;
+    scrollbar-width: auto;
+}
+
+.time-picker-option {
+    width: 100%;
+    min-height: 2.25rem;
+    margin: 0 0 0.2rem;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    direction: ltr;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-picker-option:last-child {
+    margin-bottom: 0;
+}
+
+.time-picker-option:hover,
+.time-picker-option:focus-visible {
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+    outline: none;
+}
+
+.time-picker-option.is-selected {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary);
+    color: #fff;
+    font-weight: 700;
+}
+
+.time-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.jalali-picker {
+    position: fixed;
+    z-index: 2000;
+    overflow: auto;
+    padding: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.85rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.2);
+    direction: rtl;
+}
+
+.jalali-picker[hidden] {
+    display: none !important;
+}
+
+.jalali-picker-header {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) minmax(88px, 0.75fr) 2rem;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.jalali-picker-nav {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.jalali-picker-nav:hover,
+.jalali-picker-nav:focus-visible {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+    outline: none;
+}
+
+.jalali-picker-month,
+.jalali-picker-year {
+    min-width: 0;
+}
+
+.jalali-picker-weekdays,
+.jalali-picker-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.2rem;
+}
+
+.jalali-picker-weekdays {
+    margin-bottom: 0.3rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.jalali-picker-weekdays > span {
+    padding: 0.3rem 0;
+}
+
+.jalali-picker-day,
+.jalali-picker-empty {
+    aspect-ratio: 1;
+    min-width: 0;
+}
+
+.jalali-picker-day {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: inherit;
+    font-size: 0.86rem;
+}
+
+.jalali-picker-day:hover,
+.jalali-picker-day:focus-visible {
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+    outline: none;
+}
+
+.jalali-picker-day.is-today {
+    border-color: var(--bs-primary);
+    font-weight: 700;
+}
+
+.jalali-picker-day.is-selected {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary);
+    color: #fff;
+    font-weight: 700;
+}
+
+.jalali-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+@media (max-width: 575.98px) {
+    .jalali-datetime-control {
+        grid-template-columns: 1fr;
+    }
+
+    .jalali-picker,
+    .time-picker {
+        padding: 0.65rem;
+    }
+
+    .time-picker-list {
+        height: 190px;
+    }
+}
