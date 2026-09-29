@@ -1,8 +1,4 @@
-from django.test import TestCase
-
-# Create your tests here.
-
-from datetime import timedelta, time
+from datetime import time, timedelta
 
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -11,66 +7,9 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from operations.models import ProgramType, Room, Service
+from operations.models import Room, Service
 from organizations.models import Organization
 from scheduling.models import Program, Session
-
-
-class ProgramTypeManagementTests(TestCase):
-    def setUp(self):
-        self.organization = Organization.objects.create(
-            name="مرکز تست عملیات",
-            slug="operations-test",
-            phone="02133333333",
-            email="operations@example.com",
-        )
-        self.user = User.objects.create_user(
-            username="operations-admin",
-            password="test-password",
-            email="operations-admin@example.com",
-            mobile="09121111111",
-            organization=self.organization,
-        )
-        permissions = Permission.objects.filter(
-            content_type__app_label="operations",
-            codename__in=[
-                "view_programtype",
-                "add_programtype",
-                "change_programtype",
-                "delete_programtype",
-            ],
-        )
-        self.user.user_permissions.add(*permissions)
-        self.client = APIClient()
-        self.client.force_authenticate(self.user)
-        self.url = reverse("operations:program-type-list")
-
-    def test_create_program_type_is_scoped_to_actor_organization(self):
-        response = self.client.post(self.url, {"name": "ارزیابی"}, format="json")
-        self.assertEqual(response.status_code, 201)
-        row = ProgramType.objects.get(pk=response.data["id"])
-        self.assertEqual(row.organization_id, self.organization.id)
-
-    def test_delete_used_program_type_archives_instead_of_deleting(self):
-        row = ProgramType.objects.create(
-            organization=self.organization,
-            name="کلاس",
-            created_by=self.user,
-        )
-        Service.objects.create(
-            organization=self.organization,
-            title="خدمت تست",
-            description="",
-            capacity=10,
-            program_type=row,
-        )
-        response = self.client.delete(
-            reverse("operations:program-type-detail", args=[row.id])
-        )
-        self.assertEqual(response.status_code, 200)
-        row.refresh_from_db()
-        self.assertFalse(row.is_active)
-        self.assertIsNotNone(row.archived_at)
 
 
 class ServiceLifecycleTests(TestCase):
@@ -112,7 +51,7 @@ class ServiceLifecycleTests(TestCase):
             room=self.room,
             created_by=self.user,
             title="برنامه فعال",
-            program_type=Program.ProgramType.RECURRING,
+            schedule_type=Program.ScheduleType.RECURRING,
             start_date=future.date(),
             weekdays=[future.weekday()],
             start_time=time(18, 0),

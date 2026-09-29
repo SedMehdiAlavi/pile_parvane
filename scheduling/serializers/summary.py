@@ -14,7 +14,7 @@ class ProgramSummarySerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "title",
-            "program_type",
+            "schedule_type",
             "status",
             "status_display",
         )

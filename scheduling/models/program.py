@@ -17,7 +17,7 @@ def validate_weekdays(value):
 
 
 class Program(BaseModel):
-    class ProgramType(models.TextChoices):
+    class ScheduleType(models.TextChoices):
         RECURRING = "recurring", "تکرارشونده"
         ONE_TIME = "one_time", "تک‌جلسه‌ای"
 
@@ -83,19 +83,10 @@ class Program(BaseModel):
         verbose_name="عنوان برنامه",
     )
 
-    program_type = models.CharField(
+    schedule_type = models.CharField(
         max_length=20,
-        choices=ProgramType.choices,
-        verbose_name="نوع برنامه",
-    )
-    
-    type = models.ForeignKey(
-        "operations.ProgramType",
-        related_name="programs",
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        verbose_name="نوع برنامه",
+        choices=ScheduleType.choices,
+        verbose_name="نحوه برگزاری",
     )
 
     session_name = models.CharField(
@@ -221,11 +212,27 @@ class Program(BaseModel):
             )
 
         if (
-            self.program_type == self.ProgramType.RECURRING
+            self.schedule_type == self.ScheduleType.RECURRING
             and not self.weekdays
         ):
             errors["weekdays"] = (
                 "برای برنامه تکرارشونده حداقل یک روز انتخاب کنید."
+            )
+
+        if (
+            self.schedule_type == self.ScheduleType.ONE_TIME
+            and self.repeat_mode
+        ):
+            errors["repeat_mode"] = (
+                "برای برنامه تک‌جلسه‌ای روش ساخت جلسات نباید تعیین شود."
+            )
+
+        if (
+            self.schedule_type == self.ScheduleType.ONE_TIME
+            and self.session_count not in (None, 1)
+        ):
+            errors["session_count"] = (
+                "تعداد جلسات برنامه تک‌جلسه‌ای باید ۱ باشد."
             )
 
         if (
@@ -251,17 +258,6 @@ class Program(BaseModel):
             errors["created_by"] = (
                 "ایجادکننده باید متعلق به همین مجموعه باشد."
             )
-            
-        if (
-            self.type_id
-            and self.organization_id
-            and self.type.organization_id
-            != self.organization_id
-        ):
-            errors["type"] = (
-                "نوع برنامه باید متعلق به همین مجموعه باشد."
-            )
-
 
         if (
             self.repeat_mode
@@ -275,7 +271,6 @@ class Program(BaseModel):
                 "برای این روش ساخت، تعداد جلسات الزامی است."
             )
 
-
         if (
             self.repeat_mode
             and self.session_count
@@ -285,7 +280,6 @@ class Program(BaseModel):
                 "تعداد جلسات باید حداقل ۱ باشد."
             )
 
-  
         if (
             self.repeat_mode
             and not self.weekdays
@@ -293,7 +287,7 @@ class Program(BaseModel):
             errors["weekdays"] = (
                 "برای روش ساخت جلسات حداقل یک روز هفته انتخاب کنید."
             )
-            
+
         if errors:
             raise ValidationError(errors)
 

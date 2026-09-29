@@ -129,18 +129,17 @@ def validate_program_for_generation(
         )
 
 
-    # برنامه‌های قدیمی
-    if not program.repeat_mode:
-        if (
-            program.program_type
-            == Program.ProgramType.RECURRING
-            and not program.end_date
-        ):
-            errors["end_date"] = (
-                "برای برنامهٔ تکرارشونده "
-                "تاریخ پایان الزامی است."
+    if program.schedule_type == Program.ScheduleType.ONE_TIME:
+        if program.repeat_mode:
+            errors["repeat_mode"] = (
+                "برنامهٔ تک‌جلسه‌ای نباید روش ساخت جلسات داشته باشد."
             )
-
+    # سازگاری با برنامه‌های تکرارشوندهٔ قدیمی که قبل از repeat_mode ساخته شده‌اند.
+    elif not program.repeat_mode:
+        if not program.end_date:
+            errors["end_date"] = (
+                "برای برنامهٔ تکرارشوندهٔ قدیمی تاریخ پایان الزامی است."
+            )
     else:
         if not program.weekdays:
             errors["weekdays"] = (
@@ -184,6 +183,11 @@ def validate_program_for_extension(
     ):
         errors["status"] = (
             "فقط برنامه فعال قابل تمدید است."
+        )
+
+    if program.schedule_type != Program.ScheduleType.RECURRING:
+        errors["schedule_type"] = (
+            "فقط برنامهٔ تکرارشونده قابل تمدید است."
         )
 
     if (
@@ -390,8 +394,8 @@ def _build_legacy_dates(
     program,
 ):
     if (
-        program.program_type
-        == Program.ProgramType.ONE_TIME
+        program.schedule_type
+        == Program.ScheduleType.ONE_TIME
     ):
         return [
             program.start_date
@@ -448,7 +452,10 @@ def _build_legacy_dates(
 def build_session_candidates(
     program,
 ):
-    if not program.repeat_mode:
+    if program.schedule_type == Program.ScheduleType.ONE_TIME:
+        session_dates = [program.start_date]
+
+    elif not program.repeat_mode:
         session_dates = (
             _build_legacy_dates(
                 program
@@ -958,7 +965,6 @@ def activate_program(
             "organization",
             "service",
             "room",
-            "type",
         )
         .get(
             pk=program_id
@@ -1124,7 +1130,6 @@ def extend_program(
             "organization",
             "service",
             "room",
-            "type",
         )
         .get(
             pk=program_id

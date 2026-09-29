@@ -13,6 +13,7 @@ from scheduling.services.conflicts import (
     find_session_conflicts,
     has_hard_conflicts,
 )
+from scheduling.services.session_generation import build_session_candidates
 from scheduling.services.smart_scheduling import suggest_session_slots
 
 
@@ -63,7 +64,7 @@ class SchedulingRegressionTests(TestCase):
             room=room,
             created_by=self.user,
             title=title,
-            program_type=Program.ProgramType.ONE_TIME,
+            schedule_type=Program.ScheduleType.ONE_TIME,
             start_date=start_date,
             weekdays=[],
             start_time=start_time,
@@ -73,6 +74,23 @@ class SchedulingRegressionTests(TestCase):
 
     def _dt(self, year=2030, month=1, day=7, hour=10, minute=0):
         return datetime(year, month, day, hour, minute, tzinfo=self.zone)
+
+    def test_one_time_program_builds_exactly_one_session(self):
+        program = self._program(
+            title="One time",
+            room=self.room_a,
+            start_date=date(2030, 1, 7),
+            start_time=time(10, 0),
+        )
+
+        candidates = build_session_candidates(program)
+
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["starts_at"], self._dt())
+        self.assertEqual(
+            candidates[0]["ends_at"],
+            self._dt() + timedelta(hours=1),
+        )
 
     def test_active_disruption_keeps_cancelled_session_room_blocked(self):
         program = self._program(title="Original", room=self.room_a)

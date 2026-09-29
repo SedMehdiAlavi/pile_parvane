@@ -4,7 +4,6 @@ from operations.views import (
     InstructorViewSet,
     RoomViewSet,
     ServiceViewSet,
-    ProgramTypeViewSet
 )
 
 app_name = "operations"
@@ -27,12 +26,6 @@ router.register(
     "instructors",
     InstructorViewSet,
     basename="instructor",
-)
-
-router.register(
-    "program-types",
-    ProgramTypeViewSet,
-    basename="program-type",
 )
 
 urlpatterns = router.urls

@@ -144,16 +144,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
     
 
 
-class ProgramTypesPageView(
-    LoginRequiredMixin,
-    PermissionRequiredMixin,
-    TemplateView,
-):
-    template_name = "panel/program_types/list.html"
-    permission_required = "operations.view_programtype"
-    raise_exception = True
-
-
 class ServicesPageView(
     LoginRequiredMixin,
     PermissionRequiredMixin,

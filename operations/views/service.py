@@ -20,7 +20,7 @@ class ServiceViewSet(
 ):
     queryset = (
         Service.objects
-        .select_related("organization", "program_type")
+        .select_related("organization")
         .prefetch_related("rooms", "schedules")
         .order_by("id")
     )

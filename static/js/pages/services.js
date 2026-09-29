@@ -4,7 +4,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const apiUrl = page.dataset.apiUrl;
     const roomsUrl = page.dataset.roomsUrl;
-    const programTypesUrl = page.dataset.programTypesUrl;
     const organizationsUrl = page.dataset.organizationsUrl;
     const canChange = page.dataset.canChange === "1";
 
@@ -18,7 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const createButton = document.getElementById("create-service-button");
     const idInput = document.getElementById("service-id");
     const titleInput = document.getElementById("service-title");
-    const programTypeInput = document.getElementById("service-program-type");
     const capacityInput = document.getElementById("service-capacity");
     const descriptionInput = document.getElementById("service-description");
     const organizationInput = document.getElementById("service-organization");
@@ -34,7 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const modalTitle = document.getElementById("service-modal-title");
 
     let rooms = [];
-    let programTypes = [];
 
     const WEEKDAYS = [
         [5, "شنبه"],
@@ -321,26 +318,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function renderProgramTypeOptions(selectedId = null) {
-        if (!programTypeInput) return;
-        const organizationId = currentOrganizationId();
-        const available = programTypes.filter(item => {
-            if (!item.is_active && Number(item.id) !== Number(selectedId)) return false;
-            if (!organizationId) return true;
-            return String(item.organization?.id) === String(organizationId);
-        });
-        programTypeInput.innerHTML = '<option value="">بدون نوع پیش‌فرض</option>' + available.map(item =>
-            `<option value="${item.id}" ${Number(item.id) === Number(selectedId) ? "selected" : ""}>${escapeHtml(item.name)}</option>`
-        ).join("");
-    }
-
-    async function loadProgramTypes() {
-        if (!programTypesUrl) return;
-        const data = await apiRequest(`${programTypesUrl}?page_size=100`);
-        programTypes = extractResults(data);
-        renderProgramTypeOptions(programTypeInput?.value || null);
-    }
-
     async function loadRooms() {
         if (!roomsUrl) return;
         const data = await apiRequest(`${roomsUrl}?page_size=100&is_active=true`);
@@ -368,7 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tableBody.innerHTML = "";
 
         if (!services.length) {
-            const columns = organizationsUrl ? 10 : 9;
+            const columns = organizationsUrl ? 9 : 8;
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="${columns}" class="text-center text-secondary py-4">
@@ -409,7 +386,6 @@ document.addEventListener("DOMContentLoaded", () => {
             row.innerHTML = `
                 ${organizationColumn}
                 <td>${escapeHtml(service.title)}</td>
-                <td>${escapeHtml(service.program_type?.name || "—")}</td>
                 <td>${escapeHtml(formatAgeRange(service))}</td>
                 <td>${Number(service.tuition || 0).toLocaleString("fa-IR")}</td>
                 <td>${service.capacity}</td>
@@ -440,7 +416,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (tuitionInput) tuitionInput.value = "0";
         if (schedulesContainer) schedulesContainer.innerHTML = "";
         renderRoomOptions([]);
-        renderProgramTypeOptions(null);
         hideError(formError);
     }
 
@@ -453,7 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     addScheduleButton?.addEventListener("click", () => addScheduleRow());
 
-    organizationInput?.addEventListener("change", () => { renderRoomOptions([]); renderProgramTypeOptions(null); });
+    organizationInput?.addEventListener("change", () => { renderRoomOptions([]); });
 
     tableBody.addEventListener("click", async event => {
         const editButton = event.target.closest(".edit-service");
@@ -470,7 +445,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 capacityInput.value = service.capacity;
                 descriptionInput.value = service.description;
                 tuitionInput.value = service.tuition ?? 0;
-                renderProgramTypeOptions(service.program_type?.id || null);
 
                 setAgeInput(service.age_min_months, ageMinValueInput, ageMinUnitInput);
                 setAgeInput(
@@ -543,7 +517,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = idInput.value;
             const payload = {
                 title: titleInput.value.trim(),
-                program_type_id: programTypeInput?.value ? Number(programTypeInput.value) : null,
                 description: descriptionInput.value.trim(),
                 capacity: Number(capacityInput.value),
                 age_min_months: ageMinMonths,
@@ -579,7 +552,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function init() {
         try {
-            await Promise.all([loadOrganizations(), loadRooms(), loadProgramTypes()]);
+            await Promise.all([loadOrganizations(), loadRooms()]);
             await loadServices();
         } catch (error) {
             showError(pageError, error.message);

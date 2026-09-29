@@ -46,7 +46,6 @@ class ProgramViewSet(
             "service",
             "room",
             "created_by",
-            "type",
         )
         .order_by("id")
     )
@@ -80,10 +79,7 @@ class ProgramViewSet(
         params = self.request.query_params
 
         status_value = params.get("status")
-        program_type = params.get("program_type")
-        type_id = self._get_integer_param(
-            "type"
-        )
+        schedule_type = params.get("schedule_type")
 
         service_id = self._get_integer_param("service")
         room_id = self._get_integer_param("room")
@@ -95,8 +91,8 @@ class ProgramViewSet(
             value for value, _ in Program.Status.choices
         }
 
-        valid_types = {
-            value for value, _ in Program.ProgramType.choices
+        valid_schedule_types = {
+            value for value, _ in Program.ScheduleType.choices
         }
 
         if status_value:
@@ -109,16 +105,16 @@ class ProgramViewSet(
                 status=status_value,
             )
 
-        if program_type:
-            if program_type not in valid_types:
+        if schedule_type:
+            if schedule_type not in valid_schedule_types:
                 raise ValidationError({
-                    "program_type": (
-                        "نوع برنامه معتبر نیست."
+                    "schedule_type": (
+                        "نحوه برگزاری معتبر نیست."
                     )
                 })
 
             queryset = queryset.filter(
-                program_type=program_type,
+                schedule_type=schedule_type,
             )
 
         if service_id is not None:
@@ -138,11 +134,6 @@ class ProgramViewSet(
                 )
             )
             
-        if type_id is not None:
-            queryset = queryset.filter(
-                type_id=type_id
-            )
-
         return queryset.distinct()
 
     def _get_integer_param(self, name):

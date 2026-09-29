@@ -3,7 +3,6 @@ from django.db import transaction
 from rest_framework import serializers
 
 from operations.models import (
-    ProgramType,
     Room,
     Service,
     ServiceSchedule,
@@ -11,7 +10,6 @@ from operations.models import (
 from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
 
-from operations.serializers.program_type import ProgramTypeSummarySerializer
 from operations.serializers.summary import RoomSummarySerializer
 
 
@@ -61,18 +59,6 @@ class ServiceSerializer(serializers.ModelSerializer):
         required=False,
     )
 
-    program_type = ProgramTypeSummarySerializer(
-        read_only=True,
-    )
-
-    program_type_id = serializers.PrimaryKeyRelatedField(
-        source="program_type",
-        queryset=ProgramType.objects.filter(is_active=True),
-        write_only=True,
-        required=False,
-        allow_null=True,
-    )
-
     rooms = RoomSummarySerializer(
         many=True,
         read_only=True,
@@ -104,8 +90,6 @@ class ServiceSerializer(serializers.ModelSerializer):
             "id",
             "organization",
             "organization_id",
-            "program_type",
-            "program_type_id",
             "title",
             "description",
             "capacity",
@@ -172,20 +156,6 @@ class ServiceSerializer(serializers.ModelSerializer):
         ):
             raise serializers.ValidationError({
                 "organization_id": "مجموعهٔ خدمت قابل تغییر نیست."
-            })
-
-        program_type = attrs.get(
-            "program_type",
-            getattr(self.instance, "program_type", None),
-        )
-
-        if (
-            program_type
-            and organization
-            and program_type.organization_id != organization.id
-        ):
-            raise serializers.ValidationError({
-                "program_type_id": "نوع برنامه باید متعلق به همین مجموعه باشد."
             })
 
         title = attrs.get(

@@ -175,14 +175,14 @@ program_list_parameters = [
         description="فیلتر بر اساس وضعیت برنامه",
     ),
     OpenApiParameter(
-        name="program_type",
+        name="schedule_type",
         type=OpenApiTypes.STR,
         location=OpenApiParameter.QUERY,
         enum=[
             value
-            for value, _ in Program.ProgramType.choices
+            for value, _ in Program.ScheduleType.choices
         ],
-        description="فیلتر بر اساس نوع برنامه",
+        description="فیلتر بر اساس نحوه برگزاری",
     ),
     OpenApiParameter(
         name="service",

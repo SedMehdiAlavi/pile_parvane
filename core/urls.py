@@ -35,12 +35,6 @@ urlpatterns = [
     ),
     
     path(
-        "panel/program-types/",
-        ProgramTypesPageView.as_view(),
-        name="program-types",
-    ),
-
-    path(
         "panel/services/",
         ServicesPageView.as_view(),
         name="services",

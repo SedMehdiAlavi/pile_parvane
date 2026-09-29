@@ -500,11 +500,10 @@ class GlobalSearchAPIView(APIView):
                 [
                     "title",
                     "description",
-                    "program_type__name",
                 ],
                 variants,
             ))
-            .select_related("organization", "program_type")
+            .select_related("organization")
             .distinct()
             .order_by("title", "id")[:15]
         )
@@ -527,8 +526,7 @@ class GlobalSearchAPIView(APIView):
                     service.title,
                 ),
                 search_blob=(
-                    f"{service.title} {service.description or ''} "
-                    f"{service.program_type.name if service.program_type_id else ''}"
+                    f"{service.title} {service.description or ''}"
                 ),
                 object_id=service.id,
             )
@@ -553,7 +551,6 @@ class GlobalSearchAPIView(APIView):
                     "session_name",
                     "service__title",
                     "room__title",
-                    "type__name",
                     "instructors__full_name",
                     "instructors__mobile",
                 ],
@@ -563,7 +560,6 @@ class GlobalSearchAPIView(APIView):
                 "organization",
                 "service",
                 "room",
-                "type",
             )
             .prefetch_related("instructors")
             .distinct()
@@ -603,7 +599,6 @@ class GlobalSearchAPIView(APIView):
                     program.session_name or "",
                     program.service.title,
                     program.room.title,
-                    program.type.name if program.type_id else "",
                     instructor_names,
                 ]),
                 object_id=program.id,

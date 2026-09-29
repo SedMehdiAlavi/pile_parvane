@@ -12,7 +12,6 @@
     data-api-url="{% url 'scheduling:program-list' %}"
     data-services-url="{% url 'operations:service-list' %}"
     data-rooms-url="{% url 'operations:room-list' %}"
-    data-program-types-url="{% url 'operations:program-type-list' %}"
     data-instructors-url="{% url 'operations:instructor-list' %}"
     data-program-instructors-template="{% url 'scheduling:program-instructor-list' 0 %}"
 
@@ -73,10 +72,16 @@
 
                     <select
                         class="form-select"
-                        id="program-type-filter"
+                        id="program-schedule-type-filter"
                     >
                         <option value="">
-                            همه انواع
+                            همه نحوه‌های برگزاری
+                        </option>
+                        <option value="recurring">
+                            تکرارشونده
+                        </option>
+                        <option value="one_time">
+                            تک‌جلسه‌ای
                         </option>
                     </select>
 
@@ -158,7 +163,7 @@
                         </th>
 
                         <th>
-                            نوع
+                            نحوه برگزاری
                         </th>
 
                         <th>
@@ -324,22 +329,26 @@
                         <div class="col-md-6">
 
                             <label class="form-label">
-                                نوع برنامه
+                                نحوه برگزاری
                             </label>
 
                             <select
                                 class="form-select"
-                                id="program-type"
+                                id="program-schedule-type"
+                                required
                             >
-                                <option value="">
-                                    انتخاب کنید
+                                <option value="recurring">
+                                    تکرارشونده
+                                </option>
+                                <option value="one_time">
+                                    تک‌جلسه‌ای
                                 </option>
                             </select>
 
                         </div>
 
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="program-repeat-mode-wrapper">
 
                             <label class="form-label">
                                 روش ساخت جلسات

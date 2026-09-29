@@ -95,17 +95,6 @@
             {% endif %}
 
 
-            {% if perms.operations.view_programtype %}
-
-                <a
-                    href="{% url 'core:program-types' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'program-types' %}active{% endif %}"
-                >
-                    نوع‌های برنامه
-                </a>
-
-            {% endif %}
-
 
             {% if perms.operations.view_service %}
 

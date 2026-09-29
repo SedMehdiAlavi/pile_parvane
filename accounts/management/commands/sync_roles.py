@@ -125,11 +125,6 @@ ROLE_PERMISSIONS = {
         "scheduling.add_disruption",
         "scheduling.change_disruption",
         
-        #Program type
-        "operations.view_programtype",
-        "operations.add_programtype",
-        "operations.change_programtype",
-        "operations.delete_programtype",
         
         # Access requests
         "accounts.view_accessrequest",
@@ -218,10 +213,6 @@ ROLE_PERMISSIONS = {
         "scheduling.add_disruption",
         "scheduling.change_disruption",
         
-        #Program type
-        "operations.view_programtype",
-        "operations.add_programtype",
-        "operations.change_programtype",
         
         # Reports
         "messaging.view_baletarget",
@@ -321,8 +312,6 @@ ROLE_PERMISSIONS = {
         #Disruption
         "scheduling.view_disruption",
         
-        #Program type
-        "operations.view_programtype",
         
         # Reports
         "messaging.view_reports",

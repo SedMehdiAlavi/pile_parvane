@@ -29,7 +29,7 @@ SESSION_AFFECTING_FIELDS = {
     "duration_minutes",
     "repeat_mode",
     "session_count",
-    "program_type",
+    "schedule_type",
 }
 
 
@@ -47,7 +47,6 @@ def update_active_program(*, program_id, validated_data, actor):
             "organization",
             "service",
             "room",
-            "type",
             "created_by",
         )
         .get(pk=program_id)
@@ -59,6 +58,17 @@ def update_active_program(*, program_id, validated_data, actor):
         })
 
     validated_data = dict(validated_data)
+
+    if (
+        "schedule_type" in validated_data
+        and validated_data["schedule_type"] != program.schedule_type
+    ):
+        raise ValidationError({
+            "schedule_type": (
+                "نحوه برگزاری برنامهٔ فعال قابل تغییر نیست؛ "
+                "برای تغییر بین تک‌جلسه‌ای و تکرارشونده برنامهٔ جدید بسازید."
+            )
+        })
 
     if (
         "service" in validated_data
@@ -99,7 +109,7 @@ def update_active_program(*, program_id, validated_data, actor):
     if not program.room.is_active:
         raise ValidationError({"room_id": "اتاق برنامه غیرفعال است."})
 
-    # Metadata-only edits (title/type/capacity/session name) do not need to
+    # Metadata-only edits (title/capacity/session name) do not need to
     # touch session rows.
     if not changed_session_fields:
         program.full_clean()

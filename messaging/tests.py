@@ -114,7 +114,7 @@ class MessagingReliabilityTests(TestCase):
             room=new_room,
             created_by=self.user,
             title="Program",
-            program_type=Program.ProgramType.ONE_TIME,
+            schedule_type=Program.ScheduleType.ONE_TIME,
             start_date=date(2030, 1, 5),
             weekdays=[],
             start_time=time(12, 0),

@@ -20,9 +20,6 @@ document.addEventListener(
         const roomsUrl =
             page.dataset.roomsUrl;
 
-        const programTypesUrl =
-            page.dataset.programTypesUrl;
-
         const organizationsUrl =
             page.dataset.organizationsUrl;
 
@@ -40,7 +37,6 @@ document.addEventListener(
 
         let services = [];
         let rooms = [];
-        let programTypes = [];
 
 
         const tableBody =
@@ -53,9 +49,9 @@ document.addEventListener(
                 "program-search"
             );
 
-        const typeFilter =
+        const scheduleTypeFilter =
             document.getElementById(
-                "program-type-filter"
+                "program-schedule-type-filter"
             );
 
         const statusFilter =
@@ -130,14 +126,19 @@ document.addEventListener(
                 "program-active-edit-notice"
             );
 
-        const typeInput =
+        const scheduleTypeInput =
             document.getElementById(
-                "program-type"
+                "program-schedule-type"
             );
 
         const repeatModeInput =
             document.getElementById(
                 "program-repeat-mode"
+            );
+
+        const repeatModeWrapper =
+            document.getElementById(
+                "program-repeat-mode-wrapper"
             );
 
         const sessionNameInput =
@@ -387,7 +388,6 @@ document.addEventListener(
             const [
                 servicesData,
                 roomsData,
-                programTypesData,
             ] = await Promise.all([
                 apiRequest(
                     `${servicesUrl}?page_size=100&is_active=true`
@@ -395,10 +395,6 @@ document.addEventListener(
 
                 apiRequest(
                     `${roomsUrl}?page_size=100&is_active=true`
-                ),
-
-                apiRequest(
-                    `${programTypesUrl}?page_size=100&is_active=true`
                 ),
             ]);
 
@@ -413,14 +409,8 @@ document.addEventListener(
                     roomsData
                 );
 
-            programTypes =
-                extractResults(
-                    programTypesData
-                );
-
 
             updateResourceOptions();
-            updateTypeFilter();
         }
 
 
@@ -446,9 +436,6 @@ document.addEventListener(
 
             let availableRooms =
                 rooms;
-
-            let availableTypes =
-                programTypes;
 
 
             if (
@@ -481,20 +468,6 @@ document.addEventListener(
                                 organizationId
                             )
                     );
-
-
-                availableTypes =
-                    programTypes.filter(
-                        type =>
-                            String(
-                                getOrganizationId(
-                                    type
-                                )
-                            )
-                            === String(
-                                organizationId
-                            )
-                    );
             }
 
 
@@ -506,13 +479,6 @@ document.addEventListener(
 
 
             roomInput.innerHTML = `
-                <option value="">
-                    انتخاب کنید
-                </option>
-            `;
-
-
-            typeInput.innerHTML = `
                 <option value="">
                     انتخاب کنید
                 </option>
@@ -557,55 +523,6 @@ document.addEventListener(
                     );
                 }
             );
-
-
-            availableTypes.forEach(
-                type => {
-                    const option =
-                        document.createElement(
-                            "option"
-                        );
-
-                    option.value =
-                        type.id;
-
-                    option.textContent =
-                        type.name;
-
-                    typeInput.appendChild(
-                        option
-                    );
-                }
-            );
-        }
-
-
-        function updateTypeFilter() {
-            typeFilter.innerHTML = `
-                <option value="">
-                    همه انواع
-                </option>
-            `;
-
-
-            programTypes.forEach(
-                type => {
-                    const option =
-                        document.createElement(
-                            "option"
-                        );
-
-                    option.value =
-                        type.id;
-
-                    option.textContent =
-                        type.name;
-
-                    typeFilter.appendChild(
-                        option
-                    );
-                }
-            );
         }
 
 
@@ -629,10 +546,10 @@ document.addEventListener(
             }
 
 
-            if (typeFilter.value) {
+            if (scheduleTypeFilter.value) {
                 params.set(
-                    "type",
-                    typeFilter.value
+                    "schedule_type",
+                    scheduleTypeFilter.value
                 );
             }
 
@@ -845,17 +762,23 @@ document.addEventListener(
                         <td>
                             <div>
                                 ${escapeHtml(
-                                    program.type?.name
+                                    program.schedule_type_display
                                     || "—"
                                 )}
                             </div>
 
-                            <div class="small text-secondary">
-                                ${escapeHtml(
-                                    program.repeat_mode_display
-                                    || "قدیمی"
-                                )}
-                            </div>
+                            ${
+                                program.schedule_type === "recurring"
+                                    ? `
+                                        <div class="small text-secondary">
+                                            ${escapeHtml(
+                                                program.repeat_mode_display
+                                                || "الگوی قدیمی"
+                                            )}
+                                        </div>
+                                    `
+                                    : ""
+                            }
                         </td>
 
                         <td>
@@ -898,6 +821,11 @@ document.addEventListener(
                 serviceInput.disabled = false;
             }
 
+            if (scheduleTypeInput) {
+                scheduleTypeInput.disabled = false;
+                scheduleTypeInput.value = "recurring";
+            }
+
             if (activeEditNotice) {
                 activeEditNotice.classList.add("d-none");
             }
@@ -936,11 +864,57 @@ document.addEventListener(
 
 
             updateResourceOptions();
+            updateScheduleTypeFields();
+        }
+
+
+        function updateScheduleTypeFields() {
+            const isOneTime =
+                scheduleTypeInput.value === "one_time";
+
+            repeatModeWrapper.classList.toggle(
+                "d-none",
+                isOneTime
+            );
+
+            repeatModeInput.required =
+                !isOneTime;
+
+            weekdaysWrapper.classList.toggle(
+                "d-none",
+                isOneTime
+            );
+
+            if (isOneTime) {
+                repeatModeInput.value = "";
+                sessionCountWrapper.classList.add(
+                    "d-none"
+                );
+                sessionCountInput.required = false;
+                sessionCountInput.value = "1";
+
+                document.querySelectorAll(
+                    ".program-weekday"
+                ).forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+
+                return;
+            }
+
+            if (!repeatModeInput.value) {
+                repeatModeInput.value = "count";
+            }
+
             updateRepeatModeFields();
         }
 
 
         function updateRepeatModeFields() {
+            if (scheduleTypeInput.value === "one_time") {
+                return;
+            }
+
             const mode =
                 repeatModeInput.value;
 
@@ -968,10 +942,6 @@ document.addEventListener(
             }
 
 
-            /*
-             * هر سه روش جدید بر اساس
-             * روزهای هفته کار می‌کنند.
-             */
             weekdaysWrapper.classList.remove(
                 "d-none"
             );
@@ -989,42 +959,6 @@ document.addEventListener(
                         checkbox.value
                     )
             );
-        }
-
-
-        function weekdayFromDate(
-            dateValue
-        ) {
-            if (!dateValue) {
-                return null;
-            }
-
-
-            const date =
-                new Date(
-                    `${dateValue}T00:00:00`
-                );
-
-
-            if (
-                Number.isNaN(
-                    date.getTime()
-                )
-            ) {
-                return null;
-            }
-
-
-            /*
-             * JavaScript:
-             * Sunday = 0
-             *
-             * Python:
-             * Monday = 0
-             */
-            return (
-                date.getDay() + 6
-            ) % 7;
         }
 
 
@@ -1082,10 +1016,6 @@ document.addEventListener(
                 return;
             }
 
-            if (service.program_type?.id) {
-                typeInput.value = String(service.program_type.id);
-            }
-
             if (!capacityInput.value && service.capacity) {
                 capacityInput.value = service.capacity;
             }
@@ -1121,6 +1051,12 @@ document.addEventListener(
             () => {
                 updateResourceOptions();
             }
+        );
+
+
+        scheduleTypeInput?.addEventListener(
+            "change",
+            updateScheduleTypeFields
         );
 
 
@@ -1213,9 +1149,12 @@ document.addEventListener(
                         program.room.id;
 
 
-                    typeInput.value =
-                        program.type?.id
-                        || "";
+                    scheduleTypeInput.value =
+                        program.schedule_type
+                        || "recurring";
+
+                    scheduleTypeInput.disabled =
+                        program.status === "active";
 
 
                     sessionNameInput.value =
@@ -1224,23 +1163,15 @@ document.addEventListener(
 
 
                     repeatModeInput.value =
-                        program.repeat_mode
-                        || (
-                            program.program_type
-                            === "one_time"
-                                ? "count"
-                                : "month"
-                        );
+                        program.schedule_type === "one_time"
+                            ? ""
+                            : (program.repeat_mode || "month");
 
 
                     sessionCountInput.value =
-                        program.session_count
-                        || (
-                            program.program_type
-                            === "one_time"
-                                ? 1
-                                : ""
-                        );
+                        program.schedule_type === "one_time"
+                            ? 1
+                            : (program.session_count || "");
 
 
                     startDateInput.value =
@@ -1290,31 +1221,6 @@ document.addEventListener(
                             : [];
 
 
-                    /*
-                     * برای برنامه‌های تک‌جلسه‌ای قدیمی
-                     * که weekdays نداشتند.
-                     */
-                    if (
-                        !weekdays.length
-                        && program.program_type
-                        === "one_time"
-                    ) {
-                        const weekday =
-                            weekdayFromDate(
-                                program.start_date
-                            );
-
-
-                        if (
-                            weekday !== null
-                        ) {
-                            weekdays = [
-                                weekday
-                            ];
-                        }
-                    }
-
-
                     document.querySelectorAll(
                         ".program-weekday"
                     ).forEach(
@@ -1329,7 +1235,7 @@ document.addEventListener(
                     );
 
 
-                    updateRepeatModeFields();
+                    updateScheduleTypeFields();
 
 
                     modalTitle.textContent =
@@ -1365,15 +1271,30 @@ document.addEventListener(
                     idInput.value;
 
 
+                const scheduleType =
+                    scheduleTypeInput.value;
+
+
+                const isOneTime =
+                    scheduleType === "one_time";
+
+
                 const mode =
-                    repeatModeInput.value;
+                    isOneTime
+                        ? ""
+                        : repeatModeInput.value;
 
 
                 const weekdays =
-                    getSelectedWeekdays();
+                    isOneTime
+                        ? []
+                        : getSelectedWeekdays();
 
 
-                if (!weekdays.length) {
+                if (
+                    !isOneTime
+                    && !weekdays.length
+                ) {
                     showError(
                         formError,
                         "حداقل یک روز هفته را انتخاب کنید."
@@ -1384,7 +1305,8 @@ document.addEventListener(
 
 
                 if (
-                    (
+                    !isOneTime
+                    && (
                         mode === "count"
                         || mode === "open"
                     )
@@ -1420,12 +1342,8 @@ document.addEventListener(
                             roomInput.value
                         ),
 
-                    type_id:
-                        typeInput.value
-                            ? Number(
-                                typeInput.value
-                            )
-                            : null,
+                    schedule_type:
+                        scheduleType,
 
                     session_name:
                         sessionNameInput
@@ -1436,28 +1354,19 @@ document.addEventListener(
                         mode,
 
                     session_count:
-                        (
-                            mode === "count"
-                            || mode === "open"
-                        )
-                            ? Number(
-                                sessionCountInput.value
+                        isOneTime
+                            ? 1
+                            : (
+                                mode === "count"
+                                || mode === "open"
                             )
-                            : null,
-
-                    /*
-                     * این فیلد قدیمی فعلاً
-                     * فقط برای سازگاری Backend
-                     * باقی مانده.
-                     */
-                    program_type:
-                        "recurring",
+                                ? Number(
+                                    sessionCountInput.value
+                                )
+                                : null,
 
                     start_date:
                         startDateInput.value,
-
-                    end_date:
-                        null,
 
                     weekdays:
                         weekdays,
@@ -1560,7 +1469,7 @@ document.addEventListener(
         );
 
 
-        typeFilter.addEventListener(
+        scheduleTypeFilter.addEventListener(
             "change",
             loadPrograms
         );
