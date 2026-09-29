@@ -20,6 +20,12 @@ document.addEventListener(
         const roomsUrl =
             page.dataset.roomsUrl;
 
+        const instructorsUrl =
+            page.dataset.instructorsUrl;
+
+        const assignmentTemplate =
+            page.dataset.programInstructorsTemplate;
+
         const organizationsUrl =
             page.dataset.organizationsUrl;
 
@@ -34,9 +40,26 @@ document.addEventListener(
             page.dataset.canViewInstructors
             === "1";
 
+        const canAddInstructor =
+            page.dataset.canAddInstructor
+            === "1";
+
+        const canChangeInstructor =
+            page.dataset.canChangeInstructor
+            === "1";
+
+        const canDeleteInstructor =
+            page.dataset.canDeleteInstructor
+            === "1";
+
 
         let services = [];
         let rooms = [];
+        let availableInstructors = [];
+        let programAssignments = [];
+        let originalAssignments = [];
+        let programStatus = "draft";
+        let temporaryAssignmentId = 0;
 
 
         const tableBody =
@@ -206,6 +229,46 @@ document.addEventListener(
                 "program-form-error"
             );
 
+        const instructorEditorBody =
+            document.getElementById(
+                "program-instructor-editor-body"
+            );
+
+        const instructorEditorError =
+            document.getElementById(
+                "program-instructor-editor-error"
+            );
+
+        const instructorEditorStatus =
+            document.getElementById(
+                "program-instructor-editor-status"
+            );
+
+        const instructorAddRow =
+            document.getElementById(
+                "program-instructor-add-row"
+            );
+
+        const assignmentInstructorInput =
+            document.getElementById(
+                "program-assignment-instructor"
+            );
+
+        const assignmentRoleInput =
+            document.getElementById(
+                "program-assignment-role"
+            );
+
+        const assignmentNotesInput =
+            document.getElementById(
+                "program-assignment-notes"
+            );
+
+        const addInstructorButton =
+            document.getElementById(
+                "add-program-instructor-button"
+            );
+
 
         function getCsrfToken() {
             return document.querySelector(
@@ -333,6 +396,439 @@ document.addEventListener(
 
 
             return data;
+        }
+
+
+        function assignmentUrl(programId) {
+            return assignmentTemplate?.replace(
+                "/0/",
+                `/${programId}/`
+            );
+        }
+
+
+        function cloneAssignments(items) {
+            return items.map(item => ({
+                ...item,
+            }));
+        }
+
+
+        function roleLabel(role) {
+            return {
+                primary: "مربی اصلی",
+                assistant: "دستیار",
+                substitute: "جایگزین",
+                guest: "مهمان",
+            }[role] || role;
+        }
+
+
+        function currentOrganizationId() {
+            if (isSuperuser) {
+                return organizationInput?.value || "";
+            }
+
+            return "";
+        }
+
+
+        function setInstructorEditorMessage(message = "") {
+            if (!instructorEditorStatus) {
+                return;
+            }
+
+            instructorEditorStatus.textContent = message;
+            instructorEditorStatus.classList.toggle(
+                "d-none",
+                !message
+            );
+        }
+
+
+        function renderAvailableInstructors() {
+            if (!assignmentInstructorInput) {
+                return;
+            }
+
+            if (
+                isSuperuser
+                && !currentOrganizationId()
+            ) {
+                assignmentInstructorInput.innerHTML = `
+                    <option value="">
+                        ابتدا مجموعه را انتخاب کنید
+                    </option>
+                `;
+                assignmentInstructorInput.disabled = true;
+                return;
+            }
+
+            assignmentInstructorInput.disabled = false;
+            assignmentInstructorInput.innerHTML = `
+                <option value="">
+                    انتخاب مربی
+                </option>
+            `;
+
+            const selectedIds = new Set(
+                programAssignments.map(
+                    assignment => String(
+                        assignment.instructor_id
+                    )
+                )
+            );
+
+            availableInstructors.forEach(instructor => {
+                if (selectedIds.has(String(instructor.id))) {
+                    return;
+                }
+
+                const option = document.createElement("option");
+                option.value = instructor.id;
+                option.textContent = instructor.full_name;
+                assignmentInstructorInput.appendChild(option);
+            });
+        }
+
+
+        async function loadAvailableInstructors() {
+            if (
+                !canViewInstructors
+                || !instructorsUrl
+                || !assignmentInstructorInput
+            ) {
+                return;
+            }
+
+            if (
+                isSuperuser
+                && !currentOrganizationId()
+            ) {
+                availableInstructors = [];
+                renderAvailableInstructors();
+                return;
+            }
+
+            const params = new URLSearchParams({
+                is_active: "true",
+                membership_active: "true",
+                page_size: "100",
+            });
+
+            if (isSuperuser) {
+                params.set(
+                    "organization",
+                    currentOrganizationId()
+                );
+            }
+
+            const data = await apiRequest(
+                `${instructorsUrl}?${params.toString()}`
+            );
+
+            availableInstructors = extractResults(data);
+            renderAvailableInstructors();
+        }
+
+
+        function renderInstructorAssignments() {
+            if (!instructorEditorBody) {
+                return;
+            }
+
+            hideError(instructorEditorError);
+            instructorEditorBody.innerHTML = "";
+
+            const editable = programStatus === "draft";
+
+            if (instructorAddRow) {
+                instructorAddRow.classList.toggle(
+                    "d-none",
+                    !editable || !canAddInstructor
+                );
+            }
+
+            setInstructorEditorMessage(
+                editable
+                    ? ""
+                    : "مربیان برنامهٔ فعال از این بخش فقط نمایش داده می‌شوند؛ تغییر مربی جلسات فعال از مدیریت همان جلسات انجام می‌شود."
+            );
+
+            if (!programAssignments.length) {
+                instructorEditorBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center text-secondary py-3">
+                            هنوز مربی‌ای به این برنامه تخصیص داده نشده است.
+                        </td>
+                    </tr>
+                `;
+                renderAvailableInstructors();
+                return;
+            }
+
+            programAssignments.forEach(assignment => {
+                const row = document.createElement("tr");
+                row.dataset.key = assignment.key;
+
+                const canEditSaved = (
+                    editable
+                    && (
+                        assignment.id
+                            ? canChangeInstructor
+                            : canAddInstructor
+                    )
+                );
+
+                const canRemove = (
+                    editable
+                    && (
+                        assignment.id
+                            ? canDeleteInstructor
+                            : canAddInstructor
+                    )
+                );
+
+                const roleField = canEditSaved
+                    ? `
+                        <select class="form-select form-select-sm program-assignment-role" data-key="${assignment.key}">
+                            ${["primary", "assistant", "substitute", "guest"].map(role => `
+                                <option value="${role}" ${assignment.role === role ? "selected" : ""}>
+                                    ${roleLabel(role)}
+                                </option>
+                            `).join("")}
+                        </select>
+                    `
+                    : escapeHtml(roleLabel(assignment.role));
+
+                const notesField = canEditSaved
+                    ? `
+                        <input
+                            type="text"
+                            class="form-control form-control-sm program-assignment-notes"
+                            data-key="${assignment.key}"
+                            value="${escapeHtml(assignment.notes || "")}"
+                        >
+                    `
+                    : escapeHtml(assignment.notes || "—");
+
+                row.innerHTML = `
+                    <td>${escapeHtml(assignment.instructor_name)}</td>
+                    <td>${roleField}</td>
+                    <td>${notesField}</td>
+                    <td class="text-end">
+                        ${canRemove ? `
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger remove-program-instructor"
+                                data-key="${assignment.key}"
+                            >
+                                حذف
+                            </button>
+                        ` : ""}
+                    </td>
+                `;
+
+                instructorEditorBody.appendChild(row);
+            });
+
+            renderAvailableInstructors();
+        }
+
+
+        async function loadProgramAssignments(programId) {
+            if (
+                !canViewInstructors
+                || !assignmentTemplate
+                || !programId
+            ) {
+                programAssignments = [];
+                originalAssignments = [];
+                renderInstructorAssignments();
+                return;
+            }
+
+            const data = await apiRequest(
+                assignmentUrl(programId)
+            );
+
+            const assignments = extractResults(data).map(item => ({
+                key: `saved-${item.id}`,
+                id: item.id,
+                instructor_id: item.instructor.id,
+                instructor_name: item.instructor.full_name,
+                role: item.role,
+                notes: item.notes || "",
+            }));
+
+            programAssignments = cloneAssignments(assignments);
+            originalAssignments = cloneAssignments(assignments);
+            renderInstructorAssignments();
+        }
+
+
+        function validateInstructorAssignments() {
+            const ids = programAssignments.map(
+                assignment => String(assignment.instructor_id)
+            );
+
+            if (ids.length !== new Set(ids).size) {
+                throw new Error(
+                    "هر مربی فقط یک‌بار می‌تواند به برنامه اضافه شود."
+                );
+            }
+
+            const primaryCount = programAssignments.filter(
+                assignment => assignment.role === "primary"
+            ).length;
+
+            if (primaryCount > 1) {
+                throw new Error(
+                    "برنامه نمی‌تواند بیش از یک مربی اصلی داشته باشد."
+                );
+            }
+        }
+
+
+        async function patchAssignment(programId, assignment) {
+            await apiRequest(
+                `${assignmentUrl(programId)}${assignment.id}/`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        role: assignment.role,
+                        notes: assignment.notes || "",
+                    }),
+                }
+            );
+        }
+
+
+        async function createAssignment(programId, assignment) {
+            await apiRequest(
+                assignmentUrl(programId),
+                {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        instructor_id: Number(assignment.instructor_id),
+                        role: assignment.role,
+                        notes: assignment.notes || "",
+                    }),
+                }
+            );
+        }
+
+
+        async function syncProgramAssignments(programId) {
+            if (
+                !canViewInstructors
+                || programStatus !== "draft"
+            ) {
+                return;
+            }
+
+            validateInstructorAssignments();
+
+            const currentSaved = new Map(
+                programAssignments
+                    .filter(item => item.id)
+                    .map(item => [Number(item.id), item])
+            );
+
+            const originalSaved = new Map(
+                originalAssignments
+                    .filter(item => item.id)
+                    .map(item => [Number(item.id), item])
+            );
+
+            const removed = [...originalSaved.values()].filter(
+                item => !currentSaved.has(Number(item.id))
+            );
+
+            if (removed.length && !canDeleteInstructor) {
+                throw new Error(
+                    "اجازه حذف مربی از برنامه را ندارید."
+                );
+            }
+
+            for (const assignment of removed) {
+                await apiRequest(
+                    `${assignmentUrl(programId)}${assignment.id}/`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            "X-CSRFToken": getCsrfToken(),
+                        },
+                    }
+                );
+            }
+
+            const changed = [...currentSaved.values()].filter(item => {
+                const original = originalSaved.get(Number(item.id));
+                return original && (
+                    original.role !== item.role
+                    || (original.notes || "") !== (item.notes || "")
+                );
+            });
+
+            if (changed.length && !canChangeInstructor) {
+                throw new Error(
+                    "اجازه ویرایش تخصیص مربی را ندارید."
+                );
+            }
+
+            const demotions = changed.filter(item => {
+                const original = originalSaved.get(Number(item.id));
+                return (
+                    original.role === "primary"
+                    && item.role !== "primary"
+                );
+            });
+
+            const promotions = changed.filter(item => {
+                const original = originalSaved.get(Number(item.id));
+                return (
+                    original.role !== "primary"
+                    && item.role === "primary"
+                );
+            });
+
+            const neutralChanges = changed.filter(
+                item => !demotions.includes(item) && !promotions.includes(item)
+            );
+
+            for (const assignment of [
+                ...demotions,
+                ...neutralChanges,
+                ...promotions,
+            ]) {
+                await patchAssignment(programId, assignment);
+            }
+
+            const newAssignments = programAssignments.filter(
+                item => !item.id
+            );
+
+            if (newAssignments.length && !canAddInstructor) {
+                throw new Error(
+                    "اجازه افزودن مربی به برنامه را ندارید."
+                );
+            }
+
+            const orderedNew = [
+                ...newAssignments.filter(item => item.role !== "primary"),
+                ...newAssignments.filter(item => item.role === "primary"),
+            ];
+
+            for (const assignment of orderedNew) {
+                await createAssignment(programId, assignment);
+            }
         }
 
 
@@ -662,23 +1158,6 @@ document.addEventListener(
                         }
 
 
-                        if (
-                            canViewInstructors
-                        ) {
-                            actions += `
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-outline-secondary program-instructors"
-                                    data-id="${program.id}"
-                                    data-organization="${program.organization.id}"
-                                    data-status="${program.status}"
-                                >
-                                    مربیان
-                                </button>
-                            `;
-                        }
-
-
                         actions += `
                             <button
                                 type="button"
@@ -817,6 +1296,15 @@ document.addEventListener(
             form?.reset();
 
             idInput.value = "";
+            programStatus = "draft";
+            programAssignments = [];
+            originalAssignments = [];
+            temporaryAssignmentId = 0;
+            availableInstructors = [];
+            renderInstructorAssignments();
+            setInstructorEditorMessage("");
+            hideError(instructorEditorError);
+
             if (serviceInput) {
                 serviceInput.disabled = false;
             }
@@ -1035,11 +1523,20 @@ document.addEventListener(
 
         createButton?.addEventListener(
             "click",
-            () => {
+            async () => {
                 resetForm();
 
                 modalTitle.textContent =
                     "افزودن برنامه";
+
+                try {
+                    await loadAvailableInstructors();
+                } catch (error) {
+                    showError(
+                        instructorEditorError,
+                        error.message
+                    );
+                }
 
                 modal.show();
             }
@@ -1048,8 +1545,23 @@ document.addEventListener(
 
         organizationInput?.addEventListener(
             "change",
-            () => {
+            async () => {
                 updateResourceOptions();
+
+                if (!idInput.value) {
+                    programAssignments = [];
+                    originalAssignments = [];
+                    renderInstructorAssignments();
+                }
+
+                try {
+                    await loadAvailableInstructors();
+                } catch (error) {
+                    showError(
+                        instructorEditorError,
+                        error.message
+                    );
+                }
             }
         );
 
@@ -1088,6 +1600,169 @@ document.addEventListener(
         );
 
 
+        addInstructorButton?.addEventListener(
+            "click",
+            () => {
+                hideError(instructorEditorError);
+
+                const instructorId = Number(
+                    assignmentInstructorInput?.value
+                );
+
+                if (!instructorId) {
+                    showError(
+                        instructorEditorError,
+                        "مربی را انتخاب کنید."
+                    );
+                    return;
+                }
+
+                if (
+                    programAssignments.some(
+                        assignment => Number(assignment.instructor_id) === instructorId
+                    )
+                ) {
+                    showError(
+                        instructorEditorError,
+                        "این مربی قبلاً به برنامه اضافه شده است."
+                    );
+                    return;
+                }
+
+                const role = assignmentRoleInput?.value || "assistant";
+
+                if (
+                    role === "primary"
+                    && programAssignments.some(
+                        assignment => assignment.role === "primary"
+                    )
+                ) {
+                    showError(
+                        instructorEditorError,
+                        "برنامه فقط می‌تواند یک مربی اصلی داشته باشد."
+                    );
+                    return;
+                }
+
+                const instructor = availableInstructors.find(
+                    item => Number(item.id) === instructorId
+                );
+
+                if (!instructor) {
+                    showError(
+                        instructorEditorError,
+                        "مربی انتخاب‌شده معتبر نیست."
+                    );
+                    return;
+                }
+
+                temporaryAssignmentId += 1;
+                programAssignments.push({
+                    key: `new-${temporaryAssignmentId}`,
+                    id: null,
+                    instructor_id: instructor.id,
+                    instructor_name: instructor.full_name,
+                    role,
+                    notes: assignmentNotesInput?.value?.trim() || "",
+                });
+
+                if (assignmentInstructorInput) {
+                    assignmentInstructorInput.value = "";
+                }
+                if (assignmentRoleInput) {
+                    assignmentRoleInput.value = "assistant";
+                }
+                if (assignmentNotesInput) {
+                    assignmentNotesInput.value = "";
+                }
+
+                renderInstructorAssignments();
+            }
+        );
+
+
+        instructorEditorBody?.addEventListener(
+            "click",
+            event => {
+                const removeButton = event.target.closest(
+                    ".remove-program-instructor"
+                );
+
+                if (!removeButton) {
+                    return;
+                }
+
+                const key = removeButton.dataset.key;
+                programAssignments = programAssignments.filter(
+                    assignment => assignment.key !== key
+                );
+                renderInstructorAssignments();
+            }
+        );
+
+
+        instructorEditorBody?.addEventListener(
+            "change",
+            event => {
+                const key = event.target.dataset.key;
+                if (!key) {
+                    return;
+                }
+
+                const assignment = programAssignments.find(
+                    item => item.key === key
+                );
+
+                if (!assignment) {
+                    return;
+                }
+
+                if (event.target.classList.contains("program-assignment-role")) {
+                    const nextRole = event.target.value;
+                    if (
+                        nextRole === "primary"
+                        && programAssignments.some(
+                            item => item.key !== key && item.role === "primary"
+                        )
+                    ) {
+                        event.target.value = assignment.role;
+                        showError(
+                            instructorEditorError,
+                            "برنامه فقط می‌تواند یک مربی اصلی داشته باشد."
+                        );
+                        return;
+                    }
+
+                    assignment.role = nextRole;
+                    hideError(instructorEditorError);
+                    return;
+                }
+
+                if (event.target.classList.contains("program-assignment-notes")) {
+                    assignment.notes = event.target.value.trim();
+                }
+            }
+        );
+
+
+        instructorEditorBody?.addEventListener(
+            "input",
+            event => {
+                if (!event.target.classList.contains("program-assignment-notes")) {
+                    return;
+                }
+
+                const assignment = programAssignments.find(
+                    item => item.key === event.target.dataset.key
+                );
+
+                if (assignment) {
+                    assignment.notes = event.target.value;
+                }
+            }
+        );
+
+
         tableBody.addEventListener(
             "click",
             async event => {
@@ -1110,6 +1785,7 @@ document.addEventListener(
 
 
                     resetForm();
+                    programStatus = program.status;
 
                     serviceInput.disabled = program.status === "active";
 
@@ -1236,6 +1912,20 @@ document.addEventListener(
 
 
                     updateScheduleTypeFields();
+
+                    if (canViewInstructors) {
+                        try {
+                            await Promise.all([
+                                loadAvailableInstructors(),
+                                loadProgramAssignments(program.id),
+                            ]);
+                        } catch (error) {
+                            showError(
+                                instructorEditorError,
+                                error.message
+                            );
+                        }
+                    }
 
 
                     modalTitle.textContent =
@@ -1411,8 +2101,12 @@ document.addEventListener(
                 }
 
 
+                let savedProgram = null;
+
                 try {
-                    await apiRequest(
+                    validateInstructorAssignments();
+
+                    savedProgram = await apiRequest(
                         id
                             ? `${apiUrl}${id}/`
                             : apiUrl,
@@ -1434,12 +2128,47 @@ document.addEventListener(
                         }
                     );
 
+                    const savedId =
+                        savedProgram?.id
+                        || id;
+
+                    if (!savedId) {
+                        throw new Error(
+                            "شناسه برنامه پس از ذخیره دریافت نشد."
+                        );
+                    }
+
+                    idInput.value = savedId;
+                    programStatus =
+                        savedProgram?.status
+                        || programStatus;
+
+                    await syncProgramAssignments(
+                        savedId
+                    );
 
                     modal.hide();
 
                     await loadPrograms();
 
                 } catch (error) {
+                    if (savedProgram?.id) {
+                        idInput.value = savedProgram.id;
+                        programStatus = savedProgram.status || "draft";
+                        modalTitle.textContent = "ویرایش برنامه";
+
+                        try {
+                            await loadProgramAssignments(savedProgram.id);
+                        } catch {
+                        }
+
+                        showError(
+                            formError,
+                            `برنامه ذخیره شد، اما تخصیص مربی کامل نشد: ${error.message}`
+                        );
+                        return;
+                    }
+
                     showError(
                         formError,
                         error.message

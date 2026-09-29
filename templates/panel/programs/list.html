@@ -324,6 +324,109 @@
                     </div>
 
 
+                    {% if perms.scheduling.view_programinstructor %}
+
+                        <div
+                            class="card border mb-3"
+                            id="program-instructor-editor"
+                        >
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            مربیان برنامه
+                                        </h6>
+                                        <div class="form-text mt-0">
+                                            تخصیص مربی هنگام ساخت برنامه اختیاری است؛ تا قبل از فعال‌سازی می‌توانید از همین فرم آن را تکمیل کنید.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="alert alert-info d-none py-2"
+                                    id="program-instructor-editor-status"
+                                ></div>
+
+                                <div
+                                    class="alert alert-danger d-none py-2"
+                                    id="program-instructor-editor-error"
+                                ></div>
+
+                                {% if perms.scheduling.add_programinstructor %}
+
+                                    <div
+                                        class="row g-2 align-items-end mb-3"
+                                        id="program-instructor-add-row"
+                                    >
+                                        <div class="col-lg-4 col-md-6">
+                                            <label class="form-label">
+                                                مربی
+                                            </label>
+                                            <select
+                                                class="form-select"
+                                                id="program-assignment-instructor"
+                                            ></select>
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-6">
+                                            <label class="form-label">
+                                                نقش
+                                            </label>
+                                            <select
+                                                class="form-select"
+                                                id="program-assignment-role"
+                                            >
+                                                <option value="primary">مربی اصلی</option>
+                                                <option value="assistant">دستیار</option>
+                                                <option value="substitute">جایگزین</option>
+                                                <option value="guest">مهمان</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-8">
+                                            <label class="form-label">
+                                                یادداشت
+                                            </label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="program-assignment-notes"
+                                                placeholder="اختیاری"
+                                            >
+                                        </div>
+
+                                        <div class="col-lg-2 col-md-4">
+                                            <button
+                                                type="button"
+                                                class="btn btn-outline-primary w-100"
+                                                id="add-program-instructor-button"
+                                            >
+                                                افزودن مربی
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                {% endif %}
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>مربی</th>
+                                                <th style="min-width: 150px;">نقش</th>
+                                                <th style="min-width: 180px;">یادداشت</th>
+                                                <th class="text-end"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="program-instructor-editor-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% endif %}
+
+
                     <div class="row g-3 mb-3">
 
                         <div class="col-md-6">
@@ -671,170 +774,6 @@
 </div>
 
 {% endif %}
-
-
-
-<div
-    class="modal fade"
-    id="program-instructors-modal"
-    tabindex="-1"
->
-    <div class="modal-dialog modal-lg">
-
-        <div class="modal-content">
-
-            <div class="modal-header">
-
-                <h5 class="modal-title">
-                    مربیان برنامه
-                </h5>
-
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                ></button>
-
-            </div>
-
-
-            <div class="modal-body">
-
-                <input
-                    type="hidden"
-                    id="instructors-program-id"
-                >
-
-
-                <input
-                    type="hidden"
-                    id="instructors-organization-id"
-                >
-
-
-                <div
-                    class="alert alert-danger d-none"
-                    id="program-instructors-error"
-                ></div>
-
-
-                {% if perms.scheduling.add_programinstructor %}
-
-                    <form
-                        id="program-instructor-form"
-                        class="row g-2 mb-4"
-                    >
-
-                        <div class="col-md-4">
-
-                            <select
-                                class="form-select"
-                                id="assignment-instructor"
-                                required
-                            ></select>
-
-                        </div>
-
-
-                        <div class="col-md-3">
-
-                            <select
-                                class="form-select"
-                                id="assignment-role"
-                            >
-
-                                <option value="primary">
-                                    مربی اصلی
-                                </option>
-
-                                <option value="assistant">
-                                    دستیار
-                                </option>
-
-                                <option value="substitute">
-                                    جایگزین
-                                </option>
-
-                                <option value="guest">
-                                    مهمان
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <div class="col-md-3">
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="assignment-notes"
-                                placeholder="یادداشت"
-                            >
-
-                        </div>
-
-
-                        <div class="col-md-2">
-
-                            <button
-                                class="btn btn-primary w-100"
-                                type="submit"
-                            >
-                                افزودن
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                {% endif %}
-
-
-                <div class="table-responsive">
-
-                    <table class="table align-middle">
-
-                        <thead>
-
-                            <tr>
-
-                                <th>
-                                    مربی
-                                </th>
-
-                                <th>
-                                    نقش
-                                </th>
-
-                                <th>
-                                    یادداشت
-                                </th>
-
-                                <th></th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody
-                            id="program-instructors-body"
-                        ></tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
 
 
 
