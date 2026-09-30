@@ -4,7 +4,6 @@ from scheduling.models import ProgramSchedule
 
 
 SCHEDULE_FIELDS = (
-    "title",
     "weekdays",
     "start_time",
     "duration_minutes",
@@ -86,7 +85,6 @@ def current_schedule_data(program):
     return [
         {
             "id": schedule.id,
-            "title": schedule.title,
             "weekdays": list(schedule.weekdays or []),
             "start_time": schedule.start_time,
             "duration_minutes": schedule.duration_minutes,
@@ -104,8 +102,6 @@ def schedules_equal(program, schedules_data):
         incoming_id = incoming.get("id")
         if incoming_id is not None and int(incoming_id) != existing["id"]:
             return False
-        if (incoming.get("title") or "").strip() != (existing["title"] or ""):
-            return False
         if schedule_signature(incoming) != schedule_signature(existing):
             return False
 
@@ -117,7 +113,6 @@ def apply_primary_schedule_to_program(program, schedules_data):
         return
 
     primary = schedules_data[0]
-    program.session_name = (primary.get("title") or "").strip()
     program.weekdays = list(primary.get("weekdays") or [])
     program.start_time = primary.get("start_time")
     program.duration_minutes = primary.get("duration_minutes")
@@ -208,7 +203,6 @@ def sync_program_schedules(*, program, schedules_data):
     ordered = list(_schedule_queryset(program))
     if ordered:
         primary = ordered[0]
-        program.session_name = primary.title
         program.weekdays = list(primary.weekdays or [])
         program.start_time = primary.start_time
         program.duration_minutes = primary.duration_minutes

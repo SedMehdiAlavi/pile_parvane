@@ -114,7 +114,7 @@ def _program_schedules(program):
     return [
         SimpleNamespace(
             id=None,
-            title=getattr(program, "session_name", "") or "",
+            position=0,
             weekdays=list(getattr(program, "weekdays", []) or []),
             start_time=program.start_time,
             duration_minutes=program.duration_minutes,
@@ -283,7 +283,7 @@ def _candidate_for_schedule(*, program, schedule, session_date):
         "starts_at": starts_at,
         "ends_at": ends_at,
         "schedule_id": getattr(schedule, "id", None),
-        "schedule_title": getattr(schedule, "title", "") or "",
+        "schedule_title": f"سانس {getattr(schedule, 'position', 0) + 1}",
     }
 
 

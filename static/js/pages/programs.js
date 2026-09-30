@@ -1474,17 +1474,7 @@ document.addEventListener(
                         </button>
                     </div>
                     <div class="row g-3">
-                        <div class="col-lg-4">
-                            <label class="form-label">نام سانس</label>
-                            <input
-                                type="text"
-                                class="form-control program-schedule-title"
-                                maxlength="100"
-                                placeholder="مثلاً سانس اول"
-                                value="${escapeAttribute(schedule.title || "")}"
-                            >
-                        </div>
-                        <div class="col-lg-4 col-md-6">
+                        <div class="col-lg-6 col-md-6">
                             <label class="form-label">ساعت شروع</label>
                             <input
                                 type="time"
@@ -1493,7 +1483,7 @@ document.addEventListener(
                                 required
                             >
                         </div>
-                        <div class="col-lg-4 col-md-6">
+                        <div class="col-lg-6 col-md-6">
                             <label class="form-label">مدت جلسه (دقیقه)</label>
                             <input
                                 type="number"
@@ -1571,9 +1561,6 @@ document.addEventListener(
                 }
 
                 const result = {
-                    title: row.querySelector(
-                        ".program-schedule-title"
-                    ).value.trim(),
                     weekdays,
                     start_time: startTime,
                     duration_minutes: duration,

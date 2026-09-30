@@ -176,7 +176,6 @@ class SchedulingRegressionTests(TestCase):
         )
         ProgramSchedule.objects.create(
             program=program,
-            title="صبح",
             weekdays=[0],
             start_time=time(10, 0),
             duration_minutes=60,
@@ -184,7 +183,6 @@ class SchedulingRegressionTests(TestCase):
         )
         ProgramSchedule.objects.create(
             program=program,
-            title="عصر",
             weekdays=[0],
             start_time=time(15, 0),
             duration_minutes=90,
@@ -205,7 +203,7 @@ class SchedulingRegressionTests(TestCase):
         )
         self.assertEqual(
             [candidate["schedule_title"] for candidate in candidates],
-            ["صبح", "عصر", "صبح", "عصر"],
+            ["سانس 1", "سانس 2", "سانس 1", "سانس 2"],
         )
         self.assertEqual(
             candidates[1]["ends_at"],

@@ -548,7 +548,6 @@ class GlobalSearchAPIView(APIView):
             .filter(_contains_any(
                 [
                     "title",
-                    "session_name",
                     "service__title",
                     "room__title",
                     "instructors__full_name",
@@ -574,7 +573,7 @@ class GlobalSearchAPIView(APIView):
             meta_bits = [
                 "برنامه",
                 program.get_status_display(),
-                program.session_name or program.service.title,
+                program.service.title,
             ]
             if instructor_names:
                 meta_bits.append(instructor_names)
@@ -596,7 +595,6 @@ class GlobalSearchAPIView(APIView):
                 ),
                 search_blob=" ".join([
                     program.title,
-                    program.session_name or "",
                     program.service.title,
                     program.room.title,
                     instructor_names,

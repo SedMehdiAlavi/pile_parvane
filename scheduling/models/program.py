@@ -89,13 +89,6 @@ class Program(BaseModel):
         verbose_name="نحوه برگزاری",
     )
 
-    session_name = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-        verbose_name="نام سانس",
-    )
-
     repeat_mode = models.CharField(
         max_length=20,
         choices=RepeatMode.choices,
@@ -306,13 +299,6 @@ class ProgramSchedule(BaseModel):
         verbose_name="برنامه",
     )
 
-    title = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-        verbose_name="نام سانس",
-    )
-
     weekdays = models.JSONField(
         default=list,
         validators=[validate_weekdays],
@@ -356,5 +342,9 @@ class ProgramSchedule(BaseModel):
                 "weekdays": "برای سانس برنامه تکرارشونده حداقل یک روز هفته انتخاب کنید."
             })
 
+    @property
+    def display_title(self):
+        return f"سانس {self.position + 1}"
+
     def __str__(self):
-        return self.title or f"سانس {self.position + 1}"
+        return self.display_title

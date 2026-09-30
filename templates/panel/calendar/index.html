@@ -166,176 +166,37 @@
 
 
 <div
-    class="modal fade"
-    id="calendar-day-modal"
-    tabindex="-1"
+    class="calendar-drawer-backdrop"
+    id="calendar-drawer-backdrop"
+    hidden
+></div>
+
+<aside
+    class="calendar-detail-drawer"
+    id="calendar-detail-drawer"
+    aria-hidden="true"
+    aria-labelledby="calendar-drawer-title"
 >
-    <div class="modal-dialog">
+    <div class="calendar-detail-drawer-header">
+        <h5
+            class="mb-0 text-truncate"
+            id="calendar-drawer-title"
+        >
+            برنامه‌های روز
+        </h5>
 
-        <div class="modal-content">
-
-            <div class="modal-header">
-
-                <h5
-                    class="modal-title"
-                    id="calendar-day-title"
-                >
-                    برنامه‌های روز
-                </h5>
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                ></button>
-
-            </div>
-
-            <div
-                class="modal-body"
-                id="calendar-day-sessions"
-            ></div>
-
-        </div>
+        <button
+            type="button"
+            class="btn-close"
+            id="calendar-drawer-close"
+            aria-label="بستن"
+        ></button>
     </div>
-</div>
 
-
-<div
-    class="modal fade"
-    id="calendar-session-modal"
-    tabindex="-1"
->
-    <div class="modal-dialog">
-
-        <div class="modal-content">
-
-            <div class="modal-header">
-
-                <h5 class="modal-title">
-                    جزئیات برنامه
-                </h5>
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                ></button>
-
-            </div>
-
-            <div class="modal-body">
-
-                <dl class="row mb-0">
-
-                    <dt class="col-4">
-                        برنامه
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-program"
-                    ></dd>
-
-
-                    <dt class="col-4">
-                        خدمت
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-service"
-                    ></dd>
-
-
-                    <dt class="col-4">
-                        تاریخ
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-date"
-                    ></dd>
-
-
-                    <dt class="col-4">
-                        ساعت
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-time"
-                    ></dd>
-
-
-                    {% if perms.operations.view_room %}
-                        <dt class="col-4">
-                            اتاق
-                        </dt>
-
-                        <dd
-                            class="col-8"
-                            id="calendar-detail-room"
-                        ></dd>
-                    {% endif %}
-
-
-                    {% if perms.scheduling.view_sessioninstructor %}
-                        <dt class="col-4">
-                            مربی
-                        </dt>
-
-                        <dd
-                            class="col-8"
-                            id="calendar-detail-instructors"
-                        ></dd>
-                    {% endif %}
-
-
-                    <dt class="col-4">
-                        وضعیت
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-status"
-                    ></dd>
-
-
-                    <dt class="col-4">
-                        تداخل
-                    </dt>
-
-                    <dd
-                        class="col-8"
-                        id="calendar-detail-conflict"
-                    ></dd>
-
-                </dl>
-
-            </div>
-
-            <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-outline-secondary d-none"
-                    id="calendar-detail-back"
-                >
-                    بازگشت به برنامه‌های روز
-                </button>
-
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    data-bs-dismiss="modal"
-                >
-                    بستن
-                </button>
-            </div>
-
-        </div>
+    <div class="calendar-detail-drawer-body">
+        <div id="calendar-day-sessions"></div>
     </div>
-</div>
+</aside>
 
 {% endblock %}
 

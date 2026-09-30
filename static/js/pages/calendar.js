@@ -20,15 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusFilter = document.getElementById("calendar-status");
     const errorBox = document.getElementById("calendar-error");
 
-    const dayModalElement = document.getElementById("calendar-day-modal");
-    const sessionModalElement = document.getElementById("calendar-session-modal");
-
-    const dayModal = new bootstrap.Modal(dayModalElement);
-    const sessionModal = new bootstrap.Modal(sessionModalElement);
-
-    const dayModalTitle = document.getElementById("calendar-day-title");
+    const drawer = document.getElementById("calendar-detail-drawer");
+    const drawerBackdrop = document.getElementById("calendar-drawer-backdrop");
+    const drawerTitle = document.getElementById("calendar-drawer-title");
+    const drawerCloseButton = document.getElementById("calendar-drawer-close");
+    const drawerBody = drawer.querySelector(".calendar-detail-drawer-body");
     const daySessionsContainer = document.getElementById("calendar-day-sessions");
-    const detailBackButton = document.getElementById("calendar-detail-back");
 
     const todayJalali = PileJalali.fromDate(new Date());
 
@@ -55,6 +52,36 @@ document.addEventListener("DOMContentLoaded", () => {
         const div = document.createElement("div");
         div.textContent = value ?? "";
         return div.innerHTML;
+    }
+
+    function showDrawer() {
+        drawer.classList.add("show");
+        drawer.setAttribute("aria-hidden", "false");
+        drawerBackdrop.hidden = false;
+        requestAnimationFrame(() => {
+            drawerBackdrop.classList.add("show");
+        });
+        document.body.classList.add("calendar-drawer-open");
+    }
+
+    function closeDrawer() {
+        drawer.classList.remove("show");
+        drawer.setAttribute("aria-hidden", "true");
+        drawerBackdrop.classList.remove("show");
+        document.body.classList.remove("calendar-drawer-open");
+
+        window.setTimeout(() => {
+            if (!drawer.classList.contains("show")) {
+                drawerBackdrop.hidden = true;
+            }
+        }, 200);
+    }
+
+    function showDayView() {
+        drawerTitle.textContent = selectedDay
+            ? `برنامه‌های ${PileJalali.formatDate(selectedDay)}`
+            : "برنامه‌های روز";
+        drawerBody.scrollTop = 0;
     }
 
     async function request(url) {
@@ -262,11 +289,66 @@ document.addEventListener("DOMContentLoaded", () => {
         cell.appendChild(summary);
     }
 
+    function sessionDetailsHtml(session) {
+        const roomRow = canViewRooms
+            ? `
+                <dt class="col-4">اتاق</dt>
+                <dd class="col-8">${escapeHtml(session.room?.title || "—")}</dd>
+            `
+            : "";
+
+        const instructorRow = canViewInstructors
+            ? `
+                <dt class="col-4">مربی</dt>
+                <dd class="col-8">${escapeHtml(formatInstructors(session.instructors))}</dd>
+            `
+            : "";
+
+        return `
+            <dl class="row mb-0 calendar-session-details">
+                <dt class="col-4">خدمت</dt>
+                <dd class="col-8">${escapeHtml(session.service?.title || "—")}</dd>
+
+                <dt class="col-4">تاریخ</dt>
+                <dd class="col-8">${escapeHtml(formatDate(session.starts_at))}</dd>
+
+                <dt class="col-4">ساعت</dt>
+                <dd class="col-8">
+                    ${escapeHtml(formatTime(session.starts_at))}
+                    تا
+                    ${escapeHtml(formatTime(session.ends_at))}
+                </dd>
+
+                ${roomRow}
+                ${instructorRow}
+
+                <dt class="col-4">وضعیت</dt>
+                <dd class="col-8">${escapeHtml(session.status_display || "—")}</dd>
+
+                <dt class="col-4">تداخل</dt>
+                <dd class="col-8">
+                    ${session.is_conflict_overridden ? "Override شده" : "ندارد"}
+                </dd>
+            </dl>
+        `;
+    }
+
+    function collapseDayProgram(item) {
+        const button = item.querySelector(".calendar-day-program");
+        const details = item.querySelector(".calendar-day-program-details");
+        if (!button || !details) {
+            return;
+        }
+
+        button.classList.remove("is-expanded");
+        button.setAttribute("aria-expanded", "false");
+        details.hidden = true;
+    }
+
     function openDay(date, daySessions) {
         selectedDay = date;
         selectedDaySessions = sortSessions(daySessions);
 
-        dayModalTitle.textContent = `برنامه‌های ${PileJalali.formatDate(date)}`;
         daySessionsContainer.innerHTML = "";
 
         if (!selectedDaySessions.length) {
@@ -274,7 +356,8 @@ document.addEventListener("DOMContentLoaded", () => {
             empty.className = "calendar-day-empty-state";
             empty.textContent = "برای این روز برنامه‌ای ثبت نشده است.";
             daySessionsContainer.appendChild(empty);
-            dayModal.show();
+            showDayView();
+            showDrawer();
             return;
         }
 
@@ -282,9 +365,15 @@ document.addEventListener("DOMContentLoaded", () => {
         list.className = "calendar-day-program-list";
 
         selectedDaySessions.forEach((session) => {
+            const item = document.createElement("div");
+            item.className = "calendar-day-program-item";
+
+            const detailsId = `calendar-session-details-${session.id}`;
             const button = document.createElement("button");
             button.type = "button";
             button.className = `calendar-day-program ${statusClass(session.status)}`;
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("aria-controls", detailsId);
 
             button.innerHTML = `
                 <span class="calendar-day-program-title">
@@ -295,15 +384,46 @@ document.addEventListener("DOMContentLoaded", () => {
                 </span>
             `;
 
+            const details = document.createElement("div");
+            details.id = detailsId;
+            details.className = "calendar-day-program-details";
+            details.hidden = true;
+            details.innerHTML = sessionDetailsHtml(session);
+
             button.addEventListener("click", () => {
-                openSessionFromDay(session);
+                const wasExpanded = button.getAttribute("aria-expanded") === "true";
+
+                list.querySelectorAll(".calendar-day-program-item").forEach((otherItem) => {
+                    if (otherItem !== item) {
+                        collapseDayProgram(otherItem);
+                    }
+                });
+
+                if (wasExpanded) {
+                    collapseDayProgram(item);
+                    return;
+                }
+
+                button.classList.add("is-expanded");
+                button.setAttribute("aria-expanded", "true");
+                details.hidden = false;
+
+                requestAnimationFrame(() => {
+                    item.scrollIntoView({
+                        block: "nearest",
+                        behavior: "smooth",
+                    });
+                });
             });
 
-            list.appendChild(button);
+            item.appendChild(button);
+            item.appendChild(details);
+            list.appendChild(item);
         });
 
         daySessionsContainer.appendChild(list);
-        dayModal.show();
+        showDayView();
+        showDrawer();
     }
 
     function renderCalendar() {
@@ -408,61 +528,13 @@ document.addEventListener("DOMContentLoaded", () => {
             .join("، ");
     }
 
-    function populateSessionDetails(session) {
-        document.getElementById("calendar-detail-program").textContent =
-            session.program.title;
+    drawerCloseButton.addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
 
-        document.getElementById("calendar-detail-service").textContent =
-            session.service?.title || "—";
-
-        document.getElementById("calendar-detail-date").textContent =
-            formatDate(session.starts_at);
-
-        document.getElementById("calendar-detail-time").textContent =
-            `${formatTime(session.starts_at)} تا ${formatTime(session.ends_at)}`;
-
-        const roomElement = document.getElementById("calendar-detail-room");
-        if (roomElement) {
-            roomElement.textContent = session.room?.title || "—";
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && drawer.classList.contains("show")) {
+            closeDrawer();
         }
-
-        const instructorsElement = document.getElementById(
-            "calendar-detail-instructors"
-        );
-        if (instructorsElement && canViewInstructors) {
-            instructorsElement.textContent = formatInstructors(session.instructors);
-        }
-
-        document.getElementById("calendar-detail-status").textContent =
-            session.status_display;
-
-        document.getElementById("calendar-detail-conflict").textContent =
-            session.is_conflict_overridden ? "Override شده" : "ندارد";
-    }
-
-    function openSessionFromDay(session) {
-        populateSessionDetails(session);
-        detailBackButton.classList.remove("d-none");
-
-        dayModalElement.addEventListener(
-            "hidden.bs.modal",
-            () => sessionModal.show(),
-            { once: true }
-        );
-        dayModal.hide();
-    }
-
-    detailBackButton.addEventListener("click", () => {
-        sessionModalElement.addEventListener(
-            "hidden.bs.modal",
-            () => {
-                if (selectedDay) {
-                    dayModal.show();
-                }
-            },
-            { once: true }
-        );
-        sessionModal.hide();
     });
 
     document.getElementById("calendar-prev").addEventListener("click", () => {

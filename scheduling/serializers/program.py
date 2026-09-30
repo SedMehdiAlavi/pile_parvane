@@ -29,7 +29,6 @@ class ProgramScheduleSerializer(serializers.ModelSerializer):
         model = ProgramSchedule
         fields = (
             "id",
-            "title",
             "weekdays",
             "start_time",
             "duration_minutes",
@@ -91,11 +90,6 @@ class ProgramSerializer(serializers.ModelSerializer):
 
     # Legacy write-only aliases keep older API callers (including the smart
     # schedule action) compatible while the public UI uses `schedules`.
-    session_name = serializers.CharField(
-        write_only=True,
-        required=False,
-        allow_blank=True,
-    )
     weekdays = serializers.ListField(
         child=serializers.IntegerField(),
         write_only=True,
@@ -131,7 +125,6 @@ class ProgramSerializer(serializers.ModelSerializer):
             "id",
             "organization",
             "organization_id",
-            "session_name",
             "repeat_mode",
             "repeat_mode_display",
             "session_count",
@@ -176,7 +169,6 @@ class ProgramSerializer(serializers.ModelSerializer):
 
     def _promote_legacy_schedule_fields(self, attrs):
         legacy_fields = (
-            "session_name",
             "weekdays",
             "start_time",
             "duration_minutes",
@@ -191,7 +183,6 @@ class ProgramSerializer(serializers.ModelSerializer):
 
             if not schedules:
                 schedules = [{
-                    "title": getattr(self.instance, "session_name", "") if self.instance else "",
                     "weekdays": list(getattr(self.instance, "weekdays", []) or []) if self.instance else [],
                     "start_time": getattr(self.instance, "start_time", None) if self.instance else None,
                     "duration_minutes": getattr(self.instance, "duration_minutes", None) if self.instance else None,
@@ -199,7 +190,6 @@ class ProgramSerializer(serializers.ModelSerializer):
 
             primary = dict(schedules[0])
             mapping = {
-                "session_name": "title",
                 "weekdays": "weekdays",
                 "start_time": "start_time",
                 "duration_minutes": "duration_minutes",
@@ -413,7 +403,6 @@ class ProgramSerializer(serializers.ModelSerializer):
             )
             program.save(
                 update_fields=[
-                    "session_name",
                     "weekdays",
                     "start_time",
                     "duration_minutes",
@@ -458,7 +447,6 @@ class ProgramSerializer(serializers.ModelSerializer):
                 )
                 instance.save(
                     update_fields=[
-                        "session_name",
                         "weekdays",
                         "start_time",
                         "duration_minutes",
