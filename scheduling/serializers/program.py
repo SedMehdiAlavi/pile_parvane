@@ -11,6 +11,9 @@ from operations.serializers import (
 from organizations.models import Organization
 from organizations.serializers import OrganizationSummarySerializer
 from scheduling.models import Program, ProgramSchedule
+from scheduling.services.program_instructor_conflicts import (
+    validate_program_instructors_have_no_conflicts,
+)
 from scheduling.services.program_schedules import (
     apply_primary_schedule_to_program,
     current_schedule_data,
@@ -425,6 +428,19 @@ class ProgramSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         schedules_data = validated_data.pop("schedules", None)
+        schedule_affecting_change = (
+            schedules_data is not None
+            or any(
+                field in validated_data
+                for field in (
+                    "schedule_type",
+                    "repeat_mode",
+                    "session_count",
+                    "start_date",
+                    "end_date",
+                )
+            )
+        )
 
         for field, value in validated_data.items():
             setattr(instance, field, value)
@@ -449,6 +465,12 @@ class ProgramSerializer(serializers.ModelSerializer):
                         "updated_at",
                     ]
                 )
+
+            if (
+                instance.status == Program.Status.DRAFT
+                and schedule_affecting_change
+            ):
+                validate_program_instructors_have_no_conflicts(instance)
         except DjangoValidationError as exc:
             self._raise_model_validation(exc)
 

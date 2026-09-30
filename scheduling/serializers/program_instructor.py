@@ -9,6 +9,9 @@ from operations.models import (
 )
 from operations.serializers import InstructorSummarySerializer
 from scheduling.models import ProgramInstructor
+from scheduling.services.program_instructor_conflicts import (
+    find_instructor_program_conflict,
+)
 
 
 class ProgramInstructorSerializer(
@@ -128,6 +131,18 @@ class ProgramInstructorSerializer(
                 raise serializers.ValidationError({
                     "instructor_id": (
                         "این مربی قبلاً به برنامه اضافه شده است."
+                    )
+                })
+
+            conflict = find_instructor_program_conflict(
+                program=program,
+                instructor_id=instructor.id,
+            )
+            if conflict:
+                raise serializers.ValidationError({
+                    "instructor_id": (
+                        f"مربی «{instructor.full_name}» تداخل زمانی دارد: "
+                        f"{conflict['message']}"
                     )
                 })
 

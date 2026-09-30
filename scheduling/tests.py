@@ -6,13 +6,22 @@ from django.test import TestCase
 
 from accounts.models import User
 from crm.models import Child, Parent, Registration
-from operations.models import Room, Service
+from operations.models import Instructor, OrganizationInstructor, Room, Service
 from organizations.models import Organization
-from scheduling.models import Disruption, Program, ProgramSchedule, Session
+from scheduling.models import (
+    Disruption,
+    Program,
+    ProgramInstructor,
+    ProgramSchedule,
+    Session,
+)
 from scheduling.services.conflicts import (
     find_child_registration_conflicts,
     find_session_conflicts,
     has_hard_conflicts,
+)
+from scheduling.services.program_instructor_conflicts import (
+    find_instructor_program_conflict,
 )
 from scheduling.services.program_schedules import validate_schedule_collection
 from scheduling.services.session_generation import build_session_candidates
@@ -76,6 +85,61 @@ class SchedulingRegressionTests(TestCase):
 
     def _dt(self, year=2030, month=1, day=7, hour=10, minute=0):
         return datetime(year, month, day, hour, minute, tzinfo=self.zone)
+
+
+    def test_draft_program_instructor_overlap_is_detected_before_activation(self):
+        instructor = Instructor.objects.create(
+            full_name="Overlap Instructor",
+            mobile="09121111111",
+        )
+        OrganizationInstructor.objects.create(
+            organization=self.organization,
+            instructor=instructor,
+            is_active=True,
+        )
+
+        first = Program.objects.create(
+            organization=self.organization,
+            service=self.service,
+            room=self.room_a,
+            created_by=self.user,
+            title="First draft",
+            schedule_type=Program.ScheduleType.ONE_TIME,
+            start_date=date(2030, 1, 7),
+            weekdays=[],
+            start_time=time(10, 0),
+            duration_minutes=60,
+            status=Program.Status.DRAFT,
+        )
+        ProgramInstructor.objects.create(
+            program=first,
+            instructor=instructor,
+            role=ProgramInstructor.Role.PRIMARY,
+            assigned_by=self.user,
+        )
+
+        second = Program.objects.create(
+            organization=self.organization,
+            service=self.service,
+            room=self.room_b,
+            created_by=self.user,
+            title="Second draft",
+            schedule_type=Program.ScheduleType.ONE_TIME,
+            start_date=date(2030, 1, 7),
+            weekdays=[],
+            start_time=time(10, 30),
+            duration_minutes=60,
+            status=Program.Status.DRAFT,
+        )
+
+        conflict = find_instructor_program_conflict(
+            program=second,
+            instructor_id=instructor.id,
+        )
+
+        self.assertIsNotNone(conflict)
+        self.assertEqual(conflict["program_id"], first.id)
+        self.assertEqual(conflict["program_title"], "First draft")
 
     def test_one_time_program_builds_exactly_one_session(self):
         program = self._program(
