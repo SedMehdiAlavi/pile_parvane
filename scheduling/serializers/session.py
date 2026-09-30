@@ -2,7 +2,10 @@ from rest_framework import serializers
 
 from accounts.serializers import UserSummarySerializer
 from operations.models import Room
-from operations.serializers import RoomSummarySerializer
+from operations.serializers import (
+    RoomSummarySerializer,
+    ServiceSummarySerializer,
+)
 from scheduling.models import Session
 from scheduling.serializers.summary import (
     ProgramSummarySerializer,
@@ -11,7 +14,12 @@ from scheduling.serializers.summary import (
 
 class SessionSerializer(serializers.ModelSerializer):
     program = ProgramSummarySerializer(read_only=True)
+    service = ServiceSummarySerializer(
+        source="program.service",
+        read_only=True,
+    )
     room = RoomSummarySerializer(read_only=True)
+    instructors = serializers.SerializerMethodField()
     override_by = UserSummarySerializer(read_only=True)
 
     status_display = serializers.CharField(
@@ -46,7 +54,9 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "program",
+            "service",
             "room",
+            "instructors",
             "starts_at",
             "ends_at",
             "status",
@@ -68,6 +78,49 @@ class SessionSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = fields
+
+    def get_instructors(self, session):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        if (
+            user is None
+            or not user.is_authenticated
+            or not (
+                user.is_superuser
+                or user.has_perm(
+                    "scheduling.view_sessioninstructor"
+                )
+            )
+        ):
+            return None
+
+        role_order = {
+            "primary": 0,
+            "assistant": 1,
+            "substitute": 2,
+            "guest": 3,
+        }
+
+        assignments = list(
+            session.instructor_assignments.all()
+        )
+        assignments.sort(
+            key=lambda item: (
+                role_order.get(item.role, 99),
+                item.instructor.full_name,
+            )
+        )
+
+        return [
+            {
+                "id": assignment.instructor_id,
+                "full_name": assignment.instructor.full_name,
+                "role": assignment.role,
+                "role_display": assignment.get_role_display(),
+            }
+            for assignment in assignments
+        ]
 
 
 class SessionRescheduleSerializer(

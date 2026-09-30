@@ -45,11 +45,15 @@ class SessionViewSet(
         .select_related(
             "program",
             "program__organization",
+            "program__service",
             "room",
             "override_by",
             "original_session",
             "disruption",
             "cancelled_by",
+        )
+        .prefetch_related(
+            "instructor_assignments__instructor",
         )
         .order_by("starts_at")
     )

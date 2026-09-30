@@ -350,33 +350,123 @@ body {
 }
 
 
-.calendar-session {
-    width: 100%;
+.calendar-day-clickable {
+    cursor: pointer;
 
-    display: block;
-
-    margin-bottom: 0.35rem;
-
-    padding: 0.35rem 0.45rem;
-
-    border: 0;
-    border-radius: 0.375rem;
-
-    text-align: right;
-
-    font-size: 0.8rem;
+    transition:
+        background-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 
-.calendar-session-time {
-    margin-left: 0.25rem;
+.calendar-day-clickable:hover {
+    background: var(--panel-surface-muted);
+}
+
+
+.calendar-day-clickable:focus-visible {
+    position: relative;
+
+    z-index: 1;
+
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+}
+
+
+.calendar-service-summary {
+    display: flex;
+    flex-direction: column;
+
+    gap: 0.3rem;
+}
+
+
+.calendar-service-summary-item {
+    display: flex;
+    align-items: baseline;
+
+    gap: 0.3rem;
+
+    padding: 0.25rem 0.4rem;
+
+    border-radius: 0.375rem;
+
+    background: var(--panel-surface-muted);
+
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+
+.calendar-service-count {
+    flex: 0 0 auto;
 
     font-weight: 700;
 }
 
 
-.calendar-session-title {
-    word-break: break-word;
+.calendar-service-title {
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+
+.calendar-day-program-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 0.5rem;
+}
+
+
+.calendar-day-program {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 1rem;
+
+    padding: 0.75rem 0.9rem;
+
+    border: 0;
+    border-radius: 0.5rem;
+
+    text-align: right;
+}
+
+
+.calendar-day-program:hover {
+    filter: brightness(0.97);
+}
+
+
+.calendar-day-program-title {
+    min-width: 0;
+
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+
+.calendar-day-program-time {
+    flex: 0 0 auto;
+
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+
+.calendar-day-empty-state {
+    padding: 1.25rem 0.5rem;
+
+    color: var(--panel-muted);
+
+    text-align: center;
 }
 
 

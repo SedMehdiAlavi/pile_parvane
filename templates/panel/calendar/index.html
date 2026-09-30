@@ -12,6 +12,9 @@
     data-sessions-url="{% url 'scheduling:session-list' %}"
     data-programs-url="{% url 'scheduling:program-list' %}"
     data-rooms-url="{% url 'operations:room-list' %}"
+    data-can-view-programs="{% if perms.scheduling.view_program %}1{% else %}0{% endif %}"
+    data-can-view-rooms="{% if perms.operations.view_room %}1{% else %}0{% endif %}"
+    data-can-view-instructors="{% if perms.scheduling.view_sessioninstructor %}1{% else %}0{% endif %}"
 >
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -57,31 +60,35 @@
 
             <div class="row g-3">
 
-                <div class="col-lg-4">
+                {% if perms.scheduling.view_program %}
+                    <div class="col-lg-4">
 
-                    <select
-                        class="form-select"
-                        id="calendar-program"
-                    >
-                        <option value="">
-                            همه برنامه‌ها
-                        </option>
-                    </select>
+                        <select
+                            class="form-select"
+                            id="calendar-program"
+                        >
+                            <option value="">
+                                همه برنامه‌ها
+                            </option>
+                        </select>
 
-                </div>
+                    </div>
+                {% endif %}
 
-                <div class="col-lg-4">
+                {% if perms.operations.view_room %}
+                    <div class="col-lg-4">
 
-                    <select
-                        class="form-select"
-                        id="calendar-room"
-                    >
-                        <option value="">
-                            همه اتاق‌ها
-                        </option>
-                    </select>
+                        <select
+                            class="form-select"
+                            id="calendar-room"
+                        >
+                            <option value="">
+                                همه اتاق‌ها
+                            </option>
+                        </select>
 
-                </div>
+                    </div>
+                {% endif %}
 
                 <div class="col-lg-4">
 
@@ -160,6 +167,42 @@
 
 <div
     class="modal fade"
+    id="calendar-day-modal"
+    tabindex="-1"
+>
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5
+                    class="modal-title"
+                    id="calendar-day-title"
+                >
+                    برنامه‌های روز
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+            <div
+                class="modal-body"
+                id="calendar-day-sessions"
+            ></div>
+
+        </div>
+    </div>
+</div>
+
+
+<div
+    class="modal fade"
     id="calendar-session-modal"
     tabindex="-1"
 >
@@ -170,7 +213,7 @@
             <div class="modal-header">
 
                 <h5 class="modal-title">
-                    جزئیات جلسه
+                    جزئیات برنامه
                 </h5>
 
                 <button
@@ -196,33 +239,57 @@
 
 
                     <dt class="col-4">
-                        اتاق
+                        خدمت
                     </dt>
 
                     <dd
                         class="col-8"
-                        id="calendar-detail-room"
+                        id="calendar-detail-service"
                     ></dd>
 
 
                     <dt class="col-4">
-                        شروع
+                        تاریخ
                     </dt>
 
                     <dd
                         class="col-8"
-                        id="calendar-detail-start"
+                        id="calendar-detail-date"
                     ></dd>
 
 
                     <dt class="col-4">
-                        پایان
+                        ساعت
                     </dt>
 
                     <dd
                         class="col-8"
-                        id="calendar-detail-end"
+                        id="calendar-detail-time"
                     ></dd>
+
+
+                    {% if perms.operations.view_room %}
+                        <dt class="col-4">
+                            اتاق
+                        </dt>
+
+                        <dd
+                            class="col-8"
+                            id="calendar-detail-room"
+                        ></dd>
+                    {% endif %}
+
+
+                    {% if perms.scheduling.view_sessioninstructor %}
+                        <dt class="col-4">
+                            مربی
+                        </dt>
+
+                        <dd
+                            class="col-8"
+                            id="calendar-detail-instructors"
+                        ></dd>
+                    {% endif %}
 
 
                     <dt class="col-4">
@@ -246,6 +313,24 @@
 
                 </dl>
 
+            </div>
+
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary d-none"
+                    id="calendar-detail-back"
+                >
+                    بازگشت به برنامه‌های روز
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    بستن
+                </button>
             </div>
 
         </div>
