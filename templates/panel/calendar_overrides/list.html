@@ -12,6 +12,7 @@
 
     data-api-url="{% url 'scheduling:calendar-override-list' %}"
     data-settings-url="{% url 'scheduling:calendar-settings' %}"
+    data-official-holidays-url="{% url 'scheduling:official-holiday-list' %}"
 
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
@@ -183,6 +184,22 @@
 
     </div>
 
+
+    {% if request.user.is_superuser %}
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+            <div>
+                <h2 class="h6 mb-1">تعطیلات رسمی کشور</h2>
+                <div class="text-secondary small">
+                    در شروع هر سال شمسی، داده سال جدید به‌صورت خودکار دریافت و ذخیره می‌شود.
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline-primary" id="refresh-official-holidays">
+                به‌روزرسانی تعطیلات رسمی
+            </button>
+        </div>
+    </div>
+    {% endif %}
 
     <div
         class="alert alert-danger d-none"

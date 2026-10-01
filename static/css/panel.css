@@ -1081,3 +1081,45 @@ body.calendar-drawer-open {
 .calendar-session-inline-editor textarea {
     resize: vertical;
 }
+
+.calendar-day-official-holiday {
+    background: color-mix(in srgb, var(--bs-danger) 5%, var(--panel-surface));
+}
+
+.calendar-day-official-holiday:hover {
+    background: color-mix(in srgb, var(--bs-danger) 8%, var(--panel-surface-muted));
+}
+
+.calendar-official-holiday {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-bottom: 0.45rem;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid color-mix(in srgb, var(--bs-danger) 25%, transparent);
+    border-radius: 0.4rem;
+    background: color-mix(in srgb, var(--bs-danger) 7%, transparent);
+    color: var(--bs-danger);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.calendar-official-holiday-badge {
+    font-weight: 800;
+}
+
+.calendar-official-holiday-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.calendar-official-holiday-detail {
+    margin-bottom: 0.8rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--bs-danger) 30%, transparent);
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--bs-danger) 7%, transparent);
+    color: var(--bs-danger);
+}

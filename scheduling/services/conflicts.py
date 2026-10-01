@@ -15,6 +15,7 @@ from scheduling.models import (
 from scheduling.services.calendar_rules import (
     find_calendar_conflicts,
     load_calendar_overrides,
+    load_official_holidays,
 )
 
 
@@ -338,6 +339,11 @@ def find_candidate_conflicts(
         starts_at=first_start,
         ends_at=last_end,
     )
+    official_holidays = load_official_holidays(
+        starts_at=first_start,
+        ends_at=last_end,
+        timezone_name=program.organization.timezone,
+    )
     disruptions = _load_active_disruptions(
         organization_id=program.organization_id,
         starts_at=first_start,
@@ -406,6 +412,7 @@ def find_candidate_conflicts(
                 starts_at=candidate["starts_at"],
                 ends_at=candidate["ends_at"],
                 overrides=calendar_overrides,
+                official_holidays=official_holidays,
             )
         )
         for conflict in conflicts:
@@ -520,11 +527,17 @@ def find_session_conflicts(
         starts_at=starts_at,
         ends_at=ends_at,
     )
+    official_holidays = load_official_holidays(
+        starts_at=starts_at,
+        ends_at=ends_at,
+        timezone_name=organization.timezone,
+    )
     calendar_conflicts = find_calendar_conflicts(
         organization=organization,
         starts_at=starts_at,
         ends_at=ends_at,
         overrides=overrides,
+        official_holidays=official_holidays,
     )
     for conflict in calendar_conflicts:
         conflict.setdefault("overridable", True)

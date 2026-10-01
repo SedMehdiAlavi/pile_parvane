@@ -10,6 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const settingsUrl =
         page.dataset.settingsUrl;
 
+    const officialHolidaysUrl =
+        page.dataset.officialHolidaysUrl;
+
     const organizationsUrl =
         page.dataset.organizationsUrl;
 
@@ -663,6 +666,41 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 await loadRows();
+            }
+        }
+    );
+
+
+    document.getElementById(
+        "refresh-official-holidays"
+    )?.addEventListener(
+        "click",
+        async event => {
+            const button = event.currentTarget;
+            hideError(errorBox);
+            button.disabled = true;
+            const originalText = button.textContent;
+            button.textContent = "در حال به‌روزرسانی…";
+            try {
+                const result = await request(
+                    `${officialHolidaysUrl}refresh/`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken(),
+                        },
+                        body: JSON.stringify({}),
+                    }
+                );
+                button.textContent = `به‌روزرسانی شد (${result.count || 0} تعطیلی)`;
+                window.setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2500);
+            } catch (error) {
+                showError(errorBox, error.message);
+                button.textContent = originalText;
+            } finally {
+                button.disabled = false;
             }
         }
     );

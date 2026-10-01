@@ -9,12 +9,15 @@ from crm.models import Child, Parent, Registration
 from operations.models import Instructor, OrganizationInstructor, Room, Service
 from organizations.models import Organization
 from scheduling.models import (
+    CalendarOverride,
     Disruption,
     Program,
     ProgramInstructor,
     ProgramSchedule,
+    OfficialHoliday,
     Session,
 )
+from scheduling.services.calendar_rules import find_calendar_conflicts
 from scheduling.services.conflicts import (
     find_child_registration_conflicts,
     find_session_conflicts,
@@ -86,6 +89,47 @@ class SchedulingRegressionTests(TestCase):
     def _dt(self, year=2030, month=1, day=7, hour=10, minute=0):
         return datetime(year, month, day, hour, minute, tzinfo=self.zone)
 
+
+
+    def test_official_holiday_is_calendar_conflict(self):
+        OfficialHoliday.objects.create(
+            date=date(2030, 1, 7),
+            jalali_year=1408,
+            title="تعطیل رسمی آزمایشی",
+        )
+
+        conflicts = find_calendar_conflicts(
+            organization=self.organization,
+            starts_at=self._dt(),
+            ends_at=self._dt() + timedelta(hours=1),
+        )
+
+        self.assertTrue(
+            any(item.get("source") == "official_holiday" for item in conflicts)
+        )
+
+    def test_explicit_open_override_can_open_official_holiday(self):
+        OfficialHoliday.objects.create(
+            date=date(2030, 1, 7),
+            jalali_year=1408,
+            title="تعطیل رسمی آزمایشی",
+        )
+        CalendarOverride.objects.create(
+            organization=self.organization,
+            date=date(2030, 1, 7),
+            status=CalendarOverride.Status.OPEN,
+            created_by=self.user,
+        )
+
+        conflicts = find_calendar_conflicts(
+            organization=self.organization,
+            starts_at=self._dt(),
+            ends_at=self._dt() + timedelta(hours=1),
+        )
+
+        self.assertFalse(
+            any(item.get("source") == "official_holiday" for item in conflicts)
+        )
 
     def test_draft_program_instructor_overlap_is_detected_before_activation(self):
         instructor = Instructor.objects.create(

@@ -5,3 +5,4 @@ from .session_instructor import SessionInstructor
 from .instructor_unavailability import InstructorUnavailability
 from .calendar_override import CalendarOverride
 from .disruption import Disruption
+from .official_holiday import OfficialHoliday

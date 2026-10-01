@@ -5,7 +5,7 @@ from scheduling.views import (
     ProgramInstructorViewSet, ProgramViewSet, SessionInstructorViewSet,
     SessionViewSet, InstructorUnavailabilityViewSet,
     CalendarOverrideViewSet, CalendarSettingsAPIView,
-    DisruptionViewSet,
+    DisruptionViewSet, OfficialHolidayViewSet,
 )
 
 
@@ -82,6 +82,12 @@ router.register(
     "calendar-overrides",
     CalendarOverrideViewSet,
     basename="calendar-override",
+)
+
+router.register(
+    "official-holidays",
+    OfficialHolidayViewSet,
+    basename="official-holiday",
 )
 
 

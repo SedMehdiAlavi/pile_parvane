@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sessionInstructorsTemplate = page.dataset.sessionInstructorsTemplate;
     const sessionInstructorReplaceTemplate = page.dataset.sessionInstructorReplaceTemplate;
     const attendanceUrl = page.dataset.attendanceUrl;
+    const officialHolidaysUrl = page.dataset.officialHolidaysUrl;
 
     const canViewPrograms = page.dataset.canViewPrograms === "1";
     const canViewRooms = page.dataset.canViewRooms === "1";
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     let sessions = [];
+    let officialHolidays = [];
     let selectedDay = null;
     let selectedDaySessions = [];
     const instructorCache = new Map();
@@ -314,8 +316,30 @@ document.addEventListener("DOMContentLoaded", () => {
             params.set("status", statusFilter.value);
         }
 
-        sessions = await requestAll(`${sessionsUrl}?${params}`);
+        const holidayParams = new URLSearchParams();
+        holidayParams.set("date_from", dateKey(monthStart()));
+        holidayParams.set("date_to", dateKey(monthEnd()));
+        holidayParams.set("page_size", "100");
+
+        [sessions, officialHolidays] = await Promise.all([
+            requestAll(`${sessionsUrl}?${params}`),
+            requestAll(`${officialHolidaysUrl}?${holidayParams}`),
+        ]);
         renderCalendar();
+    }
+
+    function renderOfficialHoliday(cell, holiday) {
+        if (!holiday) {
+            return;
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "calendar-official-holiday";
+        wrapper.innerHTML = `
+            <span class="calendar-official-holiday-badge">تعطیل رسمی</span>
+            <span class="calendar-official-holiday-title">${escapeHtml(holiday.title)}</span>
+        `;
+        cell.appendChild(wrapper);
     }
 
     function renderServiceSummary(cell, daySessions) {
@@ -839,11 +863,21 @@ document.addEventListener("DOMContentLoaded", () => {
         details.hidden = false;
     }
 
-    function openDay(date, daySessions, expandSessionId = null) {
+    function openDay(date, daySessions, expandSessionId = null, officialHoliday = null) {
         selectedDay = date;
         selectedDaySessions = sortSessions(daySessions);
 
         daySessionsContainer.innerHTML = "";
+
+        if (officialHoliday) {
+            const holidayBox = document.createElement("div");
+            holidayBox.className = "calendar-official-holiday-detail";
+            holidayBox.innerHTML = `
+                <div class="fw-semibold">تعطیل رسمی کشور</div>
+                <div>${escapeHtml(officialHoliday.title)}</div>
+            `;
+            daySessionsContainer.appendChild(holidayBox);
+        }
 
         if (!selectedDaySessions.length) {
             const empty = document.createElement("div");
@@ -934,6 +968,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const sessionsByDate = {};
+        const holidaysByDate = {};
+
+        officialHolidays.forEach((holiday) => {
+            holidaysByDate[holiday.date] = holiday;
+        });
 
         sessions.forEach((session) => {
             const key = dateKey(new Date(session.starts_at));
@@ -955,6 +994,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
             const key = dateKey(date);
             const daySessions = sessionsByDate[key] || [];
+            const officialHoliday = holidaysByDate[key] || null;
 
             const cell = document.createElement("div");
             cell.className = "calendar-day calendar-day-clickable";
@@ -969,15 +1009,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 cell.classList.add("calendar-day-today");
             }
 
+            if (officialHoliday) {
+                cell.classList.add("calendar-day-official-holiday");
+            }
+
             const number = document.createElement("div");
             number.className = "calendar-day-number";
             number.textContent = day.toLocaleString("fa-IR");
             cell.appendChild(number);
 
+            renderOfficialHoliday(cell, officialHoliday);
             renderServiceSummary(cell, daySessions);
 
             cell.addEventListener("click", () => {
-                openDay(date, daySessions);
+                openDay(date, daySessions, null, officialHoliday);
             });
 
             cell.addEventListener("keydown", (event) => {
@@ -986,7 +1031,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 event.preventDefault();
-                openDay(date, daySessions);
+                openDay(date, daySessions, null, officialHoliday);
             });
 
             grid.appendChild(cell);
@@ -1198,7 +1243,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const daySessions = sessions.filter(
             (session) => dateKey(new Date(session.starts_at)) === key
         );
-        openDay(selectedDay, daySessions, expandSessionId);
+        const officialHoliday = officialHolidays.find(
+            (holiday) => holiday.date === key
+        ) || null;
+        openDay(selectedDay, daySessions, expandSessionId, officialHoliday);
     }
 
     async function saveSessionTime(button) {

@@ -1,7 +1,8 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from scheduling.models import CalendarOverride
+from core.jalali import to_jalali
+from scheduling.models import CalendarOverride, OfficialHoliday
 
 
 def load_calendar_overrides(
@@ -37,6 +38,34 @@ def load_calendar_overrides(
         for row in rows
     }
 
+
+
+def load_official_holidays(
+    *,
+    starts_at,
+    ends_at,
+    timezone_name,
+):
+    zone = ZoneInfo(timezone_name)
+    local_start = starts_at.astimezone(zone)
+    local_end_marker = (
+        ends_at - timedelta(microseconds=1)
+    ).astimezone(zone)
+
+    # Keep holiday data ready even when scheduling happens before anyone opens the calendar.
+    from scheduling.services.official_holiday_sync import ensure_year
+
+    start_year = to_jalali(local_start.date()).year
+    end_year = to_jalali(local_end_marker.date()).year
+    for jalali_year in range(start_year, end_year + 1):
+        ensure_year(jalali_year)
+
+    rows = OfficialHoliday.objects.filter(
+        date__gte=local_start.date(),
+        date__lte=local_end_marker.date(),
+    )
+
+    return {row.date: row for row in rows}
 
 def calendar_day_status(
     *,
@@ -87,6 +116,7 @@ def find_calendar_conflicts(
     starts_at,
     ends_at,
     overrides=None,
+    official_holidays=None,
 ):
     zone = ZoneInfo(
         organization.timezone
@@ -112,6 +142,13 @@ def find_calendar_conflicts(
             ends_at=ends_at,
         )
 
+    if official_holidays is None:
+        official_holidays = load_official_holidays(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            timezone_name=organization.timezone,
+        )
+
     conflicts = []
 
     current_date = local_start.date()
@@ -130,21 +167,28 @@ def find_calendar_conflicts(
             conflicts.append({
                 "type": "calendar",
                 "source": "calendar_override",
-                "resource_id":
-                    organization.id,
-                "resource_name":
-                    organization.name,
-                "conflicting_session_id":
-                    None,
-                "calendar_override_id":
-                    override.id,
-                "starts_at":
-                    starts_at,
-                "ends_at":
-                    ends_at,
-                "note":
-                    override.note
-                    or "این روز تعطیل ثبت شده است.",
+                "resource_id": organization.id,
+                "resource_name": organization.name,
+                "conflicting_session_id": None,
+                "calendar_override_id": override.id,
+                "starts_at": starts_at,
+                "ends_at": ends_at,
+                "note": override.note or "این روز تعطیل ثبت شده است.",
+            })
+
+        elif override is None and current_date in official_holidays:
+            official_holiday = official_holidays[current_date]
+            conflicts.append({
+                "type": "calendar",
+                "source": "official_holiday",
+                "resource_id": organization.id,
+                "resource_name": organization.name,
+                "conflicting_session_id": None,
+                "calendar_override_id": None,
+                "official_holiday_id": official_holiday.id,
+                "starts_at": starts_at,
+                "ends_at": ends_at,
+                "note": f"تعطیل رسمی کشور: {official_holiday.title}",
             })
 
         elif status == "closed":

@@ -10,3 +10,4 @@ from .calendar_override import (
     CalendarSettingsAPIView
 )
 from .disruption import DisruptionViewSet
+from .official_holiday import OfficialHolidayViewSet

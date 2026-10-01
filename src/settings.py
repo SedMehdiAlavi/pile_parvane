@@ -254,3 +254,10 @@ LOGGING = {
         "django.security": {"handlers": root_handlers, "level": "WARNING", "propagate": False},
     },
 }
+
+# Public machine-readable mirror used only when a Jalali year is missing locally.
+# Keep this configurable so production can point to another verified feed without a code change.
+OFFICIAL_HOLIDAY_SYNC_URL_TEMPLATE = os.environ.get(
+    "OFFICIAL_HOLIDAY_SYNC_URL_TEMPLATE",
+    "https://raw.githubusercontent.com/iyazdanicharati/IranHollidaysJSON/main/{year}.json",
+).strip()
