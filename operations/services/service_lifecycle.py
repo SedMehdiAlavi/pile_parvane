@@ -43,7 +43,7 @@ def deactivate_service(*, service, actor):
         session.status = Session.Status.CANCELLED
         session.cancelled_at = now
         session.cancelled_by = actor
-        session.cancellation_reason = "لغو خودکار به‌دلیل غیرفعال‌شدن خدمت"
+        session.cancellation_reason = "لغو خودکار به‌دلیل غیرفعال‌شدن دسته‌بندی خدمات"
         session.save(
             update_fields=[
                 "status",
@@ -64,7 +64,7 @@ def deactivate_service(*, service, actor):
         program.save(update_fields=["status", "updated_at"])
         notify_program_cancelled(
             program=program,
-            reason="خدمت مربوط به این برنامه غیرفعال شد.",
+            reason="دسته‌بندی خدمات مربوط به این خدمت غیرفعال شد.",
         )
 
     locked.is_active = False

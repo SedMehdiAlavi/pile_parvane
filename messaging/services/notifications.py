@@ -80,7 +80,7 @@ def notify_session_rescheduled(*, session, old_starts_at, old_room_title):
     return _program_parent_message(
         program=program,
         event_key=event_key,
-        title="تغییر برنامه",
+        title="تغییر خدمت",
         body=body,
     )
 
@@ -120,14 +120,14 @@ def notify_makeup_scheduled(*, session):
 def notify_program_cancelled(*, program, reason=""):
     if not program.notify_schedule_changes:
         return None
-    body = f"برنامه «{program.title}» لغو شد."
+    body = f"خدمت «{program.title}» لغو شد."
     reason = (reason or "").strip()
     if reason:
         body += f"\nدلیل: {reason}"
     return _program_parent_message(
         program=program,
         event_key=f"program:{program.id}:cancelled:{program.updated_at.isoformat() if program.updated_at else 'now'}",
-        title="لغو برنامه",
+        title="لغو خدمت",
         body=body,
     )
 
@@ -150,9 +150,9 @@ def notify_program_schedule_updated(*, program, result):
     return _program_parent_message(
         program=program,
         event_key=state_key,
-        title="به‌روزرسانی برنامه",
+        title="به‌روزرسانی خدمت",
         body=(
-            f"برنامه «{program.title}» به‌روزرسانی شد. "
+            f"خدمت «{program.title}» به‌روزرسانی شد. "
             f"جلسات تغییرکرده: {result['updated_session_count']}، "
             f"جلسات جدید: {result['created_session_count']}، "
             f"جلسات لغوشده: {result['cancelled_session_count']}."

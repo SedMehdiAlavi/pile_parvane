@@ -241,20 +241,20 @@ class RegistrationSerializer(
         if service.organization_id != organization.id:
             raise serializers.ValidationError({
                 "service_id":
-                    "خدمت متعلق به این مجموعه نیست."
+                    "دسته‌بندی خدمات متعلق به این مجموعه نیست."
             })
 
         if program is not None:
             if program.organization_id != organization.id:
                 raise serializers.ValidationError({
                     "program_id":
-                        "برنامه متعلق به این مجموعه نیست."
+                        "خدمت متعلق به این مجموعه نیست."
                 })
 
             if program.service_id != service.id:
                 raise serializers.ValidationError({
                     "program_id":
-                        "برنامه مربوط به این خدمت نیست."
+                        "خدمت مربوط به این دسته‌بندی خدمات نیست."
                 })
 
         if (
@@ -436,7 +436,7 @@ class LeadConvertRegistrationSerializer(
         if service is None:
             raise serializers.ValidationError({
                 "service_id":
-                    "خدمت ثبت‌نام مشخص نیست."
+                    "دسته‌بندی خدمات ثبت‌نام مشخص نیست."
             })
 
         if (
@@ -445,7 +445,7 @@ class LeadConvertRegistrationSerializer(
         ):
             raise serializers.ValidationError({
                 "service_id":
-                    "خدمت متعلق به مجموعه لید نیست."
+                    "دسته‌بندی خدمات متعلق به مجموعه لید نیست."
             })
 
         attrs["service"] = service
@@ -459,13 +459,13 @@ class LeadConvertRegistrationSerializer(
             ):
                 raise serializers.ValidationError({
                     "program_id":
-                        "برنامه متعلق به مجموعه لید نیست."
+                        "خدمت متعلق به مجموعه لید نیست."
                 })
 
             if program.service_id != service.id:
                 raise serializers.ValidationError({
                     "program_id":
-                        "برنامه مربوط به خدمت انتخاب‌شده نیست."
+                        "خدمت مربوط به دسته‌بندی خدمات انتخاب‌شده نیست."
                 })
 
         return attrs

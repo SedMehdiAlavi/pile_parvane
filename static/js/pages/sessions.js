@@ -247,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         programFilter.innerHTML = `
             <option value="">
-                همه برنامه‌ها
+                همه خدمات
             </option>
         `;
 

@@ -101,7 +101,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             and attrs["organization"] != self.instance.organization
         ):
             raise serializers.ValidationError({
-                "organization_id": "مجموعهٔ خدمت قابل تغییر نیست."
+                "organization_id": "مجموعهٔ دسته‌بندی خدمات قابل تغییر نیست."
             })
 
         title = attrs.get(
@@ -119,7 +119,7 @@ class ServiceSerializer(serializers.ModelSerializer):
 
         if duplicate_query.exists():
             raise serializers.ValidationError({
-                "title": "خدمتی با این عنوان در مجموعه وجود دارد."
+                "title": "دسته‌بندی خدماتی با این عنوان در مجموعه وجود دارد."
             })
 
         if "rooms" in attrs:
@@ -135,7 +135,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             if invalid_rooms:
                 raise serializers.ValidationError({
                     "room_ids": (
-                        "همه اتاق‌ها باید فعال و متعلق به مجموعهٔ خدمت باشند: "
+                        "همه اتاق‌ها باید فعال و متعلق به مجموعهٔ دسته‌بندی خدمات باشند: "
                         + "، ".join(invalid_rooms)
                     )
                 })

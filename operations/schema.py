@@ -64,21 +64,21 @@ extend_schema_field(
 extend_schema_view(
     list=extend_schema(
         tags=["Services"],
-        summary="فهرست خدمات",
+        summary="فهرست دسته‌بندی خدمات",
         parameters=[
             is_active_parameter,
         ],
     ),
     retrieve=extend_schema(
         tags=["Services"],
-        summary="جزئیات خدمت",
+        summary="جزئیات دسته‌بندی خدمات",
         responses={
             200: ServiceSerializer,
         },
     ),
     create=extend_schema(
         tags=["Services"],
-        summary="ایجاد خدمت",
+        summary="ایجاد دسته‌بندی خدمات",
         request=ServiceSerializer,
         responses={
             201: ServiceSerializer,
@@ -86,7 +86,7 @@ extend_schema_view(
     ),
     update=extend_schema(
         tags=["Services"],
-        summary="ویرایش کامل خدمت",
+        summary="ویرایش کامل دسته‌بندی خدمات",
         request=ServiceSerializer,
         responses={
             200: ServiceSerializer,
@@ -94,7 +94,7 @@ extend_schema_view(
     ),
     partial_update=extend_schema(
         tags=["Services"],
-        summary="ویرایش بخشی از اطلاعات خدمت",
+        summary="ویرایش بخشی از اطلاعات دسته‌بندی خدمات",
         request=ServiceSerializer,
         responses={
             200: ServiceSerializer,
@@ -102,7 +102,7 @@ extend_schema_view(
     ),
     activate=extend_schema(
         tags=["Services"],
-        summary="فعال‌کردن خدمت",
+        summary="فعال‌کردن دسته‌بندی خدمات",
         request=None,
         responses={
             200: ServiceSerializer,
@@ -110,7 +110,7 @@ extend_schema_view(
     ),
     deactivate=extend_schema(
         tags=["Services"],
-        summary="غیرفعال‌کردن خدمت",
+        summary="غیرفعال‌کردن دسته‌بندی خدمات",
         request=None,
         responses={
             200: ServiceSerializer,

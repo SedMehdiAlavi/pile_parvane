@@ -74,7 +74,7 @@ class ProgramInstructorViewSet(
         if program.status != Program.Status.DRAFT:
             raise ValidationError({
                 "program": (
-                    "مربی‌های برنامه فقط در وضعیت "
+                    "مربی‌های خدمت فقط در وضعیت "
                     "پیش‌نویس قابل تغییر هستند."
                 )
             })

@@ -901,7 +901,7 @@ document.addEventListener(
                         </option>
 
                         <option value="program">
-                            والدین یک برنامه
+                            والدین یک خدمت
                         </option>
 
                         <option value="all">
@@ -1038,7 +1038,7 @@ document.addEventListener(
                     mode.value === "program"
                 ) {
                     label.textContent =
-                        "برنامه";
+                        "خدمت";
 
                     programs
                         .filter(

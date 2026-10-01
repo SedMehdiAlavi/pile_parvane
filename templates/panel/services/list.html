@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}
-    خدمات | پیله پروانه
+    دسته‌بندی خدمات | پیله پروانه
 {% endblock %}
 
 {% block panel_content %}
@@ -18,7 +18,7 @@
 >
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h4 mb-0">خدمات</h1>
+        <h1 class="h4 mb-0">دسته‌بندی خدمات</h1>
 
         {% if perms.operations.add_service %}
             <button
@@ -26,7 +26,7 @@
                 class="btn btn-primary"
                 id="create-service-button"
             >
-                افزودن خدمت
+                افزودن دسته‌بندی خدمات
             </button>
         {% endif %}
     </div>
@@ -85,7 +85,7 @@
                 {% csrf_token %}
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="service-modal-title">خدمت</h5>
+                    <h5 class="modal-title" id="service-modal-title">دسته‌بندی خدمات</h5>
                     <button
                         type="button"
                         class="btn-close"
@@ -125,7 +125,7 @@
                             style="max-height: 180px;"
                         ></div>
                         <div class="form-text">
-                            این انتخاب فقط برای پیشنهاد اتاق هنگام ساخت برنامه است.
+                            این انتخاب فقط برای پیشنهاد اتاق هنگام ساخت خدمت است.
                         </div>
                     </div>
 

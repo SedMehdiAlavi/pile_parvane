@@ -124,7 +124,7 @@ class Attendance(BaseModel):
             != self.program_id
         ):
             errors["program"] = (
-                "برنامه با ثبت‌نام مطابقت ندارد."
+                "خدمت با ثبت‌نام مطابقت ندارد."
             )
 
         if (
@@ -134,7 +134,7 @@ class Attendance(BaseModel):
             != self.program_id
         ):
             errors["session"] = (
-                "جلسه متعلق به این برنامه نیست."
+                "جلسه متعلق به این خدمت نیست."
             )
 
         if (

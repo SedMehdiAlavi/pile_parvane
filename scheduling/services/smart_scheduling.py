@@ -158,13 +158,13 @@ def suggest_program_schedules(
     interval_minutes=30,
 ):
     if program.status != Program.Status.DRAFT:
-        raise ValidationError({"status": "پیشنهاد سانس هوشمند برای برنامهٔ پیش‌نویس قابل استفاده است."})
+        raise ValidationError({"status": "پیشنهاد سانس هوشمند برای خدمت پیش‌نویس قابل استفاده است."})
 
     schedules = list(program.schedules.all().order_by("position", "id"))
     if len(schedules) > 1:
         raise ValidationError({
             "schedules": (
-                "پیشنهاد خودکار سانس فعلاً برای برنامه‌های تک‌سانسه قابل استفاده است."
+                "پیشنهاد خودکار سانس فعلاً برای خدمات تک‌سانسه قابل استفاده است."
             )
         })
 

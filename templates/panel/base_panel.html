@@ -102,6 +102,18 @@
                     href="{% url 'core:services' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
                 >
+                    دسته‌بندی خدمات
+                </a>
+
+            {% endif %}
+
+
+            {% if perms.scheduling.view_program %}
+
+                <a
+                    href="{% url 'core:programs' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
+                >
                     خدمات
                 </a>
 
@@ -138,18 +150,6 @@
                     class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
                 >
                     اتاق‌ها
-                </a>
-
-            {% endif %}
-
-
-            {% if perms.scheduling.view_program %}
-
-                <a
-                    href="{% url 'core:programs' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
-                >
-                    برنامه‌ها
                 </a>
 
             {% endif %}
@@ -440,7 +440,7 @@
                         جست‌وجوی سراسری
                     </h2>
                     <div class="small text-secondary mt-1">
-                        کودک، والد، مربی، کاربر، لید، ثبت‌نام، خدمت یا برنامه
+                        کودک، والد، مربی، کاربر، لید، ثبت‌نام، دسته‌بندی خدمات یا خدمت
                     </div>
                 </div>
                 <button
@@ -486,7 +486,7 @@
                     <button type="button" class="btn btn-sm btn-primary active" data-search-category="all">همه</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="people">افراد</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="crm">لید و ثبت‌نام</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="services">خدمات</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="services">دسته‌بندی خدمات</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-search-category="calendar">تقویم</button>
                 </div>
 

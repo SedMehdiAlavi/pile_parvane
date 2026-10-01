@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="${columns}" class="text-center text-secondary py-4">
-                        خدمتی پیدا نشد.
+                        دسته‌بندی خدماتی پیدا نشد.
                     </td>
                 </tr>
             `;
@@ -234,7 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     createButton?.addEventListener("click", () => {
         resetForm();
-        modalTitle.textContent = "افزودن خدمت";
+        modalTitle.textContent = "افزودن دسته‌بندی خدمات";
         modal?.show();
     });
 
@@ -260,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 renderRoomOptions((service.rooms || []).map(room => room.id));
 
-                modalTitle.textContent = "ویرایش خدمت";
+                modalTitle.textContent = "ویرایش دسته‌بندی خدمات";
                 modal?.show();
             } catch (error) {
                 showError(pageError, error.message);
@@ -278,8 +278,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 const programCount = Number(toggleButton.dataset.programs || 0);
                 const sessionCount = Number(toggleButton.dataset.sessions || 0);
                 const warning = programCount || sessionCount
-                    ? `با غیرفعال‌کردن این خدمت، ثبت‌نام بسته می‌شود و ${programCount.toLocaleString("fa-IR")} برنامهٔ جاری و ${sessionCount.toLocaleString("fa-IR")} جلسهٔ آینده لغو خواهند شد. سوابق حذف نمی‌شوند. ادامه می‌دهید؟`
-                    : "این خدمت غیرفعال و ثبت‌نام آن بسته شود؟";
+                    ? `با غیرفعال‌کردن این دسته‌بندی خدمات، ثبت‌نام بسته می‌شود و ${programCount.toLocaleString("fa-IR")} خدمت جاری و ${sessionCount.toLocaleString("fa-IR")} جلسهٔ آینده لغو خواهند شد. سوابق حذف نمی‌شوند. ادامه می‌دهید؟`
+                    : "این دسته‌بندی خدمات غیرفعال و ثبت‌نام آن بسته شود؟";
                 if (!window.confirm(warning)) return;
             }
 

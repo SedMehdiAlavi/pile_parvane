@@ -514,7 +514,7 @@ class GlobalSearchAPIView(APIView):
                 group="services",
                 title=service.title,
                 meta=_meta(
-                    f"خدمت · {state}",
+                    f"دسته‌بندی خدمات · {state}",
                     service.organization,
                     user,
                 ),
@@ -566,7 +566,7 @@ class GlobalSearchAPIView(APIView):
                 for instructor in program.instructors.all()
             )
             meta_bits = [
-                "برنامه",
+                "خدمت",
                 program.get_status_display(),
                 program.service.title,
             ]

@@ -605,7 +605,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ) {
                     showError(
                         previewError,
-                        "برنامه دارای تداخل است. برای فعال‌سازی باید Override انجام شود."
+                        "خدمت دارای تداخل است. برای فعال‌سازی باید Override انجام شود."
                     );
 
                     return;
@@ -1038,7 +1038,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         extendButton
                             .dataset
                             .title
-                        || "تمدید برنامه";
+                        || "تمدید خدمت";
 
 
                     extensionCurrentCount.value =

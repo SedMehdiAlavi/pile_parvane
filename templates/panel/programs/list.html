@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}
-    برنامه‌ها | پیله پروانه
+    خدمات | پیله پروانه
 {% endblock %}
 
 {% block panel_content %}
@@ -32,7 +32,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <h1 class="h4 mb-0">
-            برنامه‌ها
+            خدمات
         </h1>
 
         {% if perms.scheduling.add_program %}
@@ -42,7 +42,7 @@
                 class="btn btn-primary"
                 id="create-program-button"
             >
-                افزودن برنامه
+                افزودن خدمت
             </button>
 
         {% endif %}
@@ -155,7 +155,7 @@
                         </th>
 
                         <th>
-                            خدمت
+                            دسته‌بندی خدمات
                         </th>
 
                         <th>
@@ -218,7 +218,7 @@
                         class="modal-title"
                         id="program-modal-title"
                     >
-                        برنامه
+                        خدمت
                     </h5>
 
 
@@ -279,7 +279,7 @@
                         <div class="col-md-6">
 
                             <label class="form-label">
-                                خدمت
+                                دسته‌بندی خدمات
                             </label>
 
                             <select
@@ -318,10 +318,10 @@
                                 <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                                     <div>
                                         <h6 class="mb-1">
-                                            مربیان برنامه
+                                            مربیان خدمت
                                         </h6>
                                         <div class="form-text mt-0">
-                                            تخصیص مربی هنگام ساخت برنامه اختیاری است؛ تا قبل از فعال‌سازی می‌توانید از همین فرم آن را تکمیل کنید.
+                                            تخصیص مربی هنگام ساخت خدمت اختیاری است؛ تا قبل از فعال‌سازی می‌توانید از همین فرم آن را تکمیل کنید.
                                         </div>
                                     </div>
                                 </div>
@@ -499,7 +499,7 @@
                             >
 
                             <div class="form-text">
-                                تعداد کل جلسات در همه سانس‌های برنامه
+                                تعداد کل جلسات در همه سانس‌های خدمت
                             </div>
 
                         </div>
@@ -510,7 +510,7 @@
 
                     <div class="card border mb-3" id="program-registration-settings">
                         <div class="card-body">
-                            <h6 class="mb-3">مشخصات ثبت‌نام برنامه</h6>
+                            <h6 class="mb-3">مشخصات ثبت‌نام خدمت</h6>
 
                             <div class="row g-3">
                                 <div class="col-lg-3 col-md-6">
@@ -586,9 +586,9 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                                 <div>
-                                    <h6 class="mb-1">سانس‌های برنامه</h6>
+                                    <h6 class="mb-1">سانس‌های خدمت</h6>
                                     <div class="form-text mt-0">
-                                        یک یا چند سانس تعریف کنید؛ زمان‌بندی هر سانس مستقل از خدمت است.
+                                        یک یا چند سانس تعریف کنید؛ زمان‌بندی هر سانس مستقل از دسته‌بندی خدمات است.
                                     </div>
                                 </div>
                                 <button
@@ -638,7 +638,7 @@
                         class="alert alert-warning d-none"
                         id="program-active-edit-notice"
                     >
-                        ویرایش برنامهٔ فعال، الگوی برنامه و همهٔ جلسات عادی آینده را
+                        ویرایش خدمت فعال، الگوی خدمت و همهٔ جلسات عادی آینده را
                         به‌صورت یکپارچه همگام می‌کند؛ سوابق گذشته و جلسات جبرانی دست‌نخورده می‌مانند.
                     </div>
 
@@ -868,7 +868,7 @@
                         class="btn btn-success"
                         id="activate-program-button"
                     >
-                        فعال‌سازی برنامه
+                        فعال‌سازی خدمت
                     </button>
 
                 {% endif %}
@@ -893,7 +893,7 @@
             <div class="modal-header">
 
                 <h5 class="modal-title">
-                    تمدید برنامه
+                    تمدید خدمت
                 </h5>
 
                 <button
@@ -1092,7 +1092,7 @@
                     id="extend-program-button"
                     disabled
                 >
-                    تمدید برنامه
+                    تمدید خدمت
                 </button>
 
             </div>

@@ -298,7 +298,7 @@ def build_bale_report(
 
         if not sessions:
             lines.append(
-                "برنامه‌ای ثبت نشده است."
+                "خدمتی ثبت نشده است."
             )
 
 

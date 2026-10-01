@@ -130,7 +130,7 @@ class ProgramInstructorSerializer(
             if duplicate_query.exists():
                 raise serializers.ValidationError({
                     "instructor_id": (
-                        "این مربی قبلاً به برنامه اضافه شده است."
+                        "این مربی قبلاً به خدمت اضافه شده است."
                     )
                 })
 
@@ -160,7 +160,7 @@ class ProgramInstructorSerializer(
             if primary_query.exists():
                 raise serializers.ValidationError({
                     "role": (
-                        "این برنامه قبلاً مربی اصلی دارد."
+                        "این خدمت قبلاً مربی اصلی دارد."
                     )
                 })
 
@@ -187,7 +187,7 @@ class ProgramInstructorSerializer(
         except IntegrityError as exc:
             raise serializers.ValidationError({
                 "detail": (
-                    "این تخصیص با یکی از محدودیت‌های برنامه "
+                    "این تخصیص با یکی از محدودیت‌های خدمت "
                     "تداخل دارد."
                 )
             }) from exc
@@ -211,7 +211,7 @@ class ProgramInstructorSerializer(
         except IntegrityError as exc:
             raise serializers.ValidationError({
                 "detail": (
-                    "این تغییر با یکی از محدودیت‌های برنامه "
+                    "این تغییر با یکی از محدودیت‌های خدمت "
                     "تداخل دارد."
                 )
             }) from exc

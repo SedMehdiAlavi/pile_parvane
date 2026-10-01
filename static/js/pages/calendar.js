@@ -79,8 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function showDayView() {
         drawerTitle.textContent = selectedDay
-            ? `برنامه‌های ${PileJalali.formatDate(selectedDay)}`
-            : "برنامه‌های روز";
+            ? `خدمات ${PileJalali.formatDate(selectedDay)}`
+            : "خدمات روز";
         drawerBody.scrollTop = 0;
     }
 
@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         sortSessions(items).forEach((session) => {
             const service = session.service || {};
-            const serviceTitle = service.title || "بدون خدمت";
+            const serviceTitle = service.title || "بدون دسته‌بندی خدمات";
             const key = service.id ? `id:${service.id}` : `title:${serviceTitle}`;
 
             if (!groups.has(key)) {
@@ -306,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return `
             <dl class="row mb-0 calendar-session-details">
-                <dt class="col-4">خدمت</dt>
+                <dt class="col-4">دسته‌بندی خدمات</dt>
                 <dd class="col-8">${escapeHtml(session.service?.title || "—")}</dd>
 
                 <dt class="col-4">تاریخ</dt>
@@ -354,7 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!selectedDaySessions.length) {
             const empty = document.createElement("div");
             empty.className = "calendar-day-empty-state";
-            empty.textContent = "برای این روز برنامه‌ای ثبت نشده است.";
+            empty.textContent = "برای این روز خدمتی ثبت نشده است.";
             daySessionsContainer.appendChild(empty);
             showDayView();
             showDrawer();
@@ -478,7 +478,7 @@ document.addEventListener("DOMContentLoaded", () => {
             cell.setAttribute("role", "button");
             cell.setAttribute(
                 "aria-label",
-                `مشاهده برنامه‌های ${PileJalali.formatDate(date)}`
+                `مشاهده خدمات ${PileJalali.formatDate(date)}`
             );
 
             if (key === todayKey) {

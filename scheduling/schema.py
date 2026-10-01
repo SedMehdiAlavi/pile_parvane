@@ -172,7 +172,7 @@ program_list_parameters = [
             value
             for value, _ in Program.Status.choices
         ],
-        description="فیلتر بر اساس وضعیت برنامه",
+        description="فیلتر بر اساس وضعیت خدمت",
     ),
     OpenApiParameter(
         name="schedule_type",
@@ -188,7 +188,7 @@ program_list_parameters = [
         name="service",
         type=OpenApiTypes.INT,
         location=OpenApiParameter.QUERY,
-        description="شناسه خدمت",
+        description="شناسه دسته‌بندی خدمات",
     ),
     OpenApiParameter(
         name="room",
@@ -220,7 +220,7 @@ session_list_parameters = [
         name="program",
         type=OpenApiTypes.INT,
         location=OpenApiParameter.QUERY,
-        description="شناسه برنامه",
+        description="شناسه خدمت",
     ),
     OpenApiParameter(
         name="room",
@@ -254,19 +254,19 @@ session_list_parameters = [
 extend_schema_view(
     list=extend_schema(
         tags=["Programs"],
-        summary="فهرست برنامه‌ها",
+        summary="فهرست خدمات",
         parameters=program_list_parameters,
     ),
     retrieve=extend_schema(
         tags=["Programs"],
-        summary="جزئیات برنامه",
+        summary="جزئیات خدمت",
         responses={
             200: ProgramSerializer,
         },
     ),
     create=extend_schema(
         tags=["Programs"],
-        summary="ایجاد برنامه",
+        summary="ایجاد خدمت",
         request=ProgramSerializer,
         responses={
             201: ProgramSerializer,
@@ -274,7 +274,7 @@ extend_schema_view(
     ),
     update=extend_schema(
         tags=["Programs"],
-        summary="ویرایش کامل برنامه",
+        summary="ویرایش کامل خدمت",
         request=ProgramSerializer,
         responses={
             200: ProgramSerializer,
@@ -282,7 +282,7 @@ extend_schema_view(
     ),
     partial_update=extend_schema(
         tags=["Programs"],
-        summary="ویرایش بخشی از اطلاعات برنامه",
+        summary="ویرایش بخشی از اطلاعات خدمت",
         request=ProgramSerializer,
         responses={
             200: ProgramSerializer,
@@ -290,7 +290,7 @@ extend_schema_view(
     ),
     preview_sessions=extend_schema(
         tags=["Programs"],
-        summary="پیش‌نمایش جلسات برنامه",
+        summary="پیش‌نمایش جلسات خدمت",
         description=(
             "جلسات و تداخل‌های احتمالی را بدون "
             "ذخیره در دیتابیس نمایش می‌دهد."
@@ -302,9 +302,9 @@ extend_schema_view(
     ),
     activate=extend_schema(
         tags=["Programs"],
-        summary="فعال‌سازی برنامه",
+        summary="فعال‌سازی خدمت",
         description=(
-            "برنامه را فعال کرده و جلسات آن را "
+            "خدمت را فعال کرده و جلسات آن را "
             "پس از بررسی تداخل‌ها ایجاد می‌کند."
         ),
         request=ProgramActivationSerializer,
@@ -321,21 +321,21 @@ extend_schema_view(
 extend_schema_view(
     list=extend_schema(
         tags=["Program Instructors"],
-        summary="فهرست مربیان برنامه",
+        summary="فهرست مربیان خدمت",
         responses={
             200: ProgramInstructorSerializer(many=True),
         },
     ),
     retrieve=extend_schema(
         tags=["Program Instructors"],
-        summary="جزئیات مربی برنامه",
+        summary="جزئیات مربی خدمت",
         responses={
             200: ProgramInstructorSerializer,
         },
     ),
     create=extend_schema(
         tags=["Program Instructors"],
-        summary="افزودن مربی به برنامه",
+        summary="افزودن مربی به خدمت",
         request=ProgramInstructorSerializer,
         responses={
             201: ProgramInstructorSerializer,
@@ -343,7 +343,7 @@ extend_schema_view(
     ),
     update=extend_schema(
         tags=["Program Instructors"],
-        summary="ویرایش کامل مربی برنامه",
+        summary="ویرایش کامل مربی خدمت",
         request=ProgramInstructorSerializer,
         responses={
             200: ProgramInstructorSerializer,
@@ -351,7 +351,7 @@ extend_schema_view(
     ),
     partial_update=extend_schema(
         tags=["Program Instructors"],
-        summary="ویرایش بخشی از اطلاعات مربی برنامه",
+        summary="ویرایش بخشی از اطلاعات مربی خدمت",
         request=ProgramInstructorSerializer,
         responses={
             200: ProgramInstructorSerializer,
@@ -359,7 +359,7 @@ extend_schema_view(
     ),
     destroy=extend_schema(
         tags=["Program Instructors"],
-        summary="حذف مربی از برنامه",
+        summary="حذف مربی از خدمت",
         responses={
             204: None,
         },

@@ -245,7 +245,7 @@ class Program(BaseModel):
             and not self.weekdays
         ):
             errors["weekdays"] = (
-                "برای برنامه تکرارشونده حداقل یک روز انتخاب کنید."
+                "برای خدمت تکرارشونده حداقل یک روز انتخاب کنید."
             )
 
         if (
@@ -253,7 +253,7 @@ class Program(BaseModel):
             and self.repeat_mode
         ):
             errors["repeat_mode"] = (
-                "برای برنامه تک‌جلسه‌ای روش ساخت جلسات نباید تعیین شود."
+                "برای خدمت تک‌جلسه‌ای روش ساخت جلسات نباید تعیین شود."
             )
 
         if (
@@ -261,7 +261,7 @@ class Program(BaseModel):
             and self.session_count not in (None, 1)
         ):
             errors["session_count"] = (
-                "تعداد جلسات برنامه تک‌جلسه‌ای باید ۱ باشد."
+                "تعداد جلسات خدمت تک‌جلسه‌ای باید ۱ باشد."
             )
 
         if (
@@ -269,7 +269,7 @@ class Program(BaseModel):
             and self.organization_id
             and self.service.organization_id != self.organization_id
         ):
-            errors["service"] = "خدمت باید متعلق به همین مجموعه باشد."
+            errors["service"] = "دسته‌بندی خدمات باید متعلق به همین مجموعه باشد."
 
         if (
             self.room_id
@@ -371,7 +371,7 @@ class ProgramSchedule(BaseModel):
             and not self.weekdays
         ):
             raise ValidationError({
-                "weekdays": "برای سانس برنامه تکرارشونده حداقل یک روز هفته انتخاب کنید."
+                "weekdays": "برای سانس خدمت تکرارشونده حداقل یک روز هفته انتخاب کنید."
             })
 
     @property

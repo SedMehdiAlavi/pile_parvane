@@ -49,7 +49,7 @@ def _validate_assignments(
 
     if not assignments:
         errors["instructors"] = (
-            "برنامه باید حداقل یک مربی داشته باشد."
+            "خدمت باید حداقل یک مربی داشته باشد."
         )
 
     primary_count = sum(
@@ -60,7 +60,7 @@ def _validate_assignments(
 
     if primary_count != 1:
         errors["instructors"] = (
-            "برنامه باید دقیقاً یک مربی اصلی داشته باشد."
+            "خدمت باید دقیقاً یک مربی اصلی داشته باشد."
         )
 
     for assignment in assignments:
@@ -125,7 +125,7 @@ def _program_schedules(program):
 def _validate_program_schedules(program, errors):
     schedules = _program_schedules(program)
     if not schedules:
-        errors["schedules"] = "حداقل یک سانس برای برنامه تعریف کنید."
+        errors["schedules"] = "حداقل یک سانس برای خدمت تعریف کنید."
         return
 
     if program.schedule_type == Program.ScheduleType.RECURRING:
@@ -158,7 +158,7 @@ def validate_program_for_generation(
         != Program.Status.DRAFT
     ):
         errors["status"] = (
-            "فقط برنامهٔ پیش‌نویس قابل فعال‌سازی است."
+            "فقط خدمت پیش‌نویس قابل فعال‌سازی است."
         )
 
     if not program.organization.is_active:
@@ -168,25 +168,25 @@ def validate_program_for_generation(
 
     if not program.service.is_active:
         errors["service"] = (
-            "خدمت برنامه غیرفعال است."
+            "دسته‌بندی خدماتِ خدمت غیرفعال است."
         )
 
     if not program.room.is_active:
         errors["room"] = (
-            "اتاق برنامه غیرفعال است."
+            "اتاق خدمت غیرفعال است."
         )
 
 
     if program.schedule_type == Program.ScheduleType.ONE_TIME:
         if program.repeat_mode:
             errors["repeat_mode"] = (
-                "برنامهٔ تک‌جلسه‌ای نباید روش ساخت جلسات داشته باشد."
+                "خدمت تک‌جلسه‌ای نباید روش ساخت جلسات داشته باشد."
             )
     # سازگاری با برنامه‌های تکرارشوندهٔ قدیمی که قبل از repeat_mode ساخته شده‌اند.
     elif not program.repeat_mode:
         if not program.end_date:
             errors["end_date"] = (
-                "برای برنامهٔ تکرارشوندهٔ قدیمی تاریخ پایان الزامی است."
+                "برای خدمت تکرارشوندهٔ قدیمی تاریخ پایان الزامی است."
             )
     else:
         if (
@@ -226,12 +226,12 @@ def validate_program_for_extension(
         != Program.Status.ACTIVE
     ):
         errors["status"] = (
-            "فقط برنامه فعال قابل تمدید است."
+            "فقط خدمت فعال قابل تمدید است."
         )
 
     if program.schedule_type != Program.ScheduleType.RECURRING:
         errors["schedule_type"] = (
-            "فقط برنامهٔ تکرارشونده قابل تمدید است."
+            "فقط خدمت تکرارشونده قابل تمدید است."
         )
 
     if (
@@ -239,7 +239,7 @@ def validate_program_for_extension(
         != Program.RepeatMode.OPEN
     ):
         errors["repeat_mode"] = (
-            "فقط برنامه‌های «پرونده باز» قابل تمدید هستند."
+            "فقط خدمات «پرونده باز» قابل تمدید هستند."
         )
 
     if not program.organization.is_active:
@@ -249,12 +249,12 @@ def validate_program_for_extension(
 
     if not program.service.is_active:
         errors["service"] = (
-            "خدمت برنامه غیرفعال است."
+            "دسته‌بندی خدماتِ خدمت غیرفعال است."
         )
 
     if not program.room.is_active:
         errors["room"] = (
-            "اتاق برنامه غیرفعال است."
+            "اتاق خدمت غیرفعال است."
         )
 
     _validate_program_schedules(program, errors)
@@ -370,7 +370,7 @@ def _build_count_candidates(
 
     if len(candidates) < count:
         raise ValidationError({
-            "schedules": "امکان تولید تعداد جلسات درخواستی با سانس‌های برنامه وجود ندارد."
+            "schedules": "امکان تولید تعداد جلسات درخواستی با سانس‌های خدمت وجود ندارد."
         })
 
     return candidates[:count]
@@ -471,7 +471,7 @@ def build_extension_candidates(*, program, additional_count):
     )
     if last_session is None:
         raise ValidationError({
-            "sessions": "این برنامه هنوز جلسه‌ای ندارد."
+            "sessions": "این خدمت هنوز جلسه‌ای ندارد."
         })
 
     timezone_info = ZoneInfo(program.organization.timezone)

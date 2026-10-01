@@ -471,7 +471,7 @@ def preview_makeup_session(
     ):
         raise ValidationError({
             "room_id":
-                "اتاق باید متعلق به مجموعه برنامه باشد."
+                "اتاق باید متعلق به مجموعه خدمت باشد."
         })
 
 

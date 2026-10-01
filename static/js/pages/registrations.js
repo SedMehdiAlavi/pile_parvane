@@ -648,7 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         confirmProgram.innerHTML = `
             <option value="">
-                انتخاب برنامه
+                انتخاب خدمت
             </option>
         `;
 

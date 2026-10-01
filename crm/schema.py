@@ -46,7 +46,7 @@ lead_list_parameters = [
         name="interested_service",
         type=OpenApiTypes.INT,
         location=OpenApiParameter.QUERY,
-        description="شناسه خدمت مورد علاقه",
+        description="شناسه دسته‌بندی خدمات مورد علاقه",
     ),
     OpenApiParameter(
         name="follow_up",

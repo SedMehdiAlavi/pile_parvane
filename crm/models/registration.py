@@ -243,7 +243,7 @@ class Registration(BaseModel):
             != self.organization_id
         ):
             errors["service"] = (
-                "خدمت باید متعلق به همین مجموعه باشد."
+                "دسته‌بندی خدمات باید متعلق به همین مجموعه باشد."
             )
 
         if (
@@ -252,7 +252,7 @@ class Registration(BaseModel):
             != self.organization_id
         ):
             errors["program"] = (
-                "برنامه باید متعلق به همین مجموعه باشد."
+                "خدمت باید متعلق به همین مجموعه باشد."
             )
 
         if (

@@ -210,7 +210,7 @@ class Lead(BaseModel):
             != self.organization_id
         ):
             errors["interested_service"] = (
-                "خدمت باید متعلق به همین مجموعه باشد."
+                "دسته‌بندی خدمات باید متعلق به همین مجموعه باشد."
             )
 
         if (

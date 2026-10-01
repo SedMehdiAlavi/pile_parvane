@@ -163,7 +163,7 @@ def confirm_registration(
         != registration.organization_id
     ):
         raise ValidationError(
-            "برنامه متعلق به مجموعه ثبت‌نام نیست."
+            "خدمت متعلق به مجموعه ثبت‌نام نیست."
         )
 
 
@@ -172,13 +172,13 @@ def confirm_registration(
         != registration.service_id
     ):
         raise ValidationError(
-            "برنامه مربوط به خدمت ثبت‌نام نیست."
+            "خدمت مربوط به دسته‌بندی خدمات ثبت‌نام نیست."
         )
 
 
     if program.status != Program.Status.ACTIVE:
         raise ValidationError(
-            "فقط برنامه فعال قابل انتخاب است."
+            "فقط خدمت فعال قابل انتخاب است."
         )
 
 
@@ -195,7 +195,7 @@ def confirm_registration(
 
     if confirmed_count >= program.capacity:
         raise ValidationError(
-            "ظرفیت این برنامه تکمیل شده است."
+            "ظرفیت این خدمت تکمیل شده است."
         )
 
 
@@ -211,7 +211,7 @@ def confirm_registration(
 
     if not sessions:
         raise ValidationError(
-            "برای این برنامه جلسه‌ای ساخته نشده است."
+            "برای این خدمت جلسه‌ای ساخته نشده است."
         )
 
 
@@ -224,7 +224,7 @@ def confirm_registration(
     if child_conflicts:
         raise ValidationError({
             "program": (
-                "این کودک در یکی از زمان‌های این برنامه، "
+                "این کودک در یکی از زمان‌های این خدمت، "
                 "ثبت‌نام قطعیِ هم‌زمان دیگری دارد."
             ),
         })

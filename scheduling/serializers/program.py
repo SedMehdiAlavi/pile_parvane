@@ -226,7 +226,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             and attrs["organization"] != self.instance.organization
         ):
             raise serializers.ValidationError({
-                "organization_id": "مجموعهٔ برنامه قابل تغییر نیست."
+                "organization_id": "مجموعهٔ خدمت قابل تغییر نیست."
             })
 
         service = attrs.get(
@@ -244,7 +244,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             and service.organization_id != organization.id
         ):
             raise serializers.ValidationError({
-                "service_id": "خدمت باید متعلق به مجموعهٔ برنامه باشد."
+                "service_id": "دسته‌بندی خدمات باید متعلق به مجموعهٔ خدمت باشد."
             })
 
         if (
@@ -253,7 +253,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             and room.organization_id != organization.id
         ):
             raise serializers.ValidationError({
-                "room_id": "اتاق باید متعلق به مجموعهٔ برنامه باشد."
+                "room_id": "اتاق باید متعلق به مجموعهٔ خدمت باشد."
             })
 
         if (
@@ -262,7 +262,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             and not service.is_active
         ):
             raise serializers.ValidationError({
-                "service_id": "خدمت انتخاب‌شده غیرفعال است."
+                "service_id": "دسته‌بندی خدمات انتخاب‌شده غیرفعال است."
             })
 
         if (
@@ -296,12 +296,12 @@ class ProgramSerializer(serializers.ModelSerializer):
 
         if self.instance is None and not schedules:
             raise serializers.ValidationError({
-                "schedules": "حداقل یک سانس برای برنامه تعریف کنید."
+                "schedules": "حداقل یک سانس برای خدمت تعریف کنید."
             })
 
         if len(schedules) > 30:
             raise serializers.ValidationError({
-                "schedules": "حداکثر ۳۰ سانس برای هر برنامه قابل ثبت است."
+                "schedules": "حداکثر ۳۰ سانس برای هر خدمت قابل ثبت است."
             })
 
         signatures = set()
@@ -348,7 +348,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             if repeat_mode:
                 raise serializers.ValidationError({
                     "repeat_mode": (
-                        "برای برنامه تک‌جلسه‌ای روش ساخت جلسات را خالی بگذارید."
+                        "برای خدمت تک‌جلسه‌ای روش ساخت جلسات را خالی بگذارید."
                     )
                 })
 
@@ -383,7 +383,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             ):
                 raise serializers.ValidationError({
                     "repeat_mode": (
-                        "برای برنامه تکرارشونده روش ساخت جلسات را انتخاب کنید."
+                        "برای خدمت تکرارشونده روش ساخت جلسات را انتخاب کنید."
                     )
                 })
 

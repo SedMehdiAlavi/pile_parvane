@@ -36,7 +36,7 @@ def summarize_lead_changes(before, after):
         "tags": "برچسب‌ها",
         "next_action": "اقدام بعدی",
         "notes": "یادداشت",
-        "interested_service_id": "خدمت مورد علاقه",
+        "interested_service_id": "دسته‌بندی خدمات مورد علاقه",
     }
     changed = []
     metadata = {}

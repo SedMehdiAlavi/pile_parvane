@@ -58,7 +58,7 @@ def update_active_program(*, program_id, validated_data, actor):
 
     if program.status != Program.Status.ACTIVE:
         raise ValidationError({
-            "status": "این عملیات فقط برای برنامهٔ فعال مجاز است."
+            "status": "این عملیات فقط برای خدمت فعال مجاز است."
         })
 
     validated_data = dict(validated_data)
@@ -77,8 +77,8 @@ def update_active_program(*, program_id, validated_data, actor):
     ):
         raise ValidationError({
             "schedule_type": (
-                "نحوه برگزاری برنامهٔ فعال قابل تغییر نیست؛ "
-                "برای تغییر بین تک‌جلسه‌ای و تکرارشونده برنامهٔ جدید بسازید."
+                "نحوه برگزاری خدمت فعال قابل تغییر نیست؛ "
+                "برای تغییر بین تک‌جلسه‌ای و تکرارشونده خدمت جدید بسازید."
             )
         })
 
@@ -88,8 +88,8 @@ def update_active_program(*, program_id, validated_data, actor):
     ):
         raise ValidationError({
             "service_id": (
-                "خدمت برنامهٔ فعال قابل تغییر نیست؛ "
-                "برای خدمت دیگر یک برنامهٔ جدید بسازید."
+                "دسته‌بندی خدماتِ خدمت فعال قابل تغییر نیست؛ "
+                "برای دسته‌بندی خدمات دیگر یک خدمت جدید بسازید."
             )
         })
 
@@ -119,9 +119,9 @@ def update_active_program(*, program_id, validated_data, actor):
     if not program.organization.is_active:
         raise ValidationError({"organization": "مجموعه غیرفعال است."})
     if not program.service.is_active:
-        raise ValidationError({"service_id": "خدمت برنامه غیرفعال است."})
+        raise ValidationError({"service_id": "دسته‌بندی خدماتِ خدمت غیرفعال است."})
     if not program.room.is_active:
-        raise ValidationError({"room_id": "اتاق برنامه غیرفعال است."})
+        raise ValidationError({"room_id": "اتاق خدمت غیرفعال است."})
 
     # Metadata-only edits (title/capacity/session name) do not need to
     # touch session rows.
@@ -202,7 +202,7 @@ def update_active_program(*, program_id, validated_data, actor):
     ):
         raise ValidationError({
             "session_count": (
-                "تعداد جلسات نمی‌تواند از تعداد جلسات تاریخی برنامه کمتر باشد."
+                "تعداد جلسات نمی‌تواند از تعداد جلسات تاریخی خدمت کمتر باشد."
             )
         })
 
@@ -321,7 +321,7 @@ def update_active_program(*, program_id, validated_data, actor):
         session.status = Session.Status.CANCELLED
         session.cancelled_at = cancelled_at
         session.cancelled_by = actor
-        session.cancellation_reason = "لغو خودکار در ویرایش یکپارچهٔ برنامه فعال"
+        session.cancellation_reason = "لغو خودکار در ویرایش یکپارچهٔ خدمت فعال"
         session.full_clean()
         session.save()
 

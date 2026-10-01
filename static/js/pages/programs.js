@@ -603,14 +603,14 @@ document.addEventListener(
             setInstructorEditorMessage(
                 editable
                     ? ""
-                    : "مربیان برنامهٔ فعال از این بخش فقط نمایش داده می‌شوند؛ تغییر مربی جلسات فعال از مدیریت همان جلسات انجام می‌شود."
+                    : "مربیان خدمت فعال از این بخش فقط نمایش داده می‌شوند؛ تغییر مربی جلسات فعال از مدیریت همان جلسات انجام می‌شود."
             );
 
             if (!programAssignments.length) {
                 instructorEditorBody.innerHTML = `
                     <tr>
                         <td colspan="4" class="text-center text-secondary py-3">
-                            هنوز مربی‌ای به این برنامه تخصیص داده نشده است.
+                            هنوز مربی‌ای به این خدمت تخصیص داده نشده است.
                         </td>
                     </tr>
                 `;
@@ -725,7 +725,7 @@ document.addEventListener(
 
             if (ids.length !== new Set(ids).size) {
                 throw new Error(
-                    "هر مربی فقط یک‌بار می‌تواند به برنامه اضافه شود."
+                    "هر مربی فقط یک‌بار می‌تواند به خدمت اضافه شود."
                 );
             }
 
@@ -735,7 +735,7 @@ document.addEventListener(
 
             if (primaryCount > 1) {
                 throw new Error(
-                    "برنامه نمی‌تواند بیش از یک مربی اصلی داشته باشد."
+                    "خدمت نمی‌تواند بیش از یک مربی اصلی داشته باشد."
                 );
             }
         }
@@ -804,7 +804,7 @@ document.addEventListener(
 
             if (removed.length && !canDeleteInstructor) {
                 throw new Error(
-                    "اجازه حذف مربی از برنامه را ندارید."
+                    "اجازه حذف مربی از خدمت را ندارید."
                 );
             }
 
@@ -868,7 +868,7 @@ document.addEventListener(
 
             if (newAssignments.length && !canAddInstructor) {
                 throw new Error(
-                    "اجازه افزودن مربی به برنامه را ندارید."
+                    "اجازه افزودن مربی به خدمت را ندارید."
                 );
             }
 
@@ -1156,7 +1156,7 @@ document.addEventListener(
                             colspan="${columns}"
                             class="text-center text-secondary py-4"
                         >
-                            برنامه‌ای پیدا نشد.
+                            خدمتی پیدا نشد.
                         </td>
                     </tr>
                 `;
@@ -1581,7 +1581,7 @@ document.addEventListener(
 
             if (!rows.length) {
                 throw new Error(
-                    "حداقل یک سانس برای برنامه تعریف کنید."
+                    "حداقل یک سانس برای خدمت تعریف کنید."
                 );
             }
 
@@ -1694,7 +1694,7 @@ document.addEventListener(
                 addProgramScheduleRow();
 
                 modalTitle.textContent =
-                    "افزودن برنامه";
+                    "افزودن خدمت";
 
                 try {
                     await loadAvailableInstructors();
@@ -1781,7 +1781,7 @@ document.addEventListener(
                 ) {
                     showError(
                         instructorEditorError,
-                        "این مربی قبلاً به برنامه اضافه شده است."
+                        "این مربی قبلاً به خدمت اضافه شده است."
                     );
                     return;
                 }
@@ -1796,7 +1796,7 @@ document.addEventListener(
                 ) {
                     showError(
                         instructorEditorError,
-                        "برنامه فقط می‌تواند یک مربی اصلی داشته باشد."
+                        "خدمت فقط می‌تواند یک مربی اصلی داشته باشد."
                     );
                     return;
                 }
@@ -1885,7 +1885,7 @@ document.addEventListener(
                         event.target.value = assignment.role;
                         showError(
                             instructorEditorError,
-                            "برنامه فقط می‌تواند یک مربی اصلی داشته باشد."
+                            "خدمت فقط می‌تواند یک مربی اصلی داشته باشد."
                         );
                         return;
                     }
@@ -2072,8 +2072,8 @@ document.addEventListener(
 
                     modalTitle.textContent =
                         program.status === "active"
-                            ? "ویرایش یکپارچهٔ برنامه فعال"
-                            : "ویرایش برنامه";
+                            ? "ویرایش یکپارچهٔ خدمت فعال"
+                            : "ویرایش خدمت";
 
 
                     modal.show();
@@ -2282,7 +2282,7 @@ document.addEventListener(
 
                     if (!savedId) {
                         throw new Error(
-                            "شناسه برنامه پس از ذخیره دریافت نشد."
+                            "شناسه خدمت پس از ذخیره دریافت نشد."
                         );
                     }
 
@@ -2303,7 +2303,7 @@ document.addEventListener(
                     if (savedProgram?.id) {
                         idInput.value = savedProgram.id;
                         programStatus = savedProgram.status || "draft";
-                        modalTitle.textContent = "ویرایش برنامه";
+                        modalTitle.textContent = "ویرایش خدمت";
 
                         try {
                             await loadProgramAssignments(savedProgram.id);
@@ -2312,7 +2312,7 @@ document.addEventListener(
 
                         showError(
                             formError,
-                            `برنامه ذخیره شد، اما تخصیص مربی کامل نشد: ${error.message}`
+                            `خدمت ذخیره شد، اما تخصیص مربی کامل نشد: ${error.message}`
                         );
                         return;
                     }

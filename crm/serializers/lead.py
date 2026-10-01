@@ -146,7 +146,7 @@ class LeadSerializer(serializers.ModelSerializer):
         ):
             raise serializers.ValidationError({
                 "interested_service_id": (
-                    "خدمت باید متعلق به مجموعهٔ لید باشد."
+                    "دسته‌بندی خدمات باید متعلق به مجموعهٔ لید باشد."
                 )
             })
 

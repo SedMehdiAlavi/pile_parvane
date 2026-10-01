@@ -159,7 +159,7 @@ class PublicRegistrationSerializer(
         ):
             raise serializers.ValidationError({
                 "service_id":
-                    "خدمت انتخاب‌شده معتبر نیست."
+                    "دسته‌بندی خدمات انتخاب‌شده معتبر نیست."
             })
 
         methods = attrs.get(

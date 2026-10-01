@@ -331,7 +331,7 @@ class MessageCreateSerializer(
             ):
                 raise serializers.ValidationError({
                     "program_id":
-                        "برنامه معتبر را انتخاب کنید."
+                        "خدمت معتبر را انتخاب کنید."
                 })
 
 
@@ -364,7 +364,7 @@ class MessageCreateSerializer(
         ):
             raise serializers.ValidationError({
                 "program_id":
-                    "برنامه متعلق به این مجموعه نیست."
+                    "خدمت متعلق به این مجموعه نیست."
             })
 
 

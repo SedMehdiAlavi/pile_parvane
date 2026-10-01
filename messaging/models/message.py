@@ -250,7 +250,7 @@ class Message(BaseModel):
             != self.Audience.PARENTS
         ):
             errors["recipient_mode"] = (
-                "ارسال بر اساس برنامه فقط برای والدین است."
+                "ارسال بر اساس خدمت فقط برای والدین است."
             )
 
         if (

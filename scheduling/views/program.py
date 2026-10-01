@@ -98,7 +98,7 @@ class ProgramViewSet(
         if status_value:
             if status_value not in valid_statuses:
                 raise ValidationError({
-                    "status": "وضعیت برنامه معتبر نیست."
+                    "status": "وضعیت خدمت معتبر نیست."
                 })
 
             queryset = queryset.filter(
@@ -169,7 +169,7 @@ class ProgramViewSet(
         if program.status != Program.Status.ACTIVE:
             raise ValidationError({
                 "status": (
-                    "فقط برنامهٔ پیش‌نویس یا فعال قابل ویرایش است."
+                    "فقط خدمت پیش‌نویس یا فعال قابل ویرایش است."
                 )
             })
 
@@ -192,7 +192,7 @@ class ProgramViewSet(
                 {
                     "code": "SESSION_CONFLICT",
                     "detail": (
-                        "ویرایش برنامهٔ فعال با تداخل زمانی مواجه است. "
+                        "ویرایش خدمت فعال با تداخل زمانی مواجه است. "
                         "زمان یا منابع را تغییر دهید."
                     ),
                     **exc.preview,

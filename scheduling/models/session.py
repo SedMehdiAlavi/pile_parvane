@@ -236,7 +236,7 @@ class Session(BaseModel):
             != self.program.organization_id
         ):
             errors["room"] = (
-                "اتاق باید متعلق به مجموعهٔ برنامه باشد."
+                "اتاق باید متعلق به مجموعهٔ خدمت باشد."
             )
 
         if self.is_conflict_overridden:
@@ -263,7 +263,7 @@ class Session(BaseModel):
                 != self.program.organization_id
             ):
                 errors["override_by"] = (
-                    "تأییدکننده باید متعلق به مجموعهٔ برنامه باشد."
+                    "تأییدکننده باید متعلق به مجموعهٔ خدمت باشد."
                 )
 
         elif (
@@ -312,7 +312,7 @@ class Session(BaseModel):
             != self.program_id
         ):
             errors["original_session"] = (
-                "جلسه جبرانی باید متعلق به همان برنامه باشد."
+                "جلسه جبرانی باید متعلق به همان خدمت باشد."
             )
 
 
@@ -323,7 +323,7 @@ class Session(BaseModel):
             != self.program.organization_id
         ):
             errors["disruption"] = (
-                "اختلال باید متعلق به مجموعه همان برنامه باشد."
+                "اختلال باید متعلق به مجموعه همان خدمت باشد."
             )
 
 

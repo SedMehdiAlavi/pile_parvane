@@ -54,7 +54,7 @@ class ProgramPermission(BasePermission):
         
         
 class ProgramInstructorPermission(BasePermission):
-    message = "اجازه مدیریت مربیان برنامه را ندارید."
+    message = "اجازه مدیریت مربیان خدمت را ندارید."
 
     permission_map = {
         "list": "scheduling.view_programinstructor",
@@ -391,7 +391,7 @@ class DisruptionPermission(
     BasePermission
 ):
     message = (
-        "اجازه مدیریت اختلال‌های برنامه را ندارید."
+        "اجازه مدیریت اختلال‌های خدمت را ندارید."
     )
 
     permission_map = {

@@ -48,7 +48,7 @@ def _conflict_payload(*, program, conflicting_program, starts_at, ends_at):
         "message": (
             f"مربی در تاریخ {format_jalali_date(local_start)} "
             f"از ساعت {local_start:%H:%M} تا {local_end:%H:%M} "
-            f"به برنامه «{conflicting_program.title}» اختصاص دارد."
+            f"به خدمت «{conflicting_program.title}» اختصاص دارد."
         ),
     }
 

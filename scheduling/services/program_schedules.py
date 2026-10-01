@@ -121,12 +121,12 @@ def apply_primary_schedule_to_program(program, schedules_data):
 def validate_schedule_collection(*, program, schedules_data):
     if not schedules_data:
         raise ValidationError({
-            "schedules": "حداقل یک سانس برای برنامه تعریف کنید."
+            "schedules": "حداقل یک سانس برای خدمت تعریف کنید."
         })
 
     if len(schedules_data) > 30:
         raise ValidationError({
-            "schedules": "حداکثر ۳۰ سانس برای هر برنامه قابل ثبت است."
+            "schedules": "حداکثر ۳۰ سانس برای هر خدمت قابل ثبت است."
         })
 
     seen = set()
@@ -180,7 +180,7 @@ def sync_program_schedules(*, program, schedules_data):
             if schedule is None:
                 raise ValidationError({
                     "schedules": (
-                        f"سانس با شناسه {schedule_id} متعلق به این برنامه نیست."
+                        f"سانس با شناسه {schedule_id} متعلق به این خدمت نیست."
                     )
                 })
         else:
