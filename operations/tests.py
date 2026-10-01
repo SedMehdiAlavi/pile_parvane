@@ -36,8 +36,6 @@ class ServiceLifecycleTests(TestCase):
         self.service = Service.objects.create(
             organization=self.organization,
             title="خدمت فعال",
-            description="",
-            capacity=10,
         )
         self.room = Room.objects.create(
             organization=self.organization,
@@ -56,6 +54,7 @@ class ServiceLifecycleTests(TestCase):
             weekdays=[future.weekday()],
             start_time=time(18, 0),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.ACTIVE,
         )
         self.session = Session.objects.create(

@@ -17,14 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const createButton = document.getElementById("create-service-button");
     const idInput = document.getElementById("service-id");
     const titleInput = document.getElementById("service-title");
-    const capacityInput = document.getElementById("service-capacity");
-    const descriptionInput = document.getElementById("service-description");
     const organizationInput = document.getElementById("service-organization");
-    const ageMinValueInput = document.getElementById("service-age-min-value");
-    const ageMinUnitInput = document.getElementById("service-age-min-unit");
-    const ageMaxValueInput = document.getElementById("service-age-max-value");
-    const ageMaxUnitInput = document.getElementById("service-age-max-unit");
-    const tuitionInput = document.getElementById("service-tuition");
     const roomsOptions = document.getElementById("service-rooms-options");
     const formError = document.getElementById("service-form-error");
     const modalTitle = document.getElementById("service-modal-title");
@@ -93,39 +86,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         return data;
-    }
-
-    function ageValueToMonths(value, unit) {
-        const number = Number(value || 0);
-        return unit === "year" ? number * 12 : number;
-    }
-
-    function setAgeInput(months, valueInput, unitInput, allowEmpty = false) {
-        if ((months === null || months === "") && allowEmpty) {
-            valueInput.value = "";
-            unitInput.value = "year";
-            return;
-        }
-
-        const number = Number(months || 0);
-        if (number % 12 === 0) {
-            valueInput.value = number / 12;
-            unitInput.value = "year";
-        } else {
-            valueInput.value = number;
-            unitInput.value = "month";
-        }
-    }
-
-    function formatAge(months) {
-        if (months == null || months === "") return "بدون محدودیت";
-        const number = Number(months);
-        if (number % 12 === 0) return `${number / 12} سال`;
-        return `${number} ماه`;
-    }
-
-    function formatAgeRange(service) {
-        return `${formatAge(service.age_min_months)} تا ${formatAge(service.age_max_months)}`;
     }
 
     function currentOrganizationId() {
@@ -208,7 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tableBody.innerHTML = "";
 
         if (!services.length) {
-            const columns = organizationsUrl ? 8 : 7;
+            const columns = organizationsUrl ? 5 : 4;
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="${columns}" class="text-center text-secondary py-4">
@@ -249,9 +209,6 @@ document.addEventListener("DOMContentLoaded", () => {
             row.innerHTML = `
                 ${organizationColumn}
                 <td>${escapeHtml(service.title)}</td>
-                <td>${escapeHtml(formatAgeRange(service))}</td>
-                <td>${Number(service.tuition || 0).toLocaleString("fa-IR")}</td>
-                <td>${service.capacity}</td>
                 <td>${escapeHtml(roomTitles)}</td>
                 <td>
                     ${service.is_active
@@ -271,11 +228,6 @@ document.addEventListener("DOMContentLoaded", () => {
         form?.reset();
         if (idInput) idInput.value = "";
         if (organizationInput) organizationInput.disabled = false;
-        if (ageMinValueInput) ageMinValueInput.value = "0";
-        if (ageMinUnitInput) ageMinUnitInput.value = "year";
-        if (ageMaxValueInput) ageMaxValueInput.value = "";
-        if (ageMaxUnitInput) ageMaxUnitInput.value = "year";
-        if (tuitionInput) tuitionInput.value = "0";
         renderRoomOptions([]);
         hideError(formError);
     }
@@ -286,7 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
         modal?.show();
     });
 
-    organizationInput?.addEventListener("change", () => { renderRoomOptions([]); });
+    organizationInput?.addEventListener("change", () => renderRoomOptions([]));
 
     tableBody.addEventListener("click", async event => {
         const editButton = event.target.closest(".edit-service");
@@ -300,17 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 idInput.value = service.id;
                 titleInput.value = service.title;
-                capacityInput.value = service.capacity;
-                descriptionInput.value = service.description;
-                tuitionInput.value = service.tuition ?? 0;
-
-                setAgeInput(service.age_min_months, ageMinValueInput, ageMinUnitInput);
-                setAgeInput(
-                    service.age_max_months,
-                    ageMaxValueInput,
-                    ageMaxUnitInput,
-                    true
-                );
 
                 if (organizationInput) {
                     organizationInput.value = service.organization.id;
@@ -359,26 +300,9 @@ document.addEventListener("DOMContentLoaded", () => {
         hideError(formError);
 
         try {
-            const ageMinMonths = ageValueToMonths(
-                ageMinValueInput.value,
-                ageMinUnitInput.value
-            );
-            const ageMaxMonths = ageMaxValueInput.value === ""
-                ? null
-                : ageValueToMonths(ageMaxValueInput.value, ageMaxUnitInput.value);
-
-            if (ageMaxMonths !== null && ageMaxMonths < ageMinMonths) {
-                throw new Error("حداکثر سن نمی‌تواند کمتر از حداقل سن باشد.");
-            }
-
             const id = idInput.value;
             const payload = {
                 title: titleInput.value.trim(),
-                description: descriptionInput.value.trim(),
-                capacity: Number(capacityInput.value),
-                age_min_months: ageMinMonths,
-                age_max_months: ageMaxMonths,
-                tuition: Number(tuitionInput.value || 0),
                 room_ids: selectedRoomIds(),
             };
 

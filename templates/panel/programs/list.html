@@ -466,7 +466,7 @@
 
                     <div class="row g-3 mb-3">
 
-                        <div class="col-lg-4 col-md-6">
+                        <div class="col-lg-6 col-md-6">
 
                             <label class="form-label">
                                 تاریخ شروع
@@ -483,7 +483,7 @@
 
 
                         <div
-                            class="col-lg-4 col-md-6"
+                            class="col-lg-6 col-md-6"
                             id="program-session-count-wrapper"
                         >
 
@@ -505,22 +505,80 @@
                         </div>
 
 
-                        <div class="col-lg-4 col-md-6">
+                    </div>
 
-                            <label class="form-label">
-                                ظرفیت
-                            </label>
 
-                            <input
-                                type="number"
-                                min="1"
-                                class="form-control"
-                                id="program-capacity"
-                                placeholder="در صورت خالی بودن، ظرفیت خدمت"
-                            >
+                    <div class="card border mb-3" id="program-registration-settings">
+                        <div class="card-body">
+                            <h6 class="mb-3">مشخصات ثبت‌نام برنامه</h6>
 
+                            <div class="row g-3">
+                                <div class="col-lg-3 col-md-6">
+                                    <label class="form-label">ظرفیت</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        class="form-control"
+                                        id="program-capacity"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <label class="form-label">شهریه</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        class="form-control"
+                                        id="program-tuition"
+                                        value="0"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <label class="form-label">حداقل سن</label>
+                                    <div class="input-group">
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            class="form-control"
+                                            id="program-age-min-value"
+                                            value="0"
+                                            required
+                                        >
+                                        <select
+                                            class="form-select"
+                                            id="program-age-min-unit"
+                                        >
+                                            <option value="year">سال</option>
+                                            <option value="month">ماه</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <label class="form-label">حداکثر سن</label>
+                                    <div class="input-group">
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            class="form-control"
+                                            id="program-age-max-value"
+                                            placeholder="بدون محدودیت"
+                                        >
+                                        <select
+                                            class="form-select"
+                                            id="program-age-max-unit"
+                                        >
+                                            <option value="year">سال</option>
+                                            <option value="month">ماه</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-
                     </div>
 
 

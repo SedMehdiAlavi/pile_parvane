@@ -133,11 +133,27 @@ class Program(BaseModel):
     )
 
     capacity = models.PositiveIntegerField(
-        null=True,
-        blank=True,
         validators=[MinValueValidator(1)],
         verbose_name="ظرفیت",
-        help_text="اگر خالی باشد، ظرفیت پیش‌فرض خدمت استفاده می‌شود.",
+    )
+
+    age_min_months = models.PositiveIntegerField(
+        default=0,
+        verbose_name="حداقل سن به ماه",
+    )
+
+    age_max_months = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="حداکثر سن به ماه",
+    )
+
+    tuition = models.DecimalField(
+        max_digits=14,
+        decimal_places=0,
+        default=0,
+        validators=[MinValueValidator(0)],
+        verbose_name="شهریه",
     )
 
     notify_schedule_changes = models.BooleanField(
@@ -187,11 +203,23 @@ class Program(BaseModel):
                 name="program_duration_gte_1",
             ),
             models.CheckConstraint(
-                condition=(
-                    Q(capacity__isnull=True)
-                    | Q(capacity__gte=1)
-                ),
+                condition=Q(capacity__gte=1),
                 name="program_capacity_gte_1",
+            ),
+            models.CheckConstraint(
+                condition=Q(age_min_months__gte=0),
+                name="program_age_min_gte_0",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(age_max_months__isnull=True)
+                    | Q(age_max_months__gte=F("age_min_months"))
+                ),
+                name="program_age_max_gte_min",
+            ),
+            models.CheckConstraint(
+                condition=Q(tuition__gte=0),
+                name="program_tuition_gte_0",
             ),
         ]
 
@@ -202,6 +230,14 @@ class Program(BaseModel):
         if self.end_date and self.end_date < self.start_date:
             errors["end_date"] = (
                 "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."
+            )
+
+        if (
+            self.age_max_months is not None
+            and self.age_max_months < self.age_min_months
+        ):
+            errors["age_max_months"] = (
+                "حداکثر سن نمی‌تواند کمتر از حداقل سن باشد."
             )
 
         if (
@@ -283,10 +319,6 @@ class Program(BaseModel):
 
         if errors:
             raise ValidationError(errors)
-
-    @property
-    def effective_capacity(self) -> int:
-        return self.capacity or self.service.capacity
 
     def __str__(self) -> str:
         return self.title

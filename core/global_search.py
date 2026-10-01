@@ -497,10 +497,7 @@ class GlobalSearchAPIView(APIView):
             Service.objects
             .filter(**_organization_filter(user))
             .filter(_contains_any(
-                [
-                    "title",
-                    "description",
-                ],
+                ["title"],
                 variants,
             ))
             .select_related("organization")
@@ -525,9 +522,7 @@ class GlobalSearchAPIView(APIView):
                     "core:services",
                     service.title,
                 ),
-                search_blob=(
-                    f"{service.title} {service.description or ''}"
-                ),
+                search_blob=service.title,
                 object_id=service.id,
             )
 

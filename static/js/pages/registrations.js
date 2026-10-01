@@ -683,7 +683,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     program.id;
 
                 option.textContent =
-                    `${program.title} — ظرفیت ${program.effective_capacity}`;
+                    `${program.title} — ظرفیت ${program.capacity}`;
 
                 confirmProgram
                     .appendChild(option);

@@ -65,10 +65,7 @@
                             <th>مجموعه</th>
                         {% endif %}
                         <th>عنوان</th>
-                        <th>بازه سنی</th>
-                        <th>شهریه</th>
-                        <th>ظرفیت</th>
-                        <th>اتاق‌ها</th>
+                        <th>اتاق‌های پیشنهادی</th>
                         <th>وضعیت</th>
                         <th class="text-end">عملیات</th>
                     </tr>
@@ -82,7 +79,7 @@
 
 {% if perms.operations.add_service or perms.operations.change_service %}
 <div class="modal fade" id="service-modal" tabindex="-1">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <form id="service-form">
                 {% csrf_token %}
@@ -110,105 +107,26 @@
                         </div>
                     {% endif %}
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-lg-8">
-                            <label class="form-label">عنوان</label>
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="service-title"
-                                required
-                            >
-                        </div>
-
-                        <div class="col-lg-4">
-                            <label class="form-label">ظرفیت پیش‌فرض</label>
-                            <input
-                                type="number"
-                                min="1"
-                                class="form-control"
-                                id="service-capacity"
-                                required
-                            >
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label">حداقل سن</label>
-                            <div class="input-group">
-                                <input
-                                    type="number"
-                                    min="0"
-                                    class="form-control"
-                                    id="service-age-min-value"
-                                    value="0"
-                                    required
-                                >
-                                <select
-                                    class="form-select"
-                                    id="service-age-min-unit"
-                                >
-                                    <option value="year">سال</option>
-                                    <option value="month">ماه</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label">حداکثر سن</label>
-                            <div class="input-group">
-                                <input
-                                    type="number"
-                                    min="0"
-                                    class="form-control"
-                                    id="service-age-max-value"
-                                    placeholder="بدون محدودیت"
-                                >
-                                <select
-                                    class="form-select"
-                                    id="service-age-max-unit"
-                                >
-                                    <option value="year">سال</option>
-                                    <option value="month">ماه</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label">شهریه</label>
-                            <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                class="form-control"
-                                id="service-tuition"
-                                value="0"
-                                required
-                            >
-                        </div>
-
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label">اتاق‌های پیشنهادی</label>
-                            <div
-                                class="border rounded p-2 overflow-auto"
-                                id="service-rooms-options"
-                                style="max-height: 132px;"
-                            ></div>
-                            <div class="form-text">
-                                می‌توان چند اتاق را هم‌زمان انتخاب کرد.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label">توضیحات</label>
-                        <textarea
+                    <div class="mb-3">
+                        <label class="form-label">عنوان</label>
+                        <input
+                            type="text"
                             class="form-control"
-                            id="service-description"
-                            rows="3"
+                            id="service-title"
                             required
-                        ></textarea>
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">اتاق‌های پیشنهادی</label>
+                        <div
+                            class="border rounded p-2 overflow-auto"
+                            id="service-rooms-options"
+                            style="max-height: 180px;"
+                        ></div>
+                        <div class="form-text">
+                            این انتخاب فقط برای پیشنهاد اتاق هنگام ساخت برنامه است.
+                        </div>
                     </div>
 
                     <div

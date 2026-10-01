@@ -9,7 +9,6 @@ class ServiceSummarySerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "title",
-            "capacity",
             "is_active",
         )
 

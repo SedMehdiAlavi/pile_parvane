@@ -44,11 +44,6 @@ class ServiceSerializer(serializers.ModelSerializer):
             "organization",
             "organization_id",
             "title",
-            "description",
-            "capacity",
-            "age_min_months",
-            "age_max_months",
-            "tuition",
             "rooms",
             "room_ids",
             "active_program_count",
@@ -125,20 +120,6 @@ class ServiceSerializer(serializers.ModelSerializer):
         if duplicate_query.exists():
             raise serializers.ValidationError({
                 "title": "خدمتی با این عنوان در مجموعه وجود دارد."
-            })
-
-        age_min = attrs.get(
-            "age_min_months",
-            getattr(self.instance, "age_min_months", 0),
-        )
-        age_max = attrs.get(
-            "age_max_months",
-            getattr(self.instance, "age_max_months", None),
-        )
-
-        if age_max is not None and age_max < age_min:
-            raise serializers.ValidationError({
-                "age_max_months": "حداکثر سن نمی‌تواند کمتر از حداقل سن باشد."
             })
 
         if "rooms" in attrs:

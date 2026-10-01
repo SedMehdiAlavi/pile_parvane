@@ -193,7 +193,7 @@ def confirm_registration(
     )
 
 
-    if confirmed_count >= program.effective_capacity:
+    if confirmed_count >= program.capacity:
         raise ValidationError(
             "ظرفیت این برنامه تکمیل شده است."
         )

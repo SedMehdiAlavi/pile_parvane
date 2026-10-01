@@ -35,14 +35,10 @@ class ServiceViewSet(
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    search_fields = [
-        "title",
-        "description",
-    ]
+    search_fields = ["title"]
     ordering_fields = [
         "id",
         "title",
-        "capacity",
         "created_at",
     ]
     ordering = ["id"]

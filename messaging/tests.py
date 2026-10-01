@@ -95,8 +95,6 @@ class MessagingReliabilityTests(TestCase):
         service = Service.objects.create(
             organization=self.organization,
             title="Service",
-            description="",
-            capacity=10,
         )
         old_room = Room.objects.create(
             organization=self.organization,
@@ -119,6 +117,7 @@ class MessagingReliabilityTests(TestCase):
             weekdays=[],
             start_time=time(12, 0),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.ACTIVE,
             notify_schedule_changes=True,
         )

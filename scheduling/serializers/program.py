@@ -115,10 +115,6 @@ class ProgramSerializer(serializers.ModelSerializer):
         read_only=True,
     )
 
-    effective_capacity = serializers.IntegerField(
-        read_only=True,
-    )
-
     class Meta:
         model = Program
         fields = (
@@ -143,7 +139,9 @@ class ProgramSerializer(serializers.ModelSerializer):
             "duration_minutes",
             "schedules",
             "capacity",
-            "effective_capacity",
+            "age_min_months",
+            "age_max_months",
+            "tuition",
             "notify_schedule_changes",
             "reminder_enabled",
             "reminder_minutes_before",
@@ -353,6 +351,20 @@ class ProgramSerializer(serializers.ModelSerializer):
                         "برای برنامه تک‌جلسه‌ای روش ساخت جلسات را خالی بگذارید."
                     )
                 })
+
+        age_min = attrs.get(
+            "age_min_months",
+            getattr(self.instance, "age_min_months", 0),
+        )
+        age_max = attrs.get(
+            "age_max_months",
+            getattr(self.instance, "age_max_months", None),
+        )
+
+        if age_max is not None and age_max < age_min:
+            raise serializers.ValidationError({
+                "age_max_months": "حداکثر سن نمی‌تواند کمتر از حداقل سن باشد."
+            })
 
         if schedule_type == Program.ScheduleType.RECURRING:
             schedule_fields_submitted = any(

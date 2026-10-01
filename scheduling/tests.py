@@ -52,8 +52,6 @@ class SchedulingRegressionTests(TestCase):
         self.service = Service.objects.create(
             organization=self.organization,
             title="Service",
-            description="Test service",
-            capacity=20,
         )
         self.room_a = Room.objects.create(
             organization=self.organization,
@@ -80,6 +78,7 @@ class SchedulingRegressionTests(TestCase):
             weekdays=[],
             start_time=start_time,
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.ACTIVE,
         )
 
@@ -109,6 +108,7 @@ class SchedulingRegressionTests(TestCase):
             weekdays=[],
             start_time=time(10, 0),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.DRAFT,
         )
         ProgramInstructor.objects.create(
@@ -129,6 +129,7 @@ class SchedulingRegressionTests(TestCase):
             weekdays=[],
             start_time=time(10, 30),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.DRAFT,
         )
 
@@ -172,6 +173,7 @@ class SchedulingRegressionTests(TestCase):
             weekdays=[0],
             start_time=time(10, 0),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.DRAFT,
         )
         ProgramSchedule.objects.create(
@@ -224,6 +226,7 @@ class SchedulingRegressionTests(TestCase):
             weekdays=[0],
             start_time=time(10, 0),
             duration_minutes=60,
+            capacity=10,
             status=Program.Status.DRAFT,
         )
 

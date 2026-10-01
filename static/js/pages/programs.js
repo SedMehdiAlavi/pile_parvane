@@ -189,6 +189,31 @@ document.addEventListener(
                 "program-capacity"
             );
 
+        const tuitionInput =
+            document.getElementById(
+                "program-tuition"
+            );
+
+        const ageMinValueInput =
+            document.getElementById(
+                "program-age-min-value"
+            );
+
+        const ageMinUnitInput =
+            document.getElementById(
+                "program-age-min-unit"
+            );
+
+        const ageMaxValueInput =
+            document.getElementById(
+                "program-age-max-value"
+            );
+
+        const ageMaxUnitInput =
+            document.getElementById(
+                "program-age-max-unit"
+            );
+
         const notifyScheduleChangesInput =
             document.getElementById(
                 "program-notify-schedule-changes"
@@ -312,6 +337,30 @@ document.addEventListener(
                 value ?? "";
 
             return div.innerHTML;
+        }
+
+
+        function ageValueToMonths(value, unit) {
+            const number = Number(value || 0);
+            return unit === "year" ? number * 12 : number;
+        }
+
+
+        function setAgeInput(months, valueInput, unitInput, allowEmpty = false) {
+            if ((months === null || months === "") && allowEmpty) {
+                valueInput.value = "";
+                unitInput.value = "year";
+                return;
+            }
+
+            const number = Number(months || 0);
+            if (number % 12 === 0) {
+                valueInput.value = number / 12;
+                unitInput.value = "year";
+            } else {
+                valueInput.value = number;
+                unitInput.value = "month";
+            }
         }
 
 
@@ -1334,6 +1383,13 @@ document.addEventListener(
             repeatModeInput.value =
                 "count";
 
+            capacityInput.value = "";
+            tuitionInput.value = "0";
+            ageMinValueInput.value = "0";
+            ageMinUnitInput.value = "year";
+            ageMaxValueInput.value = "";
+            ageMaxUnitInput.value = "year";
+
 
             hideError(
                 formError
@@ -1617,10 +1673,6 @@ document.addEventListener(
             const service = selectedService();
             if (!service) {
                 return;
-            }
-
-            if (!capacityInput.value && service.capacity) {
-                capacityInput.value = service.capacity;
             }
 
             const preferredRoomIds = (service.rooms || []).map(
@@ -1968,6 +2020,20 @@ document.addEventListener(
                     capacityInput.value =
                         program.capacity
                         ?? "";
+                    tuitionInput.value =
+                        program.tuition
+                        ?? 0;
+                    setAgeInput(
+                        program.age_min_months,
+                        ageMinValueInput,
+                        ageMinUnitInput
+                    );
+                    setAgeInput(
+                        program.age_max_months,
+                        ageMaxValueInput,
+                        ageMaxUnitInput,
+                        true
+                    );
 
                     if (notifyScheduleChangesInput) {
                         notifyScheduleChangesInput.checked =
@@ -2082,6 +2148,30 @@ document.addEventListener(
                 }
 
 
+                const ageMinMonths = ageValueToMonths(
+                    ageMinValueInput.value,
+                    ageMinUnitInput.value
+                );
+                const ageMaxMonths = ageMaxValueInput.value === ""
+                    ? null
+                    : ageValueToMonths(
+                        ageMaxValueInput.value,
+                        ageMaxUnitInput.value
+                    );
+
+                if (ageMaxMonths !== null && ageMaxMonths < ageMinMonths) {
+                    showError(
+                        formError,
+                        "حداکثر سن نمی‌تواند کمتر از حداقل سن باشد."
+                    );
+                    return;
+                }
+
+                if (!capacityInput.value || Number(capacityInput.value) < 1) {
+                    showError(formError, "ظرفیت باید حداقل ۱ باشد.");
+                    return;
+                }
+
                 const payload = {
                     title:
                         titleInput
@@ -2123,11 +2213,16 @@ document.addEventListener(
                         schedules,
 
                     capacity:
-                        capacityInput.value
-                            ? Number(
-                                capacityInput.value
-                            )
-                            : null,
+                        Number(capacityInput.value),
+
+                    tuition:
+                        Number(tuitionInput.value || 0),
+
+                    age_min_months:
+                        ageMinMonths,
+
+                    age_max_months:
+                        ageMaxMonths,
 
                     notify_schedule_changes:
                         notifyScheduleChangesInput?.checked === true,
