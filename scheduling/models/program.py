@@ -119,6 +119,7 @@ class Program(BaseModel):
 
     weekdays = models.JSONField(
         default=list,
+        blank=True,
         validators=[validate_weekdays],
         verbose_name="روزهای هفته",
     )
@@ -333,6 +334,7 @@ class ProgramSchedule(BaseModel):
 
     weekdays = models.JSONField(
         default=list,
+        blank=True,
         validators=[validate_weekdays],
         verbose_name="روزهای هفته",
     )
