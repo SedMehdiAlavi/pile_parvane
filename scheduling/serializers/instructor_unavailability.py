@@ -50,6 +50,11 @@ class InstructorUnavailabilitySerializer(
         read_only=True,
     )
 
+    weekday_display = serializers.CharField(
+        source="get_weekday_display",
+        read_only=True,
+    )
+
     class Meta:
         model = InstructorUnavailability
 
@@ -64,6 +69,8 @@ class InstructorUnavailabilitySerializer(
             "end_time",
             "repeat_mode",
             "repeat_mode_display",
+            "weekday",
+            "weekday_display",
             "note",
             "created_by",
             "created_at",
@@ -132,6 +139,33 @@ class InstructorUnavailabilitySerializer(
             raise serializers.ValidationError({
                 "instructor_id":
                     "این مربی همکاری فعالی با مجموعه ندارد."
+            })
+
+        repeat_mode = attrs.get(
+            "repeat_mode",
+            getattr(
+                self.instance,
+                "repeat_mode",
+                InstructorUnavailability.RepeatMode.ONCE,
+            ),
+        )
+
+        weekday = attrs.get(
+            "weekday",
+            getattr(
+                self.instance,
+                "weekday",
+                None,
+            ),
+        )
+
+        if repeat_mode == InstructorUnavailability.RepeatMode.ONCE:
+            attrs["weekday"] = None
+        elif weekday is None:
+            raise serializers.ValidationError({
+                "weekday": (
+                    "برای محدودیت تا پایان ماه یا سال، انتخاب روز هفته الزامی است."
+                )
             })
 
         return attrs

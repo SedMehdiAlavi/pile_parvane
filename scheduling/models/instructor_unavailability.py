@@ -7,8 +7,18 @@ from core.models import BaseModel
 
 class InstructorUnavailability(BaseModel):
     class RepeatMode(models.TextChoices):
-        ONCE = "once", "فقط همین روز"
-        WEEKLY = "weekly", "هفتگی تا پایان ماه"
+        ONCE = "once", "فقط در یک روز / ساعت مشخص"
+        WEEKLY = "weekly", "تا پایان ماه"
+        WEEKLY_YEAR = "weekly_year", "تا پایان سال"
+
+    class Weekday(models.IntegerChoices):
+        SATURDAY = 5, "شنبه"
+        SUNDAY = 6, "یکشنبه"
+        MONDAY = 0, "دوشنبه"
+        TUESDAY = 1, "سه‌شنبه"
+        WEDNESDAY = 2, "چهارشنبه"
+        THURSDAY = 3, "پنجشنبه"
+        FRIDAY = 4, "جمعه"
 
     organization = models.ForeignKey(
         "organizations.Organization",
@@ -42,7 +52,14 @@ class InstructorUnavailability(BaseModel):
         choices=RepeatMode.choices,
         default=RepeatMode.ONCE,
         db_index=True,
-        verbose_name="نوع تکرار",
+        verbose_name="نوع محدودیت",
+    )
+
+    weekday = models.PositiveSmallIntegerField(
+        choices=Weekday.choices,
+        null=True,
+        blank=True,
+        verbose_name="روز هفته",
     )
 
     note = models.CharField(
@@ -96,6 +113,13 @@ class InstructorUnavailability(BaseModel):
         ):
             errors["end_time"] = (
                 "زمان پایان باید بعد از زمان شروع باشد."
+            )
+
+        if self.repeat_mode == self.RepeatMode.ONCE:
+            self.weekday = None
+        elif self.weekday is None:
+            errors["weekday"] = (
+                "برای محدودیت تا پایان ماه یا سال، انتخاب روز هفته الزامی است."
             )
 
         if (

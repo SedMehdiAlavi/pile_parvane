@@ -92,6 +92,10 @@ def same_jalali_month(left: date, right: date) -> bool:
     return (left_j.year, left_j.month) == (right_j.year, right_j.month)
 
 
+def same_jalali_year(left: date, right: date) -> bool:
+    return JalaliDate(left).year == JalaliDate(right).year
+
+
 def add_one_jalali_month(
     value: date | datetime,
     *,

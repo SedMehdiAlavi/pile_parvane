@@ -2,9 +2,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 
-from core.jalali import jalali_month_start, same_jalali_month
+from core.jalali import same_jalali_month, same_jalali_year
 from organizations.models import Organization
 from scheduling.models import (
     Disruption,
@@ -22,11 +22,25 @@ def _availability_applies_on_date(availability, target_date):
     if availability.repeat_mode == InstructorUnavailability.RepeatMode.ONCE:
         return availability.date == target_date
 
-    return (
-        target_date >= availability.date
-        and same_jalali_month(target_date, availability.date)
-        and target_date.weekday() == availability.date.weekday()
+    if target_date < availability.date:
+        return False
+
+    weekday = (
+        availability.weekday
+        if availability.weekday is not None
+        else availability.date.weekday()
     )
+
+    if target_date.weekday() != weekday:
+        return False
+
+    if availability.repeat_mode == InstructorUnavailability.RepeatMode.WEEKLY:
+        return same_jalali_month(target_date, availability.date)
+
+    if availability.repeat_mode == InstructorUnavailability.RepeatMode.WEEKLY_YEAR:
+        return same_jalali_year(target_date, availability.date)
+
+    return False
 
 
 def _date_range(start_date, end_date):
@@ -45,15 +59,25 @@ def _load_unavailability(
     zone = ZoneInfo(timezone_name)
     local_start = starts_at.astimezone(zone)
     local_end = ends_at.astimezone(zone)
-    first_date = jalali_month_start(local_start.date())
+    first_date = local_start.date()
     last_date = local_end.date()
 
     return list(
         InstructorUnavailability.objects.filter(
             organization_id=organization_id,
             instructor_id__in=instructor_ids,
-            date__gte=first_date,
             date__lte=last_date,
+        ).filter(
+            Q(
+                repeat_mode=InstructorUnavailability.RepeatMode.ONCE,
+                date__gte=first_date,
+            )
+            | Q(
+                repeat_mode__in=[
+                    InstructorUnavailability.RepeatMode.WEEKLY,
+                    InstructorUnavailability.RepeatMode.WEEKLY_YEAR,
+                ]
+            )
         ).select_related("instructor")
     )
 

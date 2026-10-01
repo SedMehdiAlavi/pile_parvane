@@ -1026,3 +1026,32 @@ body.calendar-drawer-open {
         display: none;
     }
 }
+
+/* =========================
+   Sidebar Settings Group
+========================= */
+
+.panel-nav-group-toggle {
+    border: 0;
+    background: transparent;
+    text-align: right;
+}
+
+.panel-nav-group-chevron {
+    font-size: 1rem;
+    line-height: 1;
+    transition: transform 0.15s ease;
+}
+
+.panel-nav-group-toggle[aria-expanded="true"] .panel-nav-group-chevron {
+    transform: rotate(180deg);
+}
+
+.panel-nav-submenu {
+    padding: 0.25rem 0.75rem 0.25rem 0;
+}
+
+.panel-nav-submenu .nav-link {
+    padding-block: 0.55rem;
+    font-size: 0.925rem;
+}

@@ -10,11 +10,17 @@
 <div
     id="instructors-page"
     data-api-url="{% url 'operations:instructor-list' %}"
+    data-unavailability-url="{% url 'scheduling:instructor-unavailability-list' %}"
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
     {% endif %}
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-change-instructor="{% if perms.operations.change_instructor %}1{% else %}0{% endif %}"
     data-can-change-membership="{% if perms.operations.change_organizationinstructor %}1{% else %}0{% endif %}"
+    data-can-view-unavailability="{% if perms.scheduling.view_instructorunavailability %}1{% else %}0{% endif %}"
+    data-can-add-unavailability="{% if perms.scheduling.add_instructorunavailability %}1{% else %}0{% endif %}"
+    data-can-change-unavailability="{% if perms.scheduling.change_instructorunavailability %}1{% else %}0{% endif %}"
+    data-can-delete-unavailability="{% if perms.scheduling.delete_instructorunavailability %}1{% else %}0{% endif %}"
 >
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -124,7 +130,7 @@
     id="instructor-modal"
     tabindex="-1"
 >
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
 
         <div class="modal-content">
 
@@ -205,6 +211,43 @@
                         >
 
                     </div>
+
+                    {% if perms.scheduling.view_instructorunavailability %}
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                            <div>
+                                <h6 class="mb-1">
+                                    محدودیت‌های زمانی مربی
+                                </h6>
+                                <div class="small text-secondary">
+                                    زمان‌هایی که مربی امکان حضور ندارد را همین‌جا ثبت کنید.
+                                </div>
+                            </div>
+
+                            {% if perms.scheduling.add_instructorunavailability %}
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-primary flex-shrink-0"
+                                    id="add-instructor-unavailability"
+                                >
+                                    افزودن محدودیت
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        <div
+                            id="instructor-unavailability-empty"
+                            class="text-secondary small border rounded p-3"
+                        >
+                            محدودیتی ثبت نشده است.
+                        </div>
+
+                        <div
+                            id="instructor-unavailability-list"
+                            class="d-grid gap-3"
+                        ></div>
+                    {% endif %}
 
                     <div
                         class="alert alert-danger d-none"

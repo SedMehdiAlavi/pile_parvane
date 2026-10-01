@@ -137,12 +137,6 @@ urlpatterns = [
     ),
     
     path(
-        "panel/instructor-unavailability/",
-        InstructorUnavailabilityPageView.as_view(),
-        name="instructor-unavailability",
-    ),
-    
-    path(
         "panel/calendar-overrides/",
         CalendarOverridesPageView.as_view(),
         name="calendar-overrides",

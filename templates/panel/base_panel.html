@@ -96,18 +96,6 @@
 
 
 
-            {% if perms.operations.view_service %}
-
-                <a
-                    href="{% url 'core:services' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
-                >
-                    دسته‌بندی خدمات
-                </a>
-
-            {% endif %}
-
-
             {% if perms.scheduling.view_program %}
 
                 <a
@@ -115,41 +103,6 @@
                     class="nav-link {% if request.resolver_match.url_name == 'programs' %}active{% endif %}"
                 >
                     خدمات
-                </a>
-
-            {% endif %}
-
-
-            {% if perms.operations.view_instructor %}
-
-                <a
-                    href="{% url 'core:instructors' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
-                >
-                    مربیان
-                </a>
-
-            {% endif %}
-
-            {% if perms.scheduling.view_instructorunavailability %}
-
-                <a
-                    href="{% url 'core:instructor-unavailability' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'instructor-unavailability' %}active{% endif %}"
-                >
-                    محدودیت مربیان
-                </a>
-
-            {% endif %}
-
-
-            {% if perms.operations.view_room %}
-
-                <a
-                    href="{% url 'core:rooms' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
-                >
-                    اتاق‌ها
                 </a>
 
             {% endif %}
@@ -239,17 +192,6 @@
 
             {% endif %}
 
-            {% if perms.scheduling.view_calendaroverride %}
-
-                <a
-                    href="{% url 'core:calendar-overrides' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'calendar-overrides' %}active{% endif %}"
-                >
-                    تعطیلی‌ها
-                </a>
-
-            {% endif %}
-
             {% if perms.scheduling.view_disruption %}
 
                 <a
@@ -291,6 +233,75 @@
 
             {% endif %}
 
+            {% if perms.operations.view_service or perms.operations.view_instructor or perms.operations.view_room or perms.scheduling.view_calendaroverride or perms.organizations.view_organization %}
+
+                <div class="panel-nav-group">
+                    <button
+                        type="button"
+                        class="nav-link panel-nav-group-toggle w-100 d-flex align-items-center justify-content-between {% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}active{% endif %}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#panel-settings-nav"
+                        aria-expanded="{% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}true{% else %}false{% endif %}"
+                        aria-controls="panel-settings-nav"
+                    >
+                        <span>تنظیمات</span>
+                        <span class="panel-nav-group-chevron" aria-hidden="true">⌄</span>
+                    </button>
+
+                    <div
+                        class="collapse panel-nav-submenu {% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}show{% endif %}"
+                        id="panel-settings-nav"
+                    >
+                        {% if perms.operations.view_service %}
+                            <a
+                                href="{% url 'core:services' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}"
+                            >
+                                دسته‌بندی خدمات
+                            </a>
+                        {% endif %}
+
+                        {% if perms.operations.view_instructor %}
+                            <a
+                                href="{% url 'core:instructors' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'instructors' %}active{% endif %}"
+                            >
+                                مربیان
+                            </a>
+                        {% endif %}
+
+                        {% if perms.operations.view_room %}
+                            <a
+                                href="{% url 'core:rooms' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}"
+                            >
+                                اتاق‌ها
+                            </a>
+                        {% endif %}
+
+                        {% if perms.scheduling.view_calendaroverride %}
+                            <a
+                                href="{% url 'core:calendar-overrides' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'calendar-overrides' %}active{% endif %}"
+                            >
+                                تعطیلی‌ها
+                            </a>
+                        {% endif %}
+
+                        {% if perms.organizations.view_organization %}
+                            <a
+                                href="{% url 'core:organizations' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
+                            >
+                                مجموعه‌ها
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+            {% endif %}
+
+
             {% if perms.core.view_auditlog %}
 
                 <a
@@ -302,17 +313,6 @@
 
             {% endif %}
 
-
-            {% if perms.organizations.view_organization %}
-
-                <a
-                    href="{% url 'core:organizations' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'organizations' %}active{% endif %}"
-                >
-                    مجموعه‌ها
-                </a>
-
-            {% endif %}
 
         </nav>
 
