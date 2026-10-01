@@ -13,6 +13,7 @@
     data-api-url="{% url 'crm:attendance-list' %}"
     data-programs-url="{% url 'scheduling:program-list' %}"
     data-can-change="{% if perms.crm.change_attendance %}1{% else %}0{% endif %}"
+    data-session-id="{{ request.GET.session|default:'' }}"
 >
 
     <div class="mb-4">
@@ -21,6 +22,12 @@
         </h1>
     </div>
 
+
+    {% if request.GET.session %}
+        <div class="alert alert-info py-2" id="attendance-session-filter-note">
+            فقط حضور و غیاب جلسه انتخاب‌شده از تقویم نمایش داده می‌شود.
+        </div>
+    {% endif %}
 
     <div class="card mb-3">
 

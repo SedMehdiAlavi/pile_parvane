@@ -20,6 +20,12 @@ class SessionSerializer(serializers.ModelSerializer):
     )
     room = RoomSummarySerializer(read_only=True)
     instructors = serializers.SerializerMethodField()
+    session_number = serializers.SerializerMethodField()
+    session_total = serializers.SerializerMethodField()
+    organization_id = serializers.IntegerField(
+        source="program.organization_id",
+        read_only=True,
+    )
     override_by = UserSummarySerializer(read_only=True)
 
     status_display = serializers.CharField(
@@ -57,6 +63,9 @@ class SessionSerializer(serializers.ModelSerializer):
             "service",
             "room",
             "instructors",
+            "session_number",
+            "session_total",
+            "organization_id",
             "starts_at",
             "ends_at",
             "status",
@@ -115,12 +124,81 @@ class SessionSerializer(serializers.ModelSerializer):
         return [
             {
                 "id": assignment.instructor_id,
+                "assignment_id": assignment.id,
                 "full_name": assignment.instructor.full_name,
                 "role": assignment.role,
                 "role_display": assignment.get_role_display(),
             }
             for assignment in assignments
         ]
+
+    def _ensure_session_sequence_cache(self, session):
+        if hasattr(self, "_session_sequence_cache"):
+            return
+
+        parent_instance = getattr(
+            getattr(self, "parent", None),
+            "instance",
+            None,
+        )
+
+        if parent_instance is None:
+            program_ids = {session.program_id}
+        else:
+            try:
+                program_ids = {
+                    item.program_id
+                    for item in parent_instance
+                }
+            except TypeError:
+                program_ids = {session.program_id}
+
+        rows = (
+            Session.objects
+            .filter(
+                program_id__in=program_ids,
+                session_type=Session.SessionType.REGULAR,
+            )
+            .order_by("program_id", "starts_at", "id")
+            .values_list("id", "program_id")
+        )
+
+        number_by_session = {}
+        total_by_program = {}
+        current_program = None
+        number = 0
+
+        for session_id, program_id in rows:
+            if program_id != current_program:
+                current_program = program_id
+                number = 0
+
+            number += 1
+            number_by_session[session_id] = number
+            total_by_program[program_id] = number
+
+        self._session_sequence_cache = (
+            number_by_session,
+            total_by_program,
+        )
+
+    def get_session_number(self, session):
+        self._ensure_session_sequence_cache(session)
+        number_by_session, _ = self._session_sequence_cache
+
+        source_id = (
+            session.original_session_id
+            if session.session_type == Session.SessionType.MAKEUP
+            and session.original_session_id
+            else session.id
+        )
+
+        return number_by_session.get(source_id)
+
+    def get_session_total(self, session):
+        self._ensure_session_sequence_cache(session)
+        _, total_by_program = self._session_sequence_cache
+        return total_by_program.get(session.program_id, 0)
 
 
 class SessionRescheduleSerializer(

@@ -455,6 +455,7 @@ def preview_makeup_session(
     if (
         original_session.makeup_status
         not in {
+            Session.MakeupStatus.NOT_REQUIRED,
             Session.MakeupStatus.PENDING,
             Session.MakeupStatus.PROPOSED,
         }
@@ -575,6 +576,7 @@ def create_makeup_session(
     if (
         original.makeup_status
         not in {
+            Session.MakeupStatus.NOT_REQUIRED,
             Session.MakeupStatus.PENDING,
             Session.MakeupStatus.PROPOSED,
         }

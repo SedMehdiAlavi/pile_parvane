@@ -1055,3 +1055,29 @@ body.calendar-drawer-open {
     padding-block: 0.55rem;
     font-size: 0.925rem;
 }
+
+/* =========================
+   Calendar session actions
+========================= */
+
+.calendar-session-actions {
+    padding-top: 0.25rem;
+}
+
+.calendar-session-inline-editor {
+    margin-top: 0.85rem;
+    padding: 0.85rem;
+
+    border: 1px solid var(--panel-border);
+    border-radius: 0.55rem;
+
+    background: var(--panel-surface-muted);
+}
+
+.calendar-session-inline-editor .form-label {
+    margin-bottom: 0.35rem;
+}
+
+.calendar-session-inline-editor textarea {
+    resize: vertical;
+}

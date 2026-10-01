@@ -25,6 +25,7 @@ from scheduling.services.program_instructor_conflicts import (
 )
 from scheduling.services.program_schedules import validate_schedule_collection
 from scheduling.services.session_generation import build_session_candidates
+from scheduling.services.disruptions import create_makeup_session
 from scheduling.services.smart_scheduling import suggest_session_slots
 
 
@@ -141,6 +142,36 @@ class SchedulingRegressionTests(TestCase):
         self.assertIsNotNone(conflict)
         self.assertEqual(conflict["program_id"], first.id)
         self.assertEqual(conflict["program_title"], "First draft")
+
+    def test_cancelled_regular_session_can_get_makeup_without_disruption_state(self):
+        program = self._program(
+            title="Makeup source",
+            room=self.room_a,
+            start_date=date(2030, 1, 7),
+            start_time=time(10, 0),
+        )
+        original = Session.objects.create(
+            program=program,
+            room=self.room_a,
+            starts_at=self._dt(),
+            ends_at=self._dt() + timedelta(hours=1),
+            status=Session.Status.CANCELLED,
+            session_type=Session.SessionType.REGULAR,
+            makeup_status=Session.MakeupStatus.NOT_REQUIRED,
+        )
+
+        makeup = create_makeup_session(
+            original_session_id=original.id,
+            room_id=self.room_b.id,
+            starts_at=self._dt(day=8),
+            ends_at=self._dt(day=8) + timedelta(hours=1),
+            actor=self.user,
+        )
+
+        original.refresh_from_db()
+        self.assertEqual(makeup.session_type, Session.SessionType.MAKEUP)
+        self.assertEqual(makeup.original_session_id, original.id)
+        self.assertEqual(original.makeup_status, Session.MakeupStatus.SCHEDULED)
 
     def test_one_time_program_builds_exactly_one_session(self):
         program = self._program(

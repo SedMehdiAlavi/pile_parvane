@@ -15,7 +15,22 @@
     data-can-view-programs="{% if perms.scheduling.view_program %}1{% else %}0{% endif %}"
     data-can-view-rooms="{% if perms.operations.view_room %}1{% else %}0{% endif %}"
     data-can-view-instructors="{% if perms.scheduling.view_sessioninstructor %}1{% else %}0{% endif %}"
+    data-can-change-session="{% if perms.scheduling.change_session %}1{% else %}0{% endif %}"
+    data-can-override-session="{% if perms.scheduling.override_session_conflict %}1{% else %}0{% endif %}"
+    data-can-view-attendance="{% if perms.crm.view_attendance %}1{% else %}0{% endif %}"
+    data-can-view-instructor-directory="{% if perms.operations.view_instructor %}1{% else %}0{% endif %}"
+    data-can-add-session-instructor="{% if perms.scheduling.add_sessioninstructor %}1{% else %}0{% endif %}"
+    data-can-replace-session-instructor="{% if perms.scheduling.change_sessioninstructor and perms.scheduling.add_sessioninstructor and perms.scheduling.delete_sessioninstructor %}1{% else %}0{% endif %}"
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-instructors-url="{% url 'operations:instructor-list' %}"
+    data-session-instructors-template="{% url 'scheduling:session-instructor-list' 0 %}"
+    data-session-instructor-replace-template="{% url 'scheduling:session-instructor-replace' 0 0 %}"
+    data-attendance-url="{% url 'core:attendance' %}"
 >
+
+    <div class="d-none" aria-hidden="true">
+        {% csrf_token %}
+    </div>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 

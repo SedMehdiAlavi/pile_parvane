@@ -108,26 +108,6 @@
             {% endif %}
 
 
-            {% if perms.scheduling.view_session %}
-
-                <a
-                    href="{% url 'core:sessions' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'sessions' %}active{% endif %}"
-                >
-                    جلسات
-                </a>
-
-            {% endif %}
-
-            {% if perms.crm.view_attendance %}
-                <a
-                    href="{% url 'core:attendance' %}"
-                    class="nav-link {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}"
-                >
-                    حضور و غیاب
-                </a>
-            {% endif %}
-
 
             {% if perms.crm.view_lead %}
 
@@ -233,15 +213,15 @@
 
             {% endif %}
 
-            {% if perms.operations.view_service or perms.operations.view_instructor or perms.operations.view_room or perms.scheduling.view_calendaroverride or perms.organizations.view_organization %}
+            {% if perms.crm.view_attendance or perms.operations.view_service or perms.operations.view_instructor or perms.operations.view_room or perms.scheduling.view_calendaroverride or perms.organizations.view_organization %}
 
                 <div class="panel-nav-group">
                     <button
                         type="button"
-                        class="nav-link panel-nav-group-toggle w-100 d-flex align-items-center justify-content-between {% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}active{% endif %}"
+                        class="nav-link panel-nav-group-toggle w-100 d-flex align-items-center justify-content-between {% if request.resolver_match.url_name == 'attendance' or request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}active{% endif %}"
                         data-bs-toggle="collapse"
                         data-bs-target="#panel-settings-nav"
-                        aria-expanded="{% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}true{% else %}false{% endif %}"
+                        aria-expanded="{% if request.resolver_match.url_name == 'attendance' or request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}true{% else %}false{% endif %}"
                         aria-controls="panel-settings-nav"
                     >
                         <span>تنظیمات</span>
@@ -249,9 +229,18 @@
                     </button>
 
                     <div
-                        class="collapse panel-nav-submenu {% if request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}show{% endif %}"
+                        class="collapse panel-nav-submenu {% if request.resolver_match.url_name == 'attendance' or request.resolver_match.url_name == 'services' or request.resolver_match.url_name == 'instructors' or request.resolver_match.url_name == 'rooms' or request.resolver_match.url_name == 'calendar-overrides' or request.resolver_match.url_name == 'organizations' %}show{% endif %}"
                         id="panel-settings-nav"
                     >
+                        {% if perms.crm.view_attendance %}
+                            <a
+                                href="{% url 'core:attendance' %}"
+                                class="nav-link {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}"
+                            >
+                                حضور و غیاب
+                            </a>
+                        {% endif %}
+
                         {% if perms.operations.view_service %}
                             <a
                                 href="{% url 'core:services' %}"

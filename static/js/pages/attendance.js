@@ -20,6 +20,9 @@ document.addEventListener(
         const canChange =
             page.dataset.canChange === "1";
 
+        const fixedSessionId =
+            page.dataset.sessionId || "";
+
 
         const programFilter =
             document.getElementById(
@@ -188,6 +191,13 @@ document.addEventListener(
 
 
         async function loadPrograms() {
+            if (fixedSessionId) {
+                programFilter
+                    ?.closest(".col-lg-4")
+                    ?.classList.add("d-none");
+                return;
+            }
+
             const programs =
                 await requestAll(
                     `${programsUrl}?page_size=100`
@@ -222,8 +232,16 @@ document.addEventListener(
                 new URLSearchParams();
 
 
+            if (fixedSessionId) {
+                params.set(
+                    "session",
+                    fixedSessionId
+                );
+            }
+
             if (
-                programFilter.value
+                !fixedSessionId
+                && programFilter.value
             ) {
                 params.set(
                     "program",
