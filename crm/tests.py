@@ -153,3 +153,79 @@ class LeadFollowUpTests(TestCase):
             self.lead.tags,
             ["اولویت بالا", "نیازمند تماس فوری"],
         )
+
+
+class DirectRegistrationTests(TestCase):
+    """A child can be enrolled from the panel without first creating a lead."""
+
+    def setUp(self):
+        from datetime import date, time
+
+        from crm.models import Child
+        from operations.models import Room, Service
+        from scheduling.models import Program
+
+        self.organization = Organization.objects.create(
+            name="مجموعه ثبت‌نام", slug="registration-org",
+            phone="02122222222", email="registration@example.com",
+        )
+        self.user = User.objects.create_user(
+            username="registrar", email="registrar@example.com",
+            mobile="09120000111", password="test-pass-123",
+            organization=self.organization,
+        )
+        self.parent = Parent.objects.create(
+            organization=self.organization, name="والد", phone="09120000112",
+        )
+        self.child = Child.objects.create(
+            organization=self.organization, parent=self.parent,
+            name="کودک", birth_date=date(2021, 6, 1),
+        )
+        self.service = Service.objects.create(
+            organization=self.organization, title="مادر و کودک",
+        )
+        self.room = Room.objects.create(
+            organization=self.organization, title="اتاق بازی", capacity=12,
+        )
+        self.program = Program.objects.create(
+            organization=self.organization, service=self.service,
+            room=self.room, created_by=self.user,
+            title="مادر و کودک آبان", schedule_type="one_time",
+            start_date=date(2026, 11, 1), start_time=time(17, 0),
+            duration_minutes=60, capacity=10, status="active",
+        )
+
+    def _serializer(self, program_id=None):
+        from types import SimpleNamespace
+        from crm.serializers import RegistrationSerializer
+
+        return RegistrationSerializer(
+            data={
+                "parent_id": self.parent.pk,
+                "child_id": self.child.pk,
+                "service_id": self.service.pk,
+                "program_id": program_id or self.program.pk,
+            },
+            context={"request": SimpleNamespace(user=self.user)},
+        )
+
+    def test_direct_registration_starts_pending_until_financial_confirmation(self):
+        from crm.models import Registration, Attendance
+
+        serializer = self._serializer()
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        registration = serializer.save()
+        self.assertEqual(registration.status, Registration.Status.PENDING_REVIEW)
+        self.assertEqual(registration.payment_status, Registration.PaymentStatus.PENDING)
+        self.assertEqual(registration.program_id, self.program.pk)
+        self.assertEqual(registration.child_id, self.child.pk)
+        self.assertEqual(Attendance.objects.count(), 0)
+
+    def test_duplicate_child_in_same_program_is_rejected(self):
+        first = self._serializer()
+        self.assertTrue(first.is_valid(), first.errors)
+        first.save()
+
+        second = self._serializer()
+        self.assertFalse(second.is_valid())
+        self.assertIn("program_id", second.errors)

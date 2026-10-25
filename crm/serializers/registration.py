@@ -267,6 +267,23 @@ class RegistrationSerializer(
                     "لید متعلق به این مجموعه نیست."
             })
 
+        # Avoid two in-progress/confirmed enrollments for the same
+        # child in the same concrete program (including manual API calls).
+        if self.instance is None and program is not None:
+            existing = Registration.objects.filter(
+                organization=organization,
+                child=child,
+                program=program,
+                status__in=[
+                    Registration.Status.PENDING_REVIEW,
+                    Registration.Status.CONFIRMED,
+                ],
+            )
+            if existing.exists():
+                raise serializers.ValidationError({
+                    "program_id": "این کودک قبلاً برای این خدمت ثبت‌نام شده است."
+                })
+
         return attrs
 
     def create(self, validated_data):

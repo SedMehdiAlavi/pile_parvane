@@ -11,14 +11,23 @@
     id="registrations-page"
     data-api-url="{% url 'crm:registration-list' %}"
     data-programs-url="{% url 'scheduling:program-list' %}"
+    data-parents-url="{% url 'crm:parent-list' %}"
+    data-children-url="{% url 'crm:child-list' %}"
+    data-can-add="{% if perms.crm.add_registration and perms.crm.view_parent and perms.crm.view_child and perms.scheduling.view_program %}1{% else %}0{% endif %}"
+    data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
     data-can-change="{% if perms.crm.change_registration %}1{% else %}0{% endif %}"
 >
 
-    <div class="mb-4">
-        <h1 class="h4 mb-0">
-            ثبت‌نام‌ها
-        </h1>
+    <div class="d-flex justify-content-between align-items-center mb-4 gap-2">
+        <h1 class="h4 mb-0">ثبت‌نام‌ها</h1>
+        {% if perms.crm.add_registration and perms.crm.view_parent and perms.crm.view_child and perms.scheduling.view_program %}
+            <button type="button" class="btn btn-primary" id="create-registration-button">
+                ثبت‌نام جدید
+            </button>
+        {% endif %}
     </div>
+
+    <div class="alert alert-success d-none" role="status" id="registration-create-success"></div>
 
 
     <div class="card mb-3">
@@ -142,6 +151,58 @@
 
 </div>
 
+
+
+{% if perms.crm.add_registration and perms.crm.view_parent and perms.crm.view_child and perms.scheduling.view_program %}
+<div class="modal fade" id="create-registration-modal" tabindex="-1" aria-labelledby="create-registration-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="create-registration-form">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="create-registration-title">ثبت‌نام کودک در خدمت</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-secondary small">
+                        ابتدا والد و کودک را از پرونده خانواده انتخاب کنید، سپس خدمت فعال را مشخص کنید.
+                        اگر کودک ثبت نشده است، ابتدا از بخش «خانواده‌ها» اضافه‌اش کنید.
+                    </p>
+                    <div class="mb-3">
+                        <label for="new-registration-parent" class="form-label">والد</label>
+                        <select id="new-registration-parent" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new-registration-child" class="form-label">کودک</label>
+                        <select id="new-registration-child" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new-registration-program" class="form-label">خدمت</label>
+                        <select id="new-registration-program" class="form-select" required></select>
+                        <div class="form-text" id="new-registration-program-hint">
+                            فقط خدمات فعال و متعلق به مجموعه همین والد نمایش داده می‌شوند.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new-registration-note" class="form-label">یادداشت (اختیاری)</label>
+                        <textarea id="new-registration-note" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="alert alert-info small mb-3">
+                        پس از ثبت، برای اضافه‌شدن کودک به حضور و غیاب، مراحل
+                        «تأیید مالی» و «قطعی کردن» را از جدول ثبت‌نام‌ها انجام دهید.
+                        این فرم به‌تنهایی پرداخت را تأیید نمی‌کند.
+                    </div>
+                    <div id="new-registration-error" class="alert alert-danger d-none" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-primary" id="new-registration-submit">ثبت‌نام</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {% if perms.crm.change_registration %}
 

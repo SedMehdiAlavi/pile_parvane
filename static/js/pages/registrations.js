@@ -10,6 +10,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const apiUrl = page.dataset.apiUrl;
     const programsUrl = page.dataset.programsUrl;
+    const parentsUrl = page.dataset.parentsUrl;
+    const childrenUrl = page.dataset.childrenUrl;
+    const canAdd = page.dataset.canAdd === "1";
+    const createRegistrationElement =
+        document.getElementById("create-registration-modal");
+    const createRegistrationModal = createRegistrationElement
+        ? new bootstrap.Modal(createRegistrationElement)
+        : null;
+    const createRegistrationForm =
+        document.getElementById("create-registration-form");
+    const newParent = document.getElementById("new-registration-parent");
+    const newChild = document.getElementById("new-registration-child");
+    const newProgram = document.getElementById("new-registration-program");
+    const newNote = document.getElementById("new-registration-note");
+    const newRegistrationError =
+        document.getElementById("new-registration-error");
+    const newRegistrationSuccess =
+        document.getElementById("registration-create-success");
+    const newRegistrationSubmit =
+        document.getElementById("new-registration-submit");
+    const newProgramHint =
+        document.getElementById("new-registration-program-hint");
+    let availableParents = [];
+    let availablePrograms = [];
+    let childrenRequestNumber = 0;
+
 
     const canChange =
         page.dataset.canChange === "1";
@@ -269,6 +295,194 @@ document.addEventListener("DOMContentLoaded", () => {
         return results;
     }
 
+
+    function setSelectPrompt(select, message) {
+        select.innerHTML = "";
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = message;
+        select.appendChild(option);
+        select.value = "";
+    }
+
+    function selectedParent() {
+        return availableParents.find(
+            parent => String(parent.id) === newParent.value
+        );
+    }
+
+    function selectedProgram() {
+        return availablePrograms.find(
+            program => String(program.id) === newProgram.value
+        );
+    }
+
+    function refreshProgramSelect() {
+        if (!newProgram) return;
+        const previous = newProgram.value;
+        const parent = selectedParent();
+        setSelectPrompt(newProgram, "انتخاب خدمت فعال...");
+        if (!parent) {
+            newProgram.disabled = true;
+            newProgramHint.textContent = "ابتدا والد را انتخاب کنید.";
+            return;
+        }
+
+        const options = availablePrograms.filter(program =>
+            String(program.organization?.id) === String(parent.organization?.id)
+        );
+        options.sort((a, b) =>
+            (a.title || "").localeCompare(b.title || "", "fa")
+        );
+        options.forEach(program => {
+            const option = document.createElement("option");
+            option.value = String(program.id);
+            option.textContent = `${program.title} — ${program.service?.title || "دسته‌بندی نامشخص"}`;
+            newProgram.appendChild(option);
+        });
+        if (options.some(program => String(program.id) === previous)) {
+            newProgram.value = previous;
+        }
+        newProgram.disabled = options.length === 0;
+        newProgramHint.textContent = options.length
+            ? "خدمت را انتخاب کنید؛ دسته‌بندی آن به‌صورت خودکار ثبت می‌شود."
+            : "برای این مجموعه هیچ خدمت فعالی وجود ندارد. ابتدا یک خدمت را فعال کنید.";
+    }
+
+    async function refreshChildSelect(preselectedId = "") {
+        if (!newChild) return;
+        const sequence = ++childrenRequestNumber;
+        const parentId = newParent.value;
+        setSelectPrompt(newChild, parentId ? "در حال بارگذاری کودکان..." : "ابتدا والد را انتخاب کنید");
+        newChild.disabled = true;
+        if (!parentId) return;
+        try {
+            const children = await requestAll(
+                `${childrenUrl}?parent=${encodeURIComponent(parentId)}&page_size=100`
+            );
+            if (sequence !== childrenRequestNumber) return;
+            setSelectPrompt(newChild, "انتخاب کودک...");
+            children.forEach(child => {
+                const option = document.createElement("option");
+                option.value = String(child.id);
+                option.textContent = child.name;
+                newChild.appendChild(option);
+            });
+            if (children.some(child => String(child.id) === String(preselectedId))) {
+                newChild.value = String(preselectedId);
+            }
+            newChild.disabled = children.length === 0;
+            if (!children.length) {
+                showError(newRegistrationError,
+                    "این خانواده هنوز کودکی ندارد؛ از بخش خانواده‌ها کودک را اضافه کنید."
+                );
+            } else {
+                hideError(newRegistrationError);
+            }
+        } catch (error) {
+            if (sequence === childrenRequestNumber) {
+                setSelectPrompt(newChild, "خطا در دریافت کودکان");
+                showError(newRegistrationError, error.message);
+            }
+        }
+    }
+
+    async function openCreateRegistrationModal(parentId = "", childId = "") {
+        if (!canAdd || !createRegistrationModal) return;
+        createRegistrationForm.reset();
+        hideError(newRegistrationError);
+        setSelectPrompt(newParent, "در حال بارگذاری خانواده‌ها...");
+        setSelectPrompt(newChild, "ابتدا والد را انتخاب کنید");
+        setSelectPrompt(newProgram, "در حال بارگذاری خدمات...");
+        newChild.disabled = true;
+        newProgram.disabled = true;
+        newRegistrationSubmit.disabled = true;
+        createRegistrationModal.show();
+        try {
+            [availableParents, availablePrograms] = await Promise.all([
+                requestAll(`${parentsUrl}?page_size=100`),
+                requestAll(`${programsUrl}?status=active&page_size=100`),
+            ]);
+            setSelectPrompt(newParent, "انتخاب والد...");
+            availableParents.forEach(parent => {
+                const option = document.createElement("option");
+                option.value = String(parent.id);
+                option.textContent = `${parent.name} — ${parent.phone}`;
+                newParent.appendChild(option);
+            });
+            if (availableParents.some(parent => String(parent.id) === String(parentId))) {
+                newParent.value = String(parentId);
+            }
+            refreshProgramSelect();
+            await refreshChildSelect(childId);
+            newRegistrationSubmit.disabled = false;
+            if (!availableParents.length) {
+                showError(newRegistrationError,
+                    "هنوز خانواده‌ای ثبت نشده است. ابتدا از بخش خانواده‌ها، والد و کودک را ثبت کنید."
+                );
+            }
+        } catch (error) {
+            showError(newRegistrationError, error.message);
+        }
+    }
+
+    newParent?.addEventListener("change", () => {
+        refreshProgramSelect();
+        refreshChildSelect();
+    });
+
+    document.getElementById("create-registration-button")?.addEventListener(
+        "click", () => openCreateRegistrationModal()
+    );
+
+    createRegistrationForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        hideError(newRegistrationError);
+        const program = selectedProgram();
+        const parent = selectedParent();
+        if (!program || !parent || !newChild.value) {
+            showError(newRegistrationError, "والد، کودک و خدمت را انتخاب کنید.");
+            return;
+        }
+        newRegistrationSubmit.disabled = true;
+        try {
+            const registration = await request(apiUrl, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken() },
+                body: JSON.stringify({
+                    parent_id: Number(parent.id),
+                    child_id: Number(newChild.value),
+                    service_id: Number(program.service.id),
+                    program_id: Number(program.id),
+                    note: newNote.value.trim(),
+                    ...(parent.organization?.id && page.dataset.isSuperuser === "1"
+                        ? { organization_id: Number(parent.organization.id) }
+                        : {}),
+                }),
+            });
+            createRegistrationModal.hide();
+            searchInput.value = "";
+            statusFilter.value = "";
+            paymentStatusFilter.value = "";
+            newRegistrationSuccess.textContent =
+                `ثبت‌نام ${registration.code} ساخته شد. برای حضور و غیاب، پس از تأیید مالی آن را قطعی کنید.`;
+            newRegistrationSuccess.classList.remove("d-none");
+            await loadRegistrations();
+        } catch (error) {
+            showError(newRegistrationError, error.message);
+        } finally {
+            newRegistrationSubmit.disabled = false;
+        }
+    });
+
+    if (canAdd && createRegistrationModal) {
+        const query = new URLSearchParams(window.location.search);
+        const parentId = query.get("parent");
+        const childId = query.get("child");
+        if (parentId && childId && /^\d+$/.test(parentId) && /^\d+$/.test(childId)) {
+            openCreateRegistrationModal(parentId, childId);
+        }
+    }
 
     function formatAmount(value) {
         if (

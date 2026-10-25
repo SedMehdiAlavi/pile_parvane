@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const childrenUrl = page.dataset.childrenUrl;
     const registrationsUrl =
         page.dataset.registrationsUrl;
+    const registerChildUrl =
+        page.dataset.registerChildUrl;
 
     const organizationsUrl =
         page.dataset.organizationsUrl;
@@ -638,6 +640,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "";
 
 
+            const registrationAction = registerChildUrl
+                ? `<a class="btn btn-sm btn-outline-success" href="${registerChildUrl}?parent=${encodeURIComponent(parentId)}&child=${encodeURIComponent(child.id)}">ثبت‌نام در خدمت</a>`
+                : "";
+
             row.innerHTML = `
                 <td>
                     ${escapeHtml(child.name)}
@@ -662,7 +668,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 </td>
 
                 <td>
-                    ${actions}
+                    <div class="d-flex gap-2 flex-wrap">
+                        ${registrationAction}
+                        ${actions}
+                    </div>
                 </td>
             `;
 

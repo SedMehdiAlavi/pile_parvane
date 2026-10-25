@@ -12,6 +12,9 @@
     data-parents-url="{% url 'crm:parent-list' %}"
     data-children-url="{% url 'crm:child-list' %}"
     data-registrations-url="{% url 'crm:registration-list' %}"
+    {% if perms.crm.add_registration and perms.crm.view_registration and perms.crm.view_child and perms.scheduling.view_program %}
+        data-register-child-url="{% url 'core:registrations' %}"
+    {% endif %}
 
     {% if request.user.is_superuser %}
         data-organizations-url="{% url 'organizations:organization-list' %}"
