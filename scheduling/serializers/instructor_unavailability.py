@@ -131,14 +131,11 @@ class InstructorUnavailabilitySerializer(
         if (
             instructor
             and organization
-            and not instructor.organization_memberships.filter(
-                organization=organization,
-                is_active=True,
-            ).exists()
+            and not instructor.is_available_for_organization(organization.id)
         ):
             raise serializers.ValidationError({
                 "instructor_id":
-                    "این مربی همکاری فعالی با مجموعه ندارد."
+                    "این مربی برای این مجموعه قابل استفاده نیست."
             })
 
         repeat_mode = attrs.get(

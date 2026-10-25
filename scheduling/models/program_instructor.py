@@ -71,18 +71,13 @@ class ProgramInstructor(BaseModel):
         errors = {}
 
         if self.program_id and self.instructor_id:
-            membership = (
-                self.instructor.organization_memberships
-                .filter(
-                    organization_id=self.program.organization_id,
-                    is_active=True,
-                )
-                .exists()
+            membership = self.instructor.is_available_for_organization(
+                self.program.organization_id
             )
 
             if not membership:
                 errors["instructor"] = (
-                    "این مربی همکاری فعالی با مجموعهٔ ندارد."
+                    "این مربی برای این مجموعه قابل استفاده نیست."
                 )
 
         if (

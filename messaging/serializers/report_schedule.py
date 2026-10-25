@@ -180,10 +180,9 @@ class ReportScheduleSerializer(
             attrs["instructor"] = None
 
         if instructor and organization:
-            active_membership = instructor.organization_memberships.filter(
-                organization=organization,
-                is_active=True,
-            ).exists()
+            active_membership = instructor.is_available_for_organization(
+                organization.id
+            )
             if not active_membership:
                 raise serializers.ValidationError({
                     "instructor": "مربی باید همکاری فعال با همین مجموعه داشته باشد."

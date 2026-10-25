@@ -1,4 +1,4 @@
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.models import User
 from operations.models import (
     Instructor,
     OrganizationInstructor,
@@ -65,17 +66,15 @@ class InstructorViewSet(
 
             if organization_id:
                 queryset = queryset.filter(
-                    organization_memberships__organization_id=(
-                        organization_id
-                    )
+                    Q(organization_memberships__organization_id=organization_id)
+                    | Q(external_organization_id=organization_id)
                 )
         else:
             organization_id = user.organization_id
 
             queryset = queryset.filter(
-                organization_memberships__organization_id=(
-                    organization_id
-                )
+                Q(organization_memberships__organization_id=organization_id)
+                | Q(external_organization_id=organization_id)
             )
 
         is_active = params.get("is_active")
@@ -95,7 +94,9 @@ class InstructorViewSet(
 
             if membership_active in {"true", "1"}:
                 queryset = queryset.filter(
-                    organization_memberships__is_active=True,
+                    Q(organization_memberships__organization_id=organization_id,
+                      organization_memberships__is_active=True)
+                    | Q(external_organization_id=organization_id)
                 )
                 membership_queryset = (
                     membership_queryset.filter(is_active=True)
@@ -103,6 +104,7 @@ class InstructorViewSet(
 
             elif membership_active in {"false", "0"}:
                 queryset = queryset.filter(
+                    organization_memberships__organization_id=organization_id,
                     organization_memberships__is_active=False,
                 )
                 membership_queryset = (
@@ -119,6 +121,24 @@ class InstructorViewSet(
 
         return queryset.distinct().order_by("id")
 
+    @action(detail=False, methods=["get"], url_path="eligible-users")
+    def eligible_users(self, request):
+        organization_id = (
+            request.query_params.get("organization") if request.user.is_superuser
+            else request.user.organization_id
+        )
+        if not organization_id:
+            raise ValidationError({"organization": "مجموعه را انتخاب کنید."})
+        users = User.objects.filter(
+            organization_id=organization_id, is_active=True, is_superuser=False,
+            instructor_profile__isnull=True,
+        ).order_by("first_name", "last_name", "username")
+        return Response([
+            {"id": user.id, "name": user.get_full_name().strip() or user.username,
+             "username": user.username, "mobile": user.mobile}
+            for user in users
+        ])
+
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(
             data=request.data,
@@ -126,13 +146,11 @@ class InstructorViewSet(
         serializer.is_valid(raise_exception=True)
 
         instructor = serializer.save()
-        membership = serializer.created_membership
-
         output = InstructorSerializer(
             instructor,
             context={
                 **self.get_serializer_context(),
-                "organization": membership.organization,
+                "organization": serializer.validated_data.get("organization"),
             },
         )
 
@@ -172,6 +190,8 @@ class InstructorViewSet(
             request
         )
 
+        if instructor.external_organization_id is not None:
+            raise ValidationError({"instructor": "مربی خارجی عضویت رسمی ندارد."})
         membership = get_object_or_404(
             OrganizationInstructor,
             organization=organization,
@@ -202,6 +222,8 @@ class InstructorViewSet(
             request
         )
 
+        if instructor.external_organization_id is not None:
+            raise ValidationError({"instructor": "مربی خارجی عضویت رسمی ندارد."})
         membership = get_object_or_404(
             OrganizationInstructor,
             organization=organization,

@@ -74,18 +74,8 @@ def _validate_assignments(
             )
             break
 
-        membership_exists = (
-            OrganizationInstructor.objects
-            .filter(
-                organization_id=(
-                    program.organization_id
-                ),
-                instructor_id=(
-                    instructor.id
-                ),
-                is_active=True,
-            )
-            .exists()
+        membership_exists = instructor.is_available_for_organization(
+            program.organization_id
         )
 
         if not membership_exists:

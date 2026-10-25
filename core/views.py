@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView
@@ -51,7 +52,8 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             )
 
             instructors = Instructor.objects.filter(
-                organization_memberships__organization=organization,
+                Q(organization_memberships__organization=organization)
+                | Q(external_organization=organization)
             ).distinct()
 
             programs = Program.objects.filter(

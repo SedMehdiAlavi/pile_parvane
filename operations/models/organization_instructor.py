@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from core.models import BaseModel
 
@@ -30,6 +31,13 @@ class OrganizationInstructor(BaseModel):
                 name="unique_instructor_per_organization",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if self.instructor_id and self.instructor.external_organization_id is not None:
+            raise ValidationError({
+                "instructor": "مربی خارج از سامانه عضویت رسمی مجموعه ندارد."
+            })
 
     def __str__(self) -> str:
         return f"{self.instructor} - {self.organization}"

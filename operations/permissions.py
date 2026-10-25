@@ -126,10 +126,8 @@ class InstructorPermission(BasePermission):
             "retrieve": (
                 "operations.view_instructor",
             ),
-            "create": (
-                "operations.add_instructor",
-                "operations.add_organizationinstructor",
-            ),
+            "create": ("operations.add_instructor",),
+            "eligible_users": ("operations.add_instructor",),
             "update": (
                 "operations.change_instructor",
             ),
@@ -171,6 +169,9 @@ class InstructorPermission(BasePermission):
         if user.is_superuser:
             return True
 
-        return instructor.organization_memberships.filter(
-            organization_id=user.organization_id,
-        ).exists()
+        return (
+            instructor.external_organization_id == user.organization_id
+            or instructor.organization_memberships.filter(
+                organization_id=user.organization_id,
+            ).exists()
+        )

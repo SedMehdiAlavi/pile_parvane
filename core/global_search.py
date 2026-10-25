@@ -257,9 +257,8 @@ class GlobalSearchAPIView(APIView):
                 queryset = queryset.prefetch_related("organizations")
             else:
                 queryset = queryset.filter(
-                    organization_memberships__organization_id=(
-                        user.organization_id
-                    )
+                    Q(organization_memberships__organization_id=user.organization_id)
+                    | Q(external_organization_id=user.organization_id)
                 )
 
             queryset = queryset.distinct().order_by(

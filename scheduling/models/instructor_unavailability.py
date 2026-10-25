@@ -126,23 +126,13 @@ class InstructorUnavailability(BaseModel):
             self.organization_id
             and self.instructor_id
         ):
-            from operations.models import (
-                OrganizationInstructor,
-            )
-
-            membership_exists = (
-                OrganizationInstructor.objects
-                .filter(
-                    organization_id=self.organization_id,
-                    instructor_id=self.instructor_id,
-                    is_active=True,
-                )
-                .exists()
+            membership_exists = self.instructor.is_available_for_organization(
+                self.organization_id
             )
 
             if not membership_exists:
                 errors["instructor"] = (
-                    "این مربی همکاری فعالی با مجموعه ندارد."
+                    "این مربی برای این مجموعه قابل استفاده نیست."
                 )
 
         if (

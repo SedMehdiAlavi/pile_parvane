@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isSuperuser = page.dataset.isSuperuser === "1";
     const canChangeInstructor = page.dataset.canChangeInstructor === "1";
     const canChangeMembership = page.dataset.canChangeMembership === "1";
+    const canAddMembership = page.dataset.canAddMembership === "1";
     const canViewUnavailability = page.dataset.canViewUnavailability === "1";
     const canAddUnavailability = page.dataset.canAddUnavailability === "1";
     const canChangeUnavailability = page.dataset.canChangeUnavailability === "1";
@@ -26,6 +27,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const modal = modalElement ? new bootstrap.Modal(modalElement) : null;
     const modalTitle = document.getElementById("instructor-modal-title");
     const idInput = document.getElementById("instructor-id");
+    const sourceSelect = document.getElementById("instructor-source-type");
+    const sourceWrapper = document.getElementById("instructor-source-wrapper");
+    const userSelect = document.getElementById("instructor-user-id");
+    const userWrapper = document.getElementById("instructor-user-wrapper");
+    const nameWrapper = document.getElementById("instructor-name-wrapper");
+    const mobileWrapper = document.getElementById("instructor-mobile-wrapper");
     const fullNameInput = document.getElementById("instructor-full-name");
     const mobileInput = document.getElementById("instructor-mobile");
     const organizationInput = document.getElementById("instructor-organization");
@@ -181,7 +188,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const row = document.createElement("tr");
             const membership = instructor.membership;
             const membershipStatus = !membership
-                ? '<span class="text-secondary">—</span>'
+                ? (instructor.source_type === "external"
+                    ? '<span class="badge text-bg-info">خارج از سامانه</span>'
+                    : (instructor.source_type === "user"
+                        ? '<span class="badge text-bg-primary">عضو سامانه</span>'
+                        : '<span class="text-secondary">—</span>'))
                 : membership.is_active
                     ? '<span class="badge text-bg-success">فعال</span>'
                     : '<span class="badge text-bg-secondary">غیرفعال</span>';
@@ -227,7 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.innerHTML = `
                 <td>${escapeHtml(instructor.full_name)}</td>
-                <td>${escapeHtml(instructor.mobile)}</td>
+                <td>${escapeHtml(instructor.mobile || "—")}</td>
                 <td>
                     ${instructor.is_active
                         ? '<span class="badge text-bg-success">فعال</span>'
@@ -496,11 +507,59 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    async function loadEligibleUsers(selectedUserId = "") {
+        if (!userSelect) return;
+        const organizationId = isSuperuser ? organizationInput?.value : "";
+        userSelect.innerHTML = '<option value="">انتخاب کنید</option>';
+        if (isSuperuser && !organizationId) return;
+        const params = new URLSearchParams();
+        if (organizationId) params.set("organization", organizationId);
+        const users = await apiRequest(`${apiUrl}eligible-users/?${params}`);
+        users.forEach(user => {
+            const option = document.createElement("option");
+            option.value = user.id;
+            option.textContent = `${user.name} (${user.mobile || user.username})`;
+            userSelect.appendChild(option);
+        });
+        if (selectedUserId) {
+            if (!users.some(user => String(user.id) === String(selectedUserId))) {
+                const option = document.createElement("option");
+                option.value = selectedUserId;
+                option.textContent = "کاربر فعلی مربی";
+                userSelect.appendChild(option);
+            }
+            userSelect.value = String(selectedUserId);
+        }
+    }
+
+    function updateSourceFields() {
+        const registered = sourceSelect?.value === "user";
+        const editing = Boolean(idInput.value);
+        userWrapper?.classList.toggle("d-none", !registered);
+        nameWrapper?.classList.toggle("d-none", registered);
+        mobileWrapper?.classList.toggle("d-none", registered);
+        if (sourceSelect) sourceSelect.disabled = editing;
+        if (userSelect) {
+            userSelect.required = registered && !editing;
+            userSelect.disabled = editing;
+        }
+        fullNameInput.required = !registered;
+        mobileInput.required = false;
+        fullNameInput.disabled = registered || (editing && !canChangeInstructor && !isSuperuser);
+        mobileInput.disabled = registered || (editing && !canChangeInstructor && !isSuperuser);
+    }
+
     function resetForm() {
         form.reset();
         idInput.value = "";
+        sourceSelect.value = (isSuperuser || canAddMembership) ? "user" : "external";
+        const registeredOption = sourceSelect.querySelector('option[value="user"]');
+        if (registeredOption) registeredOption.disabled = !(isSuperuser || canAddMembership);
+        sourceWrapper?.classList.remove("d-none");
         fullNameInput.disabled = false;
         mobileInput.disabled = false;
+        userSelect.disabled = false;
+        userSelect.value = "";
         if (organizationInput) {
             organizationInput.disabled = false;
             organizationInput.required = true;
@@ -510,6 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
         deletedRestrictionIds = [];
         renderRestrictions();
         hideError(formError);
+        updateSourceFields();
     }
 
     createButton?.addEventListener("click", () => {
@@ -520,7 +580,16 @@ document.addEventListener("DOMContentLoaded", () => {
             organizationInput.value = organizationFilter.value;
         }
 
+        loadEligibleUsers().catch(error => showError(formError, error.message));
         modal.show();
+    });
+
+    sourceSelect?.addEventListener("change", updateSourceFields);
+    organizationInput?.addEventListener("change", async () => {
+        if (!idInput.value) {
+            try { await loadEligibleUsers(); }
+            catch (error) { showError(formError, error.message); }
+        }
     });
 
     addUnavailabilityButton?.addEventListener("click", () => {
@@ -601,7 +670,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 resetForm();
                 idInput.value = instructor.id;
                 fullNameInput.value = instructor.full_name;
-                mobileInput.value = instructor.mobile;
+                mobileInput.value = instructor.mobile || "";
+                sourceSelect.value = instructor.source_type === "user" ? "user" : "external";
+                sourceWrapper?.classList.toggle("d-none", instructor.source_type === "legacy");
 
                 if (!isSuperuser && !canChangeInstructor) {
                     fullNameInput.disabled = true;
@@ -610,7 +681,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (isSuperuser && organizationInput) {
                     organizationWrapper?.classList.remove("d-none");
-                    organizationInput.value = organizationFilter?.value || "";
+                    organizationInput.value = organizationFilter?.value || String(instructor.owner_organization_id || "");
                     organizationInput.required = false;
                 } else if (organizationWrapper) {
                     organizationWrapper.classList.add("d-none");
@@ -619,6 +690,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 modalTitle.textContent = canChangeInstructor || isSuperuser
                     ? "ویرایش مربی"
                     : "محدودیت‌های مربی";
+                updateSourceFields();
+                if (instructor.source_type === "user") {
+                    if (isSuperuser && !organizationInput?.value) {
+                        const selectedOption = document.createElement("option");
+                        selectedOption.value = instructor.user_id;
+                        selectedOption.textContent = instructor.full_name;
+                        userSelect.appendChild(selectedOption);
+                        userSelect.value = String(instructor.user_id);
+                    } else {
+                        await loadEligibleUsers(instructor.user_id);
+                    }
+                }
 
                 await loadRestrictions(instructor.id);
                 modal.show();
@@ -698,10 +781,13 @@ document.addEventListener("DOMContentLoaded", () => {
             let instructorId = existingId;
 
             if (!existingId) {
-                const payload = {
-                    full_name: fullNameInput.value.trim(),
-                    mobile: mobileInput.value.trim(),
-                };
+                const payload = sourceSelect.value === "user"
+                    ? { source_type: "user", user_id: Number(userSelect.value) }
+                    : {
+                        source_type: "external",
+                        full_name: fullNameInput.value.trim(),
+                        mobile: mobileInput.value.trim(),
+                    };
                 if (organizationInput) payload.organization_id = organizationInput.value;
 
                 const instructor = await apiRequest(apiUrl, {
@@ -711,13 +797,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
                 instructorId = instructor.id;
                 idInput.value = instructor.id;
-            } else if (isSuperuser || canChangeInstructor) {
+            } else if ((isSuperuser || canChangeInstructor) && sourceSelect.value !== "user") {
                 await apiRequest(`${apiUrl}${existingId}/`, {
                     method: "PATCH",
                     headers: { "X-CSRFToken": csrfToken() },
                     body: JSON.stringify({
                         full_name: fullNameInput.value.trim(),
-                        mobile: mobileInput.value.trim(),
+                        mobile: mobileInput.value.trim() || null,
                     }),
                 });
             }

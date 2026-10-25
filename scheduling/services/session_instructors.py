@@ -38,20 +38,14 @@ def _validate_instructor(session, instructor):
             "instructor_id": "مربی انتخاب‌شده غیرفعال است."
         })
 
-    has_membership = (
-        OrganizationInstructor.objects.filter(
-            organization_id=(
-                session.program.organization_id
-            ),
-            instructor=instructor,
-            is_active=True,
-        ).exists()
+    has_membership = instructor.is_available_for_organization(
+        session.program.organization_id
     )
 
     if not has_membership:
         raise ValidationError({
             "instructor_id": (
-                "این مربی همکاری فعالی با مجموعه ندارد."
+                "این مربی برای این مجموعه قابل استفاده نیست."
             )
         })
 

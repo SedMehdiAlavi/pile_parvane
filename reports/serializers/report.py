@@ -146,15 +146,7 @@ class ReportRequestSerializer(
 
 
         if instructor:
-            membership = (
-                instructor
-                .organization_memberships
-                .filter(
-                    organization=organization,
-                    is_active=True,
-                )
-                .exists()
-            )
+            membership = instructor.is_available_for_organization(organization.id)
 
             if not membership:
                 raise serializers.ValidationError({

@@ -71,20 +71,13 @@ class SessionInstructor(BaseModel):
         errors = {}
 
         if self.session_id and self.instructor_id:
-            has_active_membership = (
-                self.instructor.organization_memberships
-                .filter(
-                    organization_id=(
-                        self.session.program.organization_id
-                    ),
-                    is_active=True,
-                )
-                .exists()
+            has_active_membership = self.instructor.is_available_for_organization(
+                self.session.program.organization_id
             )
 
             if not has_active_membership:
                 errors["instructor"] = (
-                    "این مربی همکاری فعالی با مجموعهٔ جلسه ندارد."
+                    "این مربی برای این مجموعه قابل استفاده نیست."
                 )
 
         if (

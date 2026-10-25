@@ -230,6 +230,11 @@ def _lock_disruption_resources(
             ).values_list("instructor_id", flat=True)
         )
         instructor_ids.update(membership_ids)
+        instructor_ids.update(
+            Instructor.objects.filter(
+                external_organization=organization, is_active=True
+            ).values_list("id", flat=True)
+        )
 
     if scope == Disruption.Scope.SESSION and session_ids:
         selected_sessions = list(
@@ -272,13 +277,10 @@ def _lock_disruption_resources(
             })
 
     if instructor_ids:
-        valid_ids = set(
-            OrganizationInstructor.objects.filter(
-                organization=organization,
-                instructor_id__in=instructor_ids,
-                is_active=True,
-            ).values_list("instructor_id", flat=True)
-        )
+        valid_ids = {
+            instructor.pk for instructor in Instructor.objects.filter(pk__in=instructor_ids)
+            if instructor.is_available_for_organization(organization.pk)
+        }
         if valid_ids != instructor_ids:
             raise ValidationError({
                 "instructor_ids":
@@ -379,15 +381,10 @@ def create_disruption(
 
 
     if instructor_ids:
-        instructors = list(
-            Instructor.objects.filter(
-                id__in=instructor_ids,
-                organization_memberships__organization=(
-                    organization
-                ),
-                organization_memberships__is_active=True,
-            ).distinct()
-        )
+        instructors = [
+            instructor for instructor in Instructor.objects.filter(id__in=instructor_ids)
+            if instructor.is_available_for_organization(organization.pk)
+        ]
 
         if (
             len(instructors)

@@ -17,6 +17,7 @@
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
     data-can-change-instructor="{% if perms.operations.change_instructor %}1{% else %}0{% endif %}"
     data-can-change-membership="{% if perms.operations.change_organizationinstructor %}1{% else %}0{% endif %}"
+    data-can-add-membership="{% if perms.operations.add_organizationinstructor %}1{% else %}0{% endif %}"
     data-can-view-unavailability="{% if perms.scheduling.view_instructorunavailability %}1{% else %}0{% endif %}"
     data-can-add-unavailability="{% if perms.scheduling.add_instructorunavailability %}1{% else %}0{% endif %}"
     data-can-change-unavailability="{% if perms.scheduling.change_instructorunavailability %}1{% else %}0{% endif %}"
@@ -29,7 +30,7 @@
             مربیان
         </h1>
 
-        {% if request.user.is_superuser or perms.operations.add_instructor and perms.operations.add_organizationinstructor %}
+        {% if request.user.is_superuser or perms.operations.add_instructor %}
             <button
                 type="button"
                 class="btn btn-primary"
@@ -179,7 +180,23 @@
                         </div>
                     {% endif %}
 
-                    <div class="mb-3">
+                    <div class="mb-3" id="instructor-source-wrapper">
+                        <label for="instructor-source-type" class="form-label">نوع مربی</label>
+                        <select id="instructor-source-type" class="form-select" required>
+                            <option value="user">انتخاب از کاربران سایت (عضو مجموعه)</option>
+                            <option value="external">مربی خارج از سامانه (بدون عضویت)</option>
+                        </select>
+                        <div class="form-text">مربی خارجی برای زمان‌بندی در همین مجموعه قابل استفاده است؛ حساب کاربری و عضویت رسمی ندارد.</div>
+                    </div>
+
+                    <div class="mb-3" id="instructor-user-wrapper">
+                        <label for="instructor-user-id" class="form-label">کاربر سایت</label>
+                        <select id="instructor-user-id" class="form-select">
+                            <option value="">انتخاب کنید</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="instructor-name-wrapper">
 
                         <label class="form-label">
                             نام و نام خانوادگی
@@ -194,10 +211,10 @@
 
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3" id="instructor-mobile-wrapper">
 
                         <label class="form-label">
-                            شماره موبایل
+                            شماره موبایل (اختیاری برای مربی خارجی)
                         </label>
 
                         <input
@@ -207,7 +224,6 @@
                             maxlength="11"
                             pattern="09[0-9]{9}"
                             placeholder="09123456789"
-                            required
                         >
 
                     </div>

@@ -100,18 +100,14 @@ class ProgramInstructorSerializer(
             })
 
         if instructor:
-            has_active_membership = (
-                OrganizationInstructor.objects.filter(
-                    organization_id=program.organization_id,
-                    instructor=instructor,
-                    is_active=True,
-                ).exists()
+            has_active_membership = instructor.is_available_for_organization(
+                program.organization_id
             )
 
             if not has_active_membership:
                 raise serializers.ValidationError({
                     "instructor_id": (
-                        "این مربی همکاری فعالی با مجموعه ندارد."
+                        "این مربی برای این مجموعه قابل استفاده نیست."
                     )
                 })
 
