@@ -1,5 +1,5 @@
 from django.db.models import Q
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import PermissionRequiredMixin
@@ -9,6 +9,7 @@ from crm.models import FollowUp, Lead
 from operations.models import Instructor, Room, Service
 from scheduling.models import Program, Session
 from organizations.models import Organization
+from messaging.access import can_view_messages
 
 class HomeView(TemplateView):
     template_name = "public/home.html"
@@ -279,12 +280,14 @@ class ContactView(TemplateView):
     
 class MessagesPageView(
     LoginRequiredMixin,
-    PermissionRequiredMixin,
+    UserPassesTestMixin,
     TemplateView,
 ):
     template_name = "panel/messages/index.html"
-    permission_required = "messaging.view_message"
     raise_exception = True
+
+    def test_func(self):
+        return can_view_messages(self.request.user)
     
 class CalendarOverridesPageView(
     LoginRequiredMixin,

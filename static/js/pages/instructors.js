@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const organizationsUrl = page.dataset.organizationsUrl;
 
     const isSuperuser = page.dataset.isSuperuser === "1";
+    const canCreateUsers = page.dataset.canCreateUsers === "1";
+    const usersUrl = page.dataset.usersUrl;
     const canChangeInstructor = page.dataset.canChangeInstructor === "1";
     const canChangeMembership = page.dataset.canChangeMembership === "1";
     const canAddMembership = page.dataset.canAddMembership === "1";
@@ -30,6 +32,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const sourceSelect = document.getElementById("instructor-source-type");
     const sourceWrapper = document.getElementById("instructor-source-wrapper");
     const userSelect = document.getElementById("instructor-user-id");
+    const userHelp = document.getElementById("instructor-user-help");
+    let eligibleUsersRequest = 0;
     const userWrapper = document.getElementById("instructor-user-wrapper");
     const nameWrapper = document.getElementById("instructor-name-wrapper");
     const mobileWrapper = document.getElementById("instructor-mobile-wrapper");
@@ -151,6 +155,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 organizationInput.appendChild(option);
             }
         });
+        // With only one center, selecting it automatically avoids an empty user dropdown.
+        if (isSuperuser && organizationInput && organizations.length === 1) {
+            organizationInput.value = String(organizations[0].id);
+        }
     }
 
     async function loadInstructors() {
@@ -507,28 +515,79 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function setEligibleUserHelp(message, showUsersLink = false) {
+        if (!userHelp) return;
+        userHelp.replaceChildren();
+        if (message) userHelp.appendChild(document.createTextNode(message));
+        if (showUsersLink && canCreateUsers && usersUrl) {
+            userHelp.appendChild(document.createTextNode(" "));
+            const link = document.createElement("a");
+            link.href = usersUrl;
+            link.textContent = "مدیریت کاربران";
+            userHelp.appendChild(link);
+        }
+    }
+
+    function setUserPlaceholder(label) {
+        if (!userSelect) return;
+        userSelect.replaceChildren();
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = label;
+        userSelect.appendChild(option);
+        userSelect.value = "";
+    }
+
     async function loadEligibleUsers(selectedUserId = "") {
         if (!userSelect) return;
+        const requestId = ++eligibleUsersRequest;
         const organizationId = isSuperuser ? organizationInput?.value : "";
-        userSelect.innerHTML = '<option value="">انتخاب کنید</option>';
-        if (isSuperuser && !organizationId) return;
+        if (isSuperuser && !organizationId) {
+            setUserPlaceholder("ابتدا مجموعه را انتخاب کنید");
+            setEligibleUserHelp("برای نمایش کاربران عضو، ابتدا مجموعه را از بالای فرم انتخاب کنید.");
+            userSelect.disabled = true;
+            return;
+        }
+        setUserPlaceholder("در حال دریافت کاربران...");
+        setEligibleUserHelp("در حال دریافت کاربران فعال مجموعه...");
+        userSelect.disabled = true;
         const params = new URLSearchParams();
         if (organizationId) params.set("organization", organizationId);
-        const users = await apiRequest(`${apiUrl}eligible-users/?${params}`);
-        users.forEach(user => {
-            const option = document.createElement("option");
-            option.value = user.id;
-            option.textContent = `${user.name} (${user.mobile || user.username})`;
-            userSelect.appendChild(option);
-        });
-        if (selectedUserId) {
-            if (!users.some(user => String(user.id) === String(selectedUserId))) {
+        try {
+            const users = await apiRequest(`${apiUrl}eligible-users/?${params}`);
+            if (requestId !== eligibleUsersRequest) return;
+            setUserPlaceholder(users.length ? "انتخاب کاربر" : "کاربر قابل انتخابی وجود ندارد");
+            users.forEach(user => {
                 const option = document.createElement("option");
-                option.value = selectedUserId;
-                option.textContent = "کاربر فعلی مربی";
+                option.value = user.id;
+                option.textContent = `${user.name} (${user.mobile || user.username})`;
                 userSelect.appendChild(option);
+            });
+            if (selectedUserId) {
+                if (!users.some(user => String(user.id) === String(selectedUserId))) {
+                    const option = document.createElement("option");
+                    option.value = selectedUserId;
+                    option.textContent = "کاربر فعلی مربی";
+                    userSelect.appendChild(option);
+                }
+                userSelect.value = String(selectedUserId);
             }
-            userSelect.value = String(selectedUserId);
+            if (!users.length && !selectedUserId) {
+                setEligibleUserHelp(
+                    "در این مجموعه کاربر فعالِ بدون پرونده مربی وجود ندارد. " +
+                    "برای انتخاب کاربر سایت، ابتدا از بخش کاربران حسابی فعال برای همین مجموعه بسازید؛ " +
+                    "یا از حالت «مربی خارج از سامانه» استفاده کنید.",
+                    true
+                );
+            } else {
+                setEligibleUserHelp("فقط کاربران فعال همین مجموعه که هنوز مربی نشده‌اند نمایش داده می‌شوند.");
+            }
+            userSelect.disabled = Boolean(idInput.value) || sourceSelect.value !== "user" || (!users.length && !selectedUserId);
+        } catch (error) {
+            if (requestId !== eligibleUsersRequest) return;
+            setUserPlaceholder("دریافت کاربران ناموفق بود");
+            setEligibleUserHelp(`خطا در دریافت کاربران: ${error.message}`);
+            userSelect.disabled = true;
         }
     }
 
@@ -541,7 +600,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (sourceSelect) sourceSelect.disabled = editing;
         if (userSelect) {
             userSelect.required = registered && !editing;
-            userSelect.disabled = editing;
+            userSelect.disabled = editing || !registered || !userSelect.querySelector('option[value]:not([value=""])');
         }
         fullNameInput.required = !registered;
         mobileInput.required = false;
@@ -569,6 +628,9 @@ document.addEventListener("DOMContentLoaded", () => {
         deletedRestrictionIds = [];
         renderRestrictions();
         hideError(formError);
+        ++eligibleUsersRequest;
+        setUserPlaceholder("در حال آماده‌سازی...");
+        setEligibleUserHelp("");
         updateSourceFields();
     }
 
@@ -576,15 +638,25 @@ document.addEventListener("DOMContentLoaded", () => {
         resetForm();
         modalTitle.textContent = "افزودن مربی";
 
-        if (organizationInput && organizationFilter?.value) {
-            organizationInput.value = organizationFilter.value;
+        if (organizationInput) {
+            if (organizationFilter?.value) {
+                organizationInput.value = organizationFilter.value;
+            } else if (organizationInput.options.length === 2) {
+                // One real option plus the placeholder.
+                organizationInput.value = organizationInput.options[1].value;
+            }
         }
 
         loadEligibleUsers().catch(error => showError(formError, error.message));
         modal.show();
     });
 
-    sourceSelect?.addEventListener("change", updateSourceFields);
+    sourceSelect?.addEventListener("change", () => {
+        updateSourceFields();
+        if (sourceSelect.value === "user" && !idInput.value) {
+            loadEligibleUsers();
+        }
+    });
     organizationInput?.addEventListener("change", async () => {
         if (!idInput.value) {
             try { await loadEligibleUsers(); }
@@ -781,6 +853,10 @@ document.addEventListener("DOMContentLoaded", () => {
             let instructorId = existingId;
 
             if (!existingId) {
+                if (sourceSelect.value === "user" && !userSelect.value) {
+                    showError(formError, "ابتدا یک کاربر فعال از همین مجموعه انتخاب کنید؛ در صورت خالی‌بودن فهرست، از بخش کاربران حساب ایجاد کنید.");
+                    return;
+                }
                 const payload = sourceSelect.value === "user"
                     ? { source_type: "user", user_id: Number(userSelect.value) }
                     : {

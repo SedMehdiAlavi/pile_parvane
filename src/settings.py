@@ -85,6 +85,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "core.context_processors.seo",
+        "core.context_processors.panel_message_access",
     ]},
 }]
 WSGI_APPLICATION = "src.wsgi.application"

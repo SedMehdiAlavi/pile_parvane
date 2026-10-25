@@ -183,7 +183,7 @@
 
             {% endif %}
 
-            {% if perms.messaging.view_message %}
+            {% if can_access_messages %}
 
                 <a
                     href="{% url 'core:messages' %}"

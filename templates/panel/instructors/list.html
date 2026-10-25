@@ -15,6 +15,8 @@
         data-organizations-url="{% url 'organizations:organization-list' %}"
     {% endif %}
     data-is-superuser="{% if request.user.is_superuser %}1{% else %}0{% endif %}"
+    data-can-create-users="{% if perms.accounts.add_user %}1{% else %}0{% endif %}"
+    data-users-url="{% url 'core:users' %}"
     data-can-change-instructor="{% if perms.operations.change_instructor %}1{% else %}0{% endif %}"
     data-can-change-membership="{% if perms.operations.change_organizationinstructor %}1{% else %}0{% endif %}"
     data-can-add-membership="{% if perms.operations.add_organizationinstructor %}1{% else %}0{% endif %}"
@@ -194,6 +196,7 @@
                         <select id="instructor-user-id" class="form-select">
                             <option value="">انتخاب کنید</option>
                         </select>
+                        <div id="instructor-user-help" class="form-text" role="status" aria-live="polite"></div>
                     </div>
 
                     <div class="mb-3" id="instructor-name-wrapper">

@@ -2,6 +2,8 @@ from rest_framework.permissions import (
     BasePermission,
 )
 
+from messaging.access import can_view_messages
+
 
 class MessagePermission(BasePermission):
     permission_map = {
@@ -42,6 +44,14 @@ class MessagePermission(BasePermission):
             or not user.organization.is_active
         ):
             return False
+
+        if view.action in {
+            "list",
+            "retrieve",
+            "mark_read",
+            "unread_count",
+        }:
+            return can_view_messages(user)
 
         permission = (
             self.permission_map.get(

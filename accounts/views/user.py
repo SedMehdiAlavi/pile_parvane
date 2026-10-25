@@ -258,23 +258,31 @@ class UserViewSet(
 
 
         role_labels = {
-            "organization_admin":
+            "organization_admin": (
                 "مدیر مجموعه",
-
-            "scheduler":
+                "مدیریت کاربران، دسته‌بندی‌ها، خدمات، مربیان، تقویم و امور مجموعه.",
+            ),
+            "scheduler": (
                 "برنامه‌ریز",
-
-            "crm_operator":
-                "اپراتور CRM",
-
-            "viewer":
+                "ایجاد و زمان‌بندی خدمات، مدیریت جلسات و تقویم و تخصیص مربیان.",
+            ),
+            "crm_operator": (
+                "مسئول پذیرش و ثبت‌نام",
+                "مدیریت خانواده‌ها، کودکان، پیگیری‌ها، ثبت‌نام‌ها و پرداخت‌ها.",
+            ),
+            "viewer": (
                 "مشاهده‌گر",
+                "مشاهده اطلاعات و گزارش‌ها بدون امکان تغییر آن‌ها.",
+            ),
         }
 
 
         roles = []
 
-        for group in groups:
+        for group in sorted(
+            groups,
+            key=lambda group: list(role_labels).index(group.name),
+        ):
             permissions = sorted(
                 f"{permission.content_type.app_label}."
                 f"{permission.codename}"
@@ -286,11 +294,9 @@ class UserViewSet(
                 "name":
                     group.name,
 
-                "label":
-                    role_labels.get(
-                        group.name,
-                        group.name,
-                    ),
+                "label": role_labels[group.name][0],
+
+                "description": role_labels[group.name][1],
 
                 "permissions":
                     permissions,

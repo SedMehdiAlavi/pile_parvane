@@ -28,6 +28,13 @@ document.addEventListener("DOMContentLoaded", () => {
     let accessOptions = null;
     let accessTarget = null;
 
+    const ROLE_LABELS = {
+        organization_admin: "مدیر مجموعه",
+        scheduler: "برنامه‌ریز",
+        crm_operator: "مسئول پذیرش و ثبت‌نام",
+        viewer: "مشاهده‌گر",
+    };
+
 
     const tableBody = document.getElementById(
         "users-table-body"
@@ -145,20 +152,21 @@ document.addEventListener("DOMContentLoaded", () => {
             "access-role-list"
         );
 
-    const permissionTableBody =
-        document.getElementById(
-            "permission-table-body"
-        );
+    const accessNoRoles = document.getElementById(
+        "access-no-roles"
+    );
 
-    const permissionSearch =
-        document.getElementById(
-            "permission-search"
-        );
+    const accessSelectionSummary = document.getElementById(
+        "access-selection-summary"
+    );
 
-    const effectivePermissions =
-        document.getElementById(
-            "effective-permissions"
-        );
+    const accessOverrideWarning = document.getElementById(
+        "access-override-warning"
+    );
+
+    const accessResetConfirm = document.getElementById(
+        "access-reset-confirm"
+    );
 
     const accessError =
         document.getElementById(
@@ -441,11 +449,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 .join(" ") || "—";
 
 
-            const groups = user.groups?.length
+            const groups = user.is_superuser
+                ? '<span class="badge text-bg-primary">مدیرکل</span>'
+                : user.groups?.length
                 ? user.groups.map(
                     (group) => `
                         <span class="badge text-bg-light border">
-                            ${escapeHtml(group)}
+                            ${escapeHtml(ROLE_LABELS[group] || group)}
                         </span>
                     `
                 ).join(" ")
@@ -510,7 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         class="btn btn-sm btn-outline-dark manage-access"
                         data-id="${user.id}"
                     >
-                        دسترسی‌ها
+                        نقش‌ها
                     </button>
                 `;
             }
@@ -628,353 +638,72 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    function permissionOverrides() {
-        const allowed = [];
-        const denied = [];
+    function updateAccessSelection() {
+        const names = selectedRoles();
+        const labels = names.map(name => ROLE_LABELS[name] || name);
+        accessSelectionSummary.textContent = labels.length
+            ? `نقش‌های انتخاب‌شده (${labels.length}): ${labels.join("، ")}`
+            : "حداقل یک نقش انتخاب کنید.";
 
-
-        permissionTableBody
-            .querySelectorAll(
-                "tr[data-permission]"
-            )
-            .forEach(row => {
-                const permission =
-                    row.dataset.permission;
-
-                const selected =
-                    row.querySelector(
-                        `input[name="permission-${CSS.escape(permission)}"]:checked`
-                    );
-
-
-                if (!selected) {
-                    return;
-                }
-
-
-                if (
-                    selected.value === "allow"
-                ) {
-                    allowed.push(
-                        permission
-                    );
-                }
-
-
-                if (
-                    selected.value === "deny"
-                ) {
-                    denied.push(
-                        permission
-                    );
-                }
-            });
-
-
-        return {
-            allowed,
-            denied,
-        };
-    }
-
-
-    function updateEffectivePermissions() {
-        if (
-            !accessOptions
-            || !accessTarget
-        ) {
-            return;
-        }
-
-
-        const roles =
-            new Set(
-                selectedRoles()
-            );
-
-
-        const effective =
-            new Set();
-
-
-        accessOptions.roles
-            .filter(
-                role =>
-                    roles.has(
-                        role.name
-                    )
-            )
-            .forEach(
-                role => {
-                    role.permissions.forEach(
-                        permission =>
-                            effective.add(
-                                permission
-                            )
-                    );
-                }
-            );
-
-
-        const overrides =
-            permissionOverrides();
-
-
-        overrides.allowed.forEach(
-            permission =>
-                effective.add(
-                    permission
-                )
-        );
-
-
-        overrides.denied.forEach(
-            permission =>
-                effective.delete(
-                    permission
-                )
-        );
-
-
-        effectivePermissions.innerHTML =
-            "";
-
-
-        const values =
-            Array.from(
-                effective
-            ).sort();
-
-
-        if (!values.length) {
-            effectivePermissions.innerHTML = `
-                <span class="text-secondary">
-                    بدون دسترسی
-                </span>
-            `;
-
-            return;
-        }
-
-
-        values.forEach(permission => {
-            const badge =
-                document.createElement(
-                    "span"
-                );
-
-            badge.className =
-                "badge text-bg-light border";
-
-            badge.textContent =
-                permission;
-
-            effectivePermissions.appendChild(
-                badge
-            );
+        accessRoleList.querySelectorAll(".access-role").forEach(input => {
+            const card = input.closest(".access-role-card");
+            card?.classList.toggle("border-primary", input.checked);
+            card?.classList.toggle("bg-primary-subtle", input.checked);
         });
-    }
 
+        const requiresConfirmation =
+            !accessOverrideWarning.classList.contains("d-none");
+        saveUserAccessButton.disabled =
+            names.length === 0
+            || (requiresConfirmation && !accessResetConfirm.checked);
+    }
 
     function renderAccessRoles() {
-        accessRoleList.innerHTML =
-            "";
+        accessRoleList.innerHTML = "";
+        const selected = new Set(accessTarget.groups || []);
+        const roles = accessOptions.roles || [];
 
+        accessNoRoles.classList.toggle("d-none", roles.length > 0);
 
-        const selected =
-            new Set(
-                accessTarget.groups || []
-            );
+        roles.forEach(role => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "col-md-6";
 
+            const label = document.createElement("label");
+            label.className =
+                "access-role-card border rounded-3 p-3 w-100 h-100 d-flex gap-3 align-items-start";
+            label.style.cursor = "pointer";
 
-        accessOptions.roles.forEach(
-            role => {
-                const wrapper =
-                    document.createElement(
-                        "div"
-                    );
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.className = "form-check-input access-role flex-shrink-0 mt-1";
+            input.value = role.name;
+            input.checked = selected.has(role.name);
 
-                wrapper.className =
-                    "col-md-6 col-lg-3";
+            const content = document.createElement("span");
+            content.className = "d-block";
 
+            const title = document.createElement("span");
+            title.className = "d-block fw-semibold mb-1";
+            title.textContent = role.label;
 
-                wrapper.innerHTML = `
-                    <label
-                        class="border rounded p-3 w-100 h-100"
-                    >
-                        <input
-                            type="checkbox"
-                            class="form-check-input me-2 access-role"
-                            value="${escapeHtml(role.name)}"
-                            ${
-                                selected.has(
-                                    role.name
-                                )
-                                    ? "checked"
-                                    : ""
-                            }
-                        >
+            const description = document.createElement("span");
+            description.className = "d-block small text-secondary";
+            description.textContent = role.description || "";
 
-                        ${escapeHtml(
-                            role.label
-                        )}
+            content.append(title, description);
+            label.append(input, content);
+            wrapper.appendChild(label);
+            accessRoleList.appendChild(wrapper);
+        });
 
-                        <div class="small text-secondary mt-1">
-                            ${
-                                role.permissions.length
-                            }
-                            دسترسی
-                        </div>
-                    </label>
-                `;
-
-
-                accessRoleList.appendChild(
-                    wrapper
-                );
-            }
-        );
+        const hasCustomPermissions =
+            (accessTarget.direct_permissions || []).length > 0
+            || (accessTarget.denied_permissions || []).length > 0;
+        accessOverrideWarning.classList.toggle("d-none", !hasCustomPermissions);
+        accessResetConfirm.checked = false;
+        updateAccessSelection();
     }
-
-
-    function renderPermissionTable() {
-        permissionTableBody.innerHTML =
-            "";
-
-
-        const direct =
-            new Set(
-                accessTarget.direct_permissions
-                || []
-            );
-
-        const denied =
-            new Set(
-                accessTarget.denied_permissions
-                || []
-            );
-
-
-        accessOptions.permissions.forEach(
-            permission => {
-                const name =
-                    permission.name;
-
-
-                let state = "default";
-
-                if (direct.has(name)) {
-                    state = "allow";
-                }
-
-                if (denied.has(name)) {
-                    state = "deny";
-                }
-
-
-                const row =
-                    document.createElement(
-                        "tr"
-                    );
-
-                row.dataset.permission =
-                    name;
-
-                row.dataset.search = [
-                    permission.name,
-                    permission.label,
-                    permission.app_label,
-                    permission.model,
-                ]
-                    .join(" ")
-                    .toLowerCase();
-
-
-                const radioName =
-                    `permission-${name}`;
-
-
-                row.innerHTML = `
-                    <td>
-                        <div>
-                            ${escapeHtml(
-                                permission.label
-                            )}
-                        </div>
-
-                        <div class="small text-secondary">
-                            ${escapeHtml(name)}
-                        </div>
-                    </td>
-
-                    <td>
-                        ${escapeHtml(
-                            permission.app_label
-                        )}
-                    </td>
-
-                    <td class="text-center">
-
-                        <input
-                            type="radio"
-                            class="form-check-input permission-state"
-                            name="${escapeHtml(radioName)}"
-                            value="default"
-                            ${
-                                state === "default"
-                                    ? "checked"
-                                    : ""
-                            }
-                        >
-
-                    </td>
-
-                    <td class="text-center">
-
-                        <input
-                            type="radio"
-                            class="form-check-input permission-state"
-                            name="${escapeHtml(radioName)}"
-                            value="allow"
-                            ${
-                                state === "allow"
-                                    ? "checked"
-                                    : ""
-                            }
-                            ${
-                                permission.can_grant
-                                    ? ""
-                                    : "disabled"
-                            }
-                        >
-
-                    </td>
-
-                    <td class="text-center">
-
-                        <input
-                            type="radio"
-                            class="form-check-input permission-state"
-                            name="${escapeHtml(radioName)}"
-                            value="deny"
-                            ${
-                                state === "deny"
-                                    ? "checked"
-                                    : ""
-                            }
-                        >
-
-                    </td>
-                `;
-
-
-                permissionTableBody.appendChild(
-                    row
-                );
-            }
-        );
-    }
-
 
     async function openAccessModal(
         userId
@@ -1019,15 +748,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }`;
 
 
-        if (permissionSearch) {
-            permissionSearch.value =
-                "";
-        }
-
-
         renderAccessRoles();
-        renderPermissionTable();
-        updateEffectivePermissions();
 
 
         accessModal.show();
@@ -1332,53 +1053,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     accessRoleList?.addEventListener(
         "change",
-        updateEffectivePermissions
+        updateAccessSelection
     );
 
-
-    permissionTableBody?.addEventListener(
+    accessResetConfirm?.addEventListener(
         "change",
-        event => {
-            if (
-                event.target.classList
-                .contains(
-                    "permission-state"
-                )
-            ) {
-                updateEffectivePermissions();
-            }
-        }
+        updateAccessSelection
     );
-
-
-    permissionSearch?.addEventListener(
-        "input",
-        () => {
-            const search =
-                permissionSearch.value
-                .trim()
-                .toLowerCase();
-
-
-            permissionTableBody
-                .querySelectorAll(
-                    "tr[data-permission]"
-                )
-                .forEach(
-                    row => {
-                        row.classList.toggle(
-                            "d-none",
-                            search
-                            && !row.dataset.search
-                                .includes(
-                                    search
-                                )
-                        );
-                    }
-                );
-        }
-    );
-
 
     saveUserAccessButton
         ?.addEventListener(
@@ -1389,21 +1070,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
 
-                const overrides =
-                    permissionOverrides();
-
-
                 const payload = {
-                    roles:
-                        selectedRoles(),
-
-                    allowed_permissions:
-                        overrides.allowed,
-
-                    denied_permissions:
-                        overrides.denied,
+                    roles: selectedRoles(),
+                    // مدیریت دسترسی فقط بر اساس نقش‌هاست؛ تنظیمات دستی قدیمی
+                    // پس از تأیید مدیر پاک می‌شوند.
+                    allowed_permissions: [],
+                    denied_permissions: [],
                 };
 
+
+                if (saveUserAccessButton.disabled) {
+                    return;
+                }
 
                 try {
                     await request(

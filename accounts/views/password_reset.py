@@ -304,7 +304,7 @@ class PasswordResetSetPasswordAPIView(
 
 
         try:
-            set_new_password(
+            user = set_new_password(
                 public_id=public_id,
                 new_password=(
                     serializer

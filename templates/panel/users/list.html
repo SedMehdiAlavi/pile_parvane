@@ -407,14 +407,14 @@
     id="user-access-modal"
     tabindex="-1"
 >
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-lg">
 
         <div class="modal-content">
 
             <div class="modal-header">
 
                 <h5 class="modal-title">
-                    مدیریت دسترسی
+                    تعیین نقش‌های کاربر
                     <span
                         class="text-secondary"
                         id="access-user-name"
@@ -444,73 +444,32 @@
                 ></div>
 
 
-                <h6 class="mb-3">
-                    نقش‌ها
-                </h6>
+                <p class="text-secondary mb-3">
+                    یک یا چند نقش برای این کاربر انتخاب کنید.
+                    دسترسی‌های هر نقش به‌صورت خودکار اعمال می‌شوند.
+                </p>
 
-                <div
-                    class="row g-2 mb-4"
-                    id="access-role-list"
-                ></div>
+                <div id="access-role-list" class="row g-3" role="group" aria-label="انتخاب نقش‌های کاربر"></div>
 
-
-                <div class="d-flex justify-content-between align-items-center mb-3">
-
-                    <h6 class="mb-0">
-                        Permissionها
-                    </h6>
-
-                    <input
-                        type="search"
-                        class="form-control"
-                        style="max-width: 320px"
-                        id="permission-search"
-                        placeholder="جستجوی دسترسی..."
-                    >
-
+                <div id="access-no-roles" class="alert alert-warning d-none mt-3" role="status">
+                    نقش‌های آماده هنوز در سیستم تنظیم نشده‌اند؛ لطفاً با مدیر سامانه تماس بگیرید.
                 </div>
 
-
-                <div class="table-responsive">
-
-                    <table class="table table-sm align-middle">
-
-                        <thead>
-                            <tr>
-                                <th>Permission</th>
-                                <th>App</th>
-                                <th class="text-center">
-                                    پیش‌فرض
-                                </th>
-                                <th class="text-center">
-                                    Allow
-                                </th>
-                                <th class="text-center">
-                                    Deny
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody
-                            id="permission-table-body"
-                        ></tbody>
-
-                    </table>
-
+                <div class="alert alert-light border mt-3 mb-0" id="access-selection-summary" aria-live="polite">
+                    هیچ نقشی انتخاب نشده است.
                 </div>
 
-
-                <hr>
-
-
-                <h6>
-                    Effective Permissions
-                </h6>
-
-                <div
-                    class="d-flex flex-wrap gap-1"
-                    id="effective-permissions"
-                ></div>
+                <div id="access-override-warning" class="alert alert-warning mt-3 mb-0 d-none">
+                    <div class="fw-semibold mb-2">توجه به دسترسی‌های اختصاصی قبلی</div>
+                    <p class="mb-2">
+                        این کاربر قبلاً دسترسی‌های جداگانه‌ای داشته است.
+                        با ذخیره نقش‌ها، آن تنظیمات اختصاصی پاک می‌شوند و فقط نقش‌های انتخابی اعمال خواهند شد.
+                    </p>
+                    <label class="form-check-label d-flex align-items-start gap-2">
+                        <input type="checkbox" id="access-reset-confirm" class="form-check-input flex-shrink-0 mt-1">
+                        <span>متوجه شدم؛ تنظیمات اختصاصی قبلی پاک شوند.</span>
+                    </label>
+                </div>
 
             </div>
 
@@ -530,7 +489,7 @@
                     class="btn btn-primary"
                     id="save-user-access"
                 >
-                    ذخیره دسترسی‌ها
+                    ذخیره نقش‌ها
                 </button>
 
             </div>
