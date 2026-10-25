@@ -312,13 +312,16 @@
 
                     <div class="mb-3">
 
-                        <label class="form-label">
+                        <label class="form-label" id="parent-preferred-title" for="parent-preferred-trigger">
                             روش ترجیحی
                         </label>
 
+                        {# The select keeps the API values; the visible picker is placed outside the scrollable modal body. #}
                         <select
-                            class="form-select"
                             id="parent-preferred-contact"
+                            hidden
+                            tabindex="-1"
+                            aria-hidden="true"
                         >
                             <option value="">
                                 بدون انتخاب
@@ -333,6 +336,18 @@
                             <option value="instagram">اینستاگرام</option>
                             <option value="email">ایمیل</option>
                         </select>
+
+                        <button
+                            type="button"
+                            class="form-select parent-preferred-trigger"
+                            id="parent-preferred-trigger"
+                            aria-haspopup="listbox"
+                            aria-controls="parent-preferred-options"
+                            aria-expanded="false"
+                            aria-labelledby="parent-preferred-title parent-preferred-label"
+                        >
+                            <span id="parent-preferred-label">بدون انتخاب</span>
+                        </button>
 
                     </div>
 

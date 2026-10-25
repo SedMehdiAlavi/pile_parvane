@@ -103,6 +103,19 @@ document.addEventListener("DOMContentLoaded", () => {
             "parent-preferred-contact"
         );
 
+    const preferredTrigger =
+        document.getElementById(
+            "parent-preferred-trigger"
+        );
+
+    const preferredLabel =
+        document.getElementById(
+            "parent-preferred-label"
+        );
+
+    const parentModalElement =
+        document.getElementById("parent-modal");
+
     const messengerId =
         document.getElementById(
             "parent-messenger-id"
@@ -272,6 +285,122 @@ document.addEventListener("DOMContentLoaded", () => {
         return results;
     }
 
+
+    // Render the preferred-contact options in the modal root, outside its
+    // scrolling body. Native select popups may be clipped/misplaced when
+    // the dialog body has overflow and the form has been scrolled.
+    const preferredMenu = document.createElement("div");
+    preferredMenu.id = "parent-preferred-options";
+    preferredMenu.className = "parent-preferred-menu";
+    preferredMenu.setAttribute("role", "listbox");
+    preferredMenu.setAttribute("aria-labelledby", "parent-preferred-title");
+    preferredMenu.hidden = true;
+    parentModalElement.appendChild(preferredMenu);
+
+    function updatePreferredLabel() {
+        const option = preferredContact.selectedOptions[0];
+        preferredLabel.textContent = option?.textContent.trim() || "بدون انتخاب";
+    }
+
+    function closePreferredMenu(returnFocus = false) {
+        if (preferredMenu.hidden) return;
+        preferredMenu.hidden = true;
+        preferredTrigger.setAttribute("aria-expanded", "false");
+        if (returnFocus) preferredTrigger.focus();
+    }
+
+    function positionPreferredMenu() {
+        if (preferredMenu.hidden) return;
+        const rect = preferredTrigger.getBoundingClientRect();
+        const gap = 4;
+        const edge = 8;
+        const availableBelow = window.innerHeight - rect.bottom - edge - gap;
+        const availableAbove = rect.top - edge - gap;
+        const above = availableBelow < 175 && availableAbove > availableBelow;
+        const available = Math.max(0, above ? availableAbove : availableBelow);
+        const menuHeight = Math.min(250, available, preferredMenu.scrollHeight);
+        preferredMenu.style.width = `${Math.min(rect.width, window.innerWidth - edge * 2)}px`;
+        preferredMenu.style.left = `${Math.max(edge, Math.min(rect.left, window.innerWidth - rect.width - edge))}px`;
+        preferredMenu.style.maxHeight = `${Math.max(0, Math.min(250, available))}px`;
+        preferredMenu.style.top = `${above ? rect.top - menuHeight - gap : rect.bottom + gap}px`;
+    }
+
+    function openPreferredMenu() {
+        preferredMenu.replaceChildren();
+        for (const option of preferredContact.options) {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "parent-preferred-option";
+            item.dataset.value = option.value;
+            item.textContent = option.textContent.trim();
+            item.setAttribute("role", "option");
+            item.setAttribute("aria-selected", option.selected ? "true" : "false");
+            item.tabIndex = -1;
+            preferredMenu.appendChild(item);
+        }
+        preferredMenu.hidden = false;
+        preferredTrigger.setAttribute("aria-expanded", "true");
+        positionPreferredMenu();
+        const selected = preferredMenu.querySelector('[aria-selected="true"]');
+        (selected || preferredMenu.firstElementChild)?.focus();
+        selected?.scrollIntoView({ block: "nearest" });
+    }
+
+    preferredTrigger.addEventListener("click", () => {
+        if (preferredMenu.hidden) openPreferredMenu();
+        else closePreferredMenu();
+    });
+
+    preferredMenu.addEventListener("click", event => {
+        const option = event.target.closest("[data-value]");
+        if (!option) return;
+        preferredContact.value = option.dataset.value;
+        preferredContact.dispatchEvent(new Event("change", { bubbles: true }));
+        updatePreferredLabel();
+        closePreferredMenu(true);
+    });
+
+    preferredMenu.addEventListener("keydown", event => {
+        const options = [...preferredMenu.querySelectorAll("[data-value]")];
+        const index = options.indexOf(document.activeElement);
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closePreferredMenu(true);
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            options[(index + step + options.length) % options.length]?.focus();
+        } else if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            options[event.key === "Home" ? 0 : options.length - 1]?.focus();
+        } else if (event.key === "Tab") {
+            closePreferredMenu();
+        }
+    });
+
+    preferredTrigger.addEventListener("keydown", event => {
+        if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+            event.preventDefault();
+            if (preferredMenu.hidden) openPreferredMenu();
+        } else if (event.key === "Escape") {
+            closePreferredMenu();
+        }
+    });
+
+    document.addEventListener("pointerdown", event => {
+        if (!preferredMenu.contains(event.target)
+            && !preferredTrigger.contains(event.target)) {
+            closePreferredMenu();
+        }
+    });
+
+    parentModalElement.addEventListener("hidden.bs.modal", () => {
+        closePreferredMenu();
+    });
+    parentModalElement.addEventListener("scroll", positionPreferredMenu, true);
+    window.addEventListener("resize", positionPreferredMenu);
+    preferredContact.addEventListener("change", updatePreferredLabel);
+    updatePreferredLabel();
 
     function contactMethods() {
         return Array.from(
@@ -464,7 +593,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     function resetParentForm() {
+        closePreferredMenu();
         parentForm.reset();
+        updatePreferredLabel();
         parentId.value = "";
 
         if (parentOrganization) {
@@ -905,6 +1036,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     preferredContact.value =
                         parent.preferred_contact || "";
+                    updatePreferredLabel();
 
                     messengerId.value =
                         parent.messenger_id || "";
